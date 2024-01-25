@@ -1,0 +1,15 @@
+{
+  "name": "@wry-smile/vue-gridster",
+  "version": "0.0.1",
+  "description": "",
+  "main": "index.js",
+  "scripts": {},
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.6",
+    "@wry-smile/eslint-config-vue": "^0.1.15",
+    "eslint": "^8.56.0"
+  }
+}
