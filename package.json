@@ -3,13 +3,16 @@
   "version": "0.0.1",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "build": "cd ./packages && pnpm build",
+    "dev": "cd ./packages && pnpm dev"
+  },
   "keywords": [],
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@antfu/eslint-config": "^2.6.4",
     "@types/node": "^20.11.6",
-    "@wry-smile/eslint-config-vue": "^0.1.15",
     "eslint": "^8.56.0"
   }
 }

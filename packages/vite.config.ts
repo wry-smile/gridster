@@ -5,7 +5,7 @@ import dts from 'vite-plugin-dts'
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [vue(), dts({ cleanVueFileName: true, rollupTypes: true })],
+  plugins: [vue(), dts({ cleanVueFileName: true, rollupTypes: true,  })],
   build: {
     emptyOutDir: true,
     lib: {
