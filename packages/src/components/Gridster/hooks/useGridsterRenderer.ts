@@ -1,9 +1,10 @@
 import { CSSProperties, Ref, shallowReactive, unref } from 'vue'
 import { DirEnum, GridTypeEnum } from "../enum"
-import { GridColumnCachedStyle, GridRowCachedStyle, GridsterItem } from "../types/props"
+import { GridColumnCachedStyle, GridRowCachedStyle } from "../types/props"
 import { addClassByEl, removeClassByEl, setStyleByEl } from "../utils"
-import { Nullable, isNull } from "@wry-smile/utils"
-import { GridsterComponentInterface } from '../types/girdster'
+import { Nullable, isNull } from "@wry-smile/utils" 
+import { GridsterComponentInterface } from '../types/girdster' 
+import { GridsterItemType } from '@/components/GridsterItem/types/props'
 
 export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
 
@@ -22,7 +23,7 @@ export function useGridsterRenderer({
   const lastGridColumnStyles = shallowReactive<Record<number, GridColumnCachedStyle>>({})
   const lastGridRowStyles = shallowReactive<Record<number, GridRowCachedStyle>>({})
 
-  function updateItem(el: HTMLElement | Ref<Nullable<HTMLElement>>, item: GridsterItem) {
+  function updateItem(el: HTMLElement | Ref<Nullable<HTMLElement>>, item: GridsterItemType) {
     if (unref(mobile)) {
       clearCellPosition(el)
 

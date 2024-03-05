@@ -1,5 +1,5 @@
 import { CSSProperties, onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch } from "vue"
-import { GridsterItem, GridsterPropsType } from "../types/props"
+import { GridsterPropsType } from "../types/props"
 import { Gridster$OptionsType } from "../types/options"
 import { getDefaultGridsterProps } from "../props"
 import { Fn, Nullable, at, isNull, isUnDef } from "@wry-smile/utils"
@@ -7,10 +7,11 @@ import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeCla
 import { DisplayGridEnum, GridTypeEnum } from "../enum"
 import { GridsterCompact, useGridsterCompact } from "./useGridsterCompact"
 import { GridsterRenderer, useGridsterRenderer } from "./useGridsterRenderer"
-import { GridsterPreview } from "../../GridsterPreview"
-import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem"
+import { GridsterEmptyCell, useGridsterEmptyCell } from "./useGridsterEmptyCell" 
+import { GridsterPreview } from "@/components/GridsterPreview"
 import { GridsterComponentInterface } from "../types/girdster"
-import { GridsterEmptyCell, useGridsterEmptyCell } from "./useGridsterEmptyCell"
+import { GridsterItemComponentInterface } from "@/components/GridsterItem/types/gridsterItem"
+import { GridsterItemType } from "@/components/GridsterItem/types/props"
 
 export function useGridsterInstance(props: { options: GridsterPropsType }) {
   const gridsterElRef = shallowRef<Nullable<HTMLDivElement>>()
@@ -38,7 +39,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   const dragInProgress = ref(false)
 
-  const movingItem = shallowRef<GridsterItem | null>(null)
+  const movingItem = shallowRef<GridsterItemType | null>(null)
 
   const $options = reactive<Gridster$OptionsType>(getDefaultGridsterProps())
 
@@ -96,7 +97,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   emptyCell = instance.emptyCell = useGridsterEmptyCell(instance)
 
 
-  function checkCollisionTwoItems(item: GridsterItem, item2: GridsterItem) {
+  function checkCollisionTwoItems(item: GridsterItemType, item2: GridsterItemType) {
     const collision =
       item.x < item2.x + item2.cols &&
       item.x + item.cols > item2.x &&
@@ -399,7 +400,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     }
   }
 
-  function checkCollision(item: GridsterItem): GridsterItemComponentInterface | boolean {
+  function checkCollision(item: GridsterItemType): GridsterItemComponentInterface | boolean {
     let collision: GridsterItemComponentInterface | boolean = false
 
     if (props.options.itemValidateCallback) {
@@ -418,7 +419,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return collision
   }
 
-  function checkGridCollision(item: GridsterItem): boolean {
+  function checkGridCollision(item: GridsterItemType): boolean {
     const noNegativePosition = item.y > -1 && item.x > -1
 
     const maxGridCols = item.cols + item.x <= $options.maxCols
@@ -451,7 +452,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     )
   }
 
-  function findItemWithItem(item: GridsterItem) {
+  function findItemWithItem(item: GridsterItemType) {
     let widgetsIndex = 0
     let widget: GridsterItemComponentInterface
     for (; widgetsIndex < unref(grids).length; widgetsIndex++) {
@@ -462,7 +463,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return false
   }
 
-  function findItemsWithItem(item: GridsterItem) {
+  function findItemsWithItem(item: GridsterItemType) {
     const array: GridsterItemComponentInterface[] = []
     let widgetsIndex = 0
     let widget: GridsterItemComponentInterface
@@ -492,7 +493,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     }
   }
 
-  function getNextPossiblePosition(newItem: GridsterItem, startingFrom: { y?: number, x?: number } = {}) {
+  function getNextPossiblePosition(newItem: GridsterItemType, startingFrom: { y?: number, x?: number } = {}) {
     if (newItem.cols === -1) {
       newItem.cols = $options.defaultItemCols
     }
@@ -533,13 +534,13 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return false
   }
 
-  function getFirstPossiblePosition(item: GridsterItem) {
+  function getFirstPossiblePosition(item: GridsterItemType) {
     const tempItem = Object.assign({}, item)
     getNextPossiblePosition(tempItem)
     return tempItem
   }
 
-  function getLastPossiblePosition(item: GridsterItem) {
+  function getLastPossiblePosition(item: GridsterItemType) {
     let fathersItem = { x: 0, y: 0 }
 
     fathersItem = unref(grids).reduce((prev, next) => {
@@ -589,11 +590,11 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return y * unref(currentRowHeight)
   }
 
-  function getItemComponent(item: GridsterItem) {
+  function getItemComponent(item: GridsterItemType) {
     return unref(grids).find(temp => temp.item.value === item)
   }
 
-  function checkCollisionForSwaping(item: GridsterItem) {
+  function checkCollisionForSwaping(item: GridsterItemType) {
     let collision: boolean | GridsterItemComponentInterface = false
     if (props.options.itemValidateCallback) {
       collision = !props.options.itemValidateCallback(item)
@@ -612,7 +613,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return collision
   }
 
-  function findItemWithItemForSwapping(item: GridsterItem) {
+  function findItemWithItemForSwapping(item: GridsterItemType) {
     let widgetsIndex = unref(grids).length - 1
     let widget: GridsterItemComponentInterface
     for (; widgetsIndex > -1; widgetsIndex--) {
@@ -624,7 +625,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     return false
   }
 
-  function checkCollisionTowItemsForSwaping(item: GridsterItem, item2: GridsterItem) {
+  function checkCollisionTowItemsForSwaping(item: GridsterItemType, item2: GridsterItemType) {
     const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1;
     const horizontalBoundaryItem2 = item2.cols === 1 ? 0 : 1;
     const verticalBoundaryItem1 = item.rows === 1 ? 0 : 1;

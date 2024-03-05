@@ -1,20 +1,21 @@
 import { Ref, ShallowRef, UnwrapNestedRefs } from "vue";
 import { Gridster$OptionsType } from "./options";
 import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
-import { GridsterItem, GridsterPropsType } from "./props";
+import {  GridsterPropsType } from "./props";
 import { Fn, Nullable } from "@wry-smile/utils";
 import { GridsterCompact } from "../hooks/useGridsterCompact";
 import { GridsterRenderer } from "../hooks/useGridsterRenderer";
 import { GridsterEmptyCell } from "../hooks/useGridsterEmptyCell";
+import { GridsterItemType } from "../../GridsterItem/types/props";
 
 export interface GridsterComponentInterface {
   $options: UnwrapNestedRefs<Gridster$OptionsType>;
   grids: ShallowRef<GridsterItemComponentInterface[]>;
   checkCollision: (
-    item: GridsterItem
+    item: GridsterItemType
   ) => GridsterItemComponentInterface | boolean;
   checkCollisionForSwaping: (
-    item: GridsterItem
+    item: GridsterItemType
   ) => GridsterItemComponentInterface | boolean;
   positionXToPixels: (x: number) => number;
   pixelsToPositionX: (
@@ -29,13 +30,13 @@ export interface GridsterComponentInterface {
     noLimit?: boolean
   ) => number;
   findItemWithItem: (
-    item: GridsterItem
+    item: GridsterItemType
   ) => GridsterItemComponentInterface | boolean;
-  findItemsWithItem: (item: GridsterItem) => GridsterItemComponentInterface[];
-  checkGridCollision: (item: GridsterItem) => boolean;
-  checkCollisionTwoItems: (item: GridsterItem, item2: GridsterItem) => boolean;
+  findItemsWithItem: (item: GridsterItemType) => GridsterItemComponentInterface[];
+  checkGridCollision: (item: GridsterItemType) => boolean;
+  checkCollisionTwoItems: (item: GridsterItemType, item2: GridsterItemType) => boolean;
   getItemComponent: (
-    item: GridsterItem
+    item: GridsterItemType
   ) => GridsterItemComponentInterface | undefined;
   gridsterElRef: ShallowRef<Nullable<HTMLDivElement>>;
   gridRenderer: Nullable<GridsterRenderer> 
@@ -44,7 +45,7 @@ export interface GridsterComponentInterface {
   calculateLayout: () => void
   calculateLayoutDebounce: Nullable<Fn>
   updateGrid: () => void;
-  movingItem: ShallowRef<GridsterItem | null>;
+  movingItem: ShallowRef<GridsterItemType | null>;
   addItem: (item: GridsterItemComponentInterface) => void;
   removeItem: (item: GridsterItemComponentInterface) => void;
   previewStyle: (drag?: boolean) => void;

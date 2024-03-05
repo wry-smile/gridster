@@ -1,6 +1,7 @@
 import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
+import { GridsterItemType } from "../../GridsterItem/types/props";
 import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from "../enum";
-import { Draggable, GridsterItem } from "./props";
+import { Draggable, PushDirectionsType, ResizableType } from "./props";
 
 export interface Gridster$OptionsType {
   gridType: GridTypeEnum;
@@ -69,41 +70,13 @@ export interface Gridster$OptionsType {
   api: {
     resize: () => void;
     optionsChanged: () => void;
-    getNextPossiblePosition: (newItem: GridsterItem) => boolean;
-    getFirstPossiblePosition: (item: GridsterItem) => GridsterItem;
-    getLastPossiblePosition: (item: GridsterItem) => GridsterItem;
+    getNextPossiblePosition: (newItem: GridsterItemType) => boolean;
+    getFirstPossiblePosition: (item: GridsterItemType) => GridsterItemType;
+    getLastPossiblePosition: (item: GridsterItemType) => GridsterItemType;
     getItemComponent: (
-      item: GridsterItem
+      item: GridsterItemType
     ) => GridsterItemComponentInterface | undefined;
   };
 
   [propName: string]: any;
-}
-
-export interface PushDirectionsType {
-  north: boolean;
-  east: boolean;
-  south: boolean;
-  west: boolean;
-}
-
-
-export interface DragBaseType {
-  enabled?: boolean
-  stop?: () => Promise<any> | void
-  start?: () => void
-  delayStart?: number
-}
-
-export interface ResizableType extends DragBaseType {
-  handles?: {
-    s: boolean;
-    e: boolean;
-    n: boolean;
-    w: boolean;
-    se: boolean;
-    ne: boolean;
-    sw: boolean;
-    nw: boolean;
-  };
 }

@@ -1,13 +1,13 @@
-import { ShallowRef, UnwrapNestedRefs, unref } from "vue";
-import { Gridster$OptionsType } from "../types/options";
+import { ShallowRef, UnwrapNestedRefs, unref } from "vue";  
 import { CompactTypeEnum } from "../enum";
-import { GridsterItem } from "../types/props";
-import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
+import { Gridster$OptionsType } from "../types/options";
+import { GridsterItemComponentInterface } from "@/components/GridsterItem/types/gridsterItem";
+import { GridsterItemType } from "@/components/GridsterItem/types/props";
 
 interface UseGridsterCompactParamsType {
   $options: UnwrapNestedRefs<Gridster$OptionsType>
   grids: ShallowRef<GridsterItemComponentInterface[]>
-  checkCollision: (item: GridsterItem) => GridsterItemComponentInterface | boolean
+  checkCollision: (item: GridsterItemType) => GridsterItemComponentInterface | boolean
 }
 
 export type GridsterCompact = ReturnType<typeof useGridsterCompact>
@@ -53,7 +53,7 @@ export function useGridsterCompact({ $options, grids, checkCollision }: UseGrids
 
   }
 
-  function checkCompactItem(item: GridsterItem) {
+  function checkCompactItem(item: GridsterItemType) {
     const { compactType } = $options
     if (compactType !== CompactTypeEnum.None) {
       if (compactType === CompactTypeEnum.CompactUp) {
@@ -107,7 +107,7 @@ export function useGridsterCompact({ $options, grids, checkCollision }: UseGrids
     if (widgetMoved) checkCompact()
   }
 
-  function moveTillCollision(item: GridsterItem, direction: 'x' | 'y', delta: number) {
+  function moveTillCollision(item: GridsterItemType, direction: 'x' | 'y', delta: number) {
     item[direction] += delta
     if (checkCollision(item)) {
       item[direction] -= delta

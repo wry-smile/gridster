@@ -1,8 +1,8 @@
-import { Fn, Nullable } from '@wry-smile/utils';
-import { GridsterItemType } from '../../GridsterItem/types/props';
+import { Fn, Nullable } from '@wry-smile/utils'; 
 import { GridsterComponentInterface } from '../types/girdster';
 import { checkContentClassForEmptyCellClickEvent, checkTouchEvent, getBoundingClientRect, listen } from '../utils';
-import { toRaw, unref } from 'vue';
+import { toRaw, unref } from 'vue'; 
+import { GridsterItemType } from '@/components/GridsterItem/types/props';
 
 export type GridsterEmptyCell = ReturnType<typeof useGridsterEmptyCell>
 
@@ -225,7 +225,7 @@ export function useGridsterEmptyCell(gridster: GridsterComponentInterface) {
       gridster.options.emptyCellDragCallback &&
       gridster.movingItem
     ) {
-      gridster.options.emptyCellDragCallback(e, gridster.movingItem);
+      gridster.options.emptyCellDragCallback(e, toRaw(gridster.movingItem.value!));
     }
     setTimeout(() => {
       initialItem = null;

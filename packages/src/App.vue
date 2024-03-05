@@ -1,9 +1,6 @@
-<script setup lang="ts">
+<!-- <script setup lang="ts">
 import { reactive, ref } from 'vue';
-import { Gridster, GridsterPropsType } from './components';
-import { DisplayGridEnum, GridTypeEnum } from './components/Gridster/enum';
-import { GridsterItemType } from './components/GridsterItem/types/props';
-import { GridsterItem } from './components/GridsterItem';
+import { Gridster, GridsterPropsType, DisplayGridEnum, GridTypeEnum, GridsterItemType, GridsterItem } from '../dist/lib'
 
 const options = reactive<GridsterPropsType>({
   gridType: GridTypeEnum.Fit,
@@ -77,4 +74,4 @@ body,
   background-color: #fff;
   padding: 16px;
 }
-</style>
+</style> -->

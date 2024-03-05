@@ -24,7 +24,6 @@ createGridsterContext(gridster)
       :style="gridRenderer?.getGridColumnStyle(columnIndex)" />
     <div v-for="(_, rowIndex) in gridRows" :key="rowIndex" class="gridster-row" :style="gridRenderer?.getGridRowStyle(rowIndex)" />
     <slot />
-
     <GridsterPreview ref="previewStyleElRef" />
   </div>
 </template>
