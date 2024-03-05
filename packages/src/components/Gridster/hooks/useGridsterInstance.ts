@@ -1,4 +1,4 @@
-import { CSSProperties, onMounted, onUnmounted, reactive, ref, shallowRef, unref, watch } from "vue"
+import { CSSProperties, onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch } from "vue"
 import { GridsterItem, GridsterPropsType } from "../types/props"
 import { Gridster$OptionsType } from "../types/options"
 import { getDefaultGridsterProps } from "../props"
@@ -225,7 +225,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if (!unref(gridsterElRef)) return
 
     if (compact) {
-      console.log('enter')
       compact.checkCompact()
     }
 
@@ -330,7 +329,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
     if (isUnDef(itemComponent.$item.rows)) {
       itemComponent.$item.rows === $options.defaultItemRows
-      // itemComponent.item.rows = itemComponent.$item.rows
       itemComponent.updateItem({ rows: itemComponent.$item.rows })
       itemComponent.itemChanged()
     }
@@ -351,9 +349,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
         itemComponent.notPlaced.value = true
       }
     }
-
     unref(grids).push(itemComponent)
-
     calculateLayoutDebounce?.()
   }
 
@@ -369,7 +365,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     let collision: GridsterItemComponentInterface | boolean = false
 
     if (props.options.itemValidateCallback) {
-      collision = !props.options.itemValidateCallback(item)
+      collision = !props.options.itemValidateCallback(toRaw(item))
     }
 
     if (!collision && checkGridCollision(item)) {
@@ -466,7 +462,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if (newItem.rows === -1) {
       newItem.rows = $options.defaultItemRows
     }
-
+    debugger
     setGridDimensions()
     let rowIndex = startingFrom.y || 0
     let colsIndex;
@@ -602,7 +598,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       item.y + item.rows > item2.y + verticalBoundaryItem2
     );
   }
-
 
   function setGridsterElStyle(properties: keyof CSSProperties, value: any) {
     setStyleByEl(gridsterElRef, properties, value)

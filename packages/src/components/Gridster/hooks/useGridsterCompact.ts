@@ -98,14 +98,13 @@ export function useGridsterCompact({ $options, grids, checkCollision }: UseGrids
 
         if (moved) {
           widgetMoved = true
-          widget.item[direction] = widget.$item[direction]
+          widget.updateItem({ [direction]: widget.$item[direction] })
           widget.itemChanged()
         }
       }
     })
 
     if (widgetMoved) checkCompact()
-
   }
 
   function moveTillCollision(item: GridsterItem, direction: 'x' | 'y', delta: number) {

@@ -1,7 +1,7 @@
 import { CSSProperties } from "vue";
-import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from "../enum";
-import { GridsterComponentInterface } from "./options";
-import { GridsterItemComponentInterface } from "../../GridsterItem/hooks/useGridsterItemInstance";
+import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from "../enum"; 
+import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
+import { GridsterComponentInterface } from "./girdster";
 
 export interface GridsterPropsType {
   gridType?: GridTypeEnum

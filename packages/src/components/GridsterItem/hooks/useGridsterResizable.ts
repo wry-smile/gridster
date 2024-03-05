@@ -5,7 +5,7 @@ import { GridsterResizeEventType } from "../../Gridster/types/gridsterResizeEven
 import { Fn, Nullable } from "@wry-smile/utils"
 import { GridsterPush, useGridsterPush } from "./useGridsterPush"
 import { GridsterPushResize, useGridsterPushResize } from "./useGridsterPushResize"
-import { addClassByEl, checkTouchEvent, listen, removeClassByEl, setStyleByEl } from "../../Gridster/utils"
+import { addClassByEl, checkTouchEvent, getBoundingClientRect, listen, removeClassByEl, setStyleByEl } from "../../Gridster/utils"
 import { DirEnum } from "../../Gridster/enum"
 import { CalculatePosition, cancelScroll, useScroll } from "./useGridsterScroll"
 
@@ -417,7 +417,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     bottom.value = unref(top) + unref(height)
     if (gridster.options.enableBoundaryControl) {
       const _margin = unref(outerMarginBottom) ?? unref(margin)
-      const box = unref(gridster.gridsterElRef)!.getBoundingClientRect()
+      const box = getBoundingClientRect(gridster.gridsterElRef)!
       bottom.value = Math.min(
         unref(bottom),
         box.bottom - box.top - 2 * _margin
@@ -470,7 +470,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     right.value = unref(left) + unref(width)
     if (gridster.options.enableBoundaryControl) {
       const _margin = unref(outerMarginRight) ?? unref(margin)
-      const box = unref(gridster.gridsterElRef)!.getBoundingClientRect()
+      const box =  getBoundingClientRect(gridster.gridsterElRef)!
       right.value = Math.min(unref(right), box.right - box.left - 2 * _margin)
       width.value = unref(right) - unref(left)
     }

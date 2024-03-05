@@ -117,5 +117,5 @@ export const getDefaultGridsterProps = (): Gridster$OptionsType => {
     enableBoundaryControl: false, // enable boundary control while dragging items
     disableAutoPositionOnConflict: false, // disable auto-position of items on conflict state,
     dirType: DirEnum.LTR // page direction, rtl=right to left ltr= left to right, if you use rtl language set dirType to rtl
-  }
+  }  as unknown as Gridster$OptionsType
 }

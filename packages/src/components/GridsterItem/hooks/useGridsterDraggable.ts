@@ -142,10 +142,12 @@ export function useGridsterDraggable(
     if (gridster.options.enableBoundaryControl) {
       if (!isHTMLEl(gridsterItem.gridsterItemElRef) || !isHTMLEl(gridster.gridsterElRef)) return
 
+      const { top: itemTop, bottom: itemBottom, left: itemLeft, right: itemRight } = getBoundingClientRect(gridsterItem.gridsterItemElRef)!
+      const { top, bottom, left, right } = getBoundingClientRect(gridster.gridsterElRef)!
+
       if (
         directions.includes(Direction.UP) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).top < getBoundingClientRect(gridster.gridsterElRef).top +
-        (unref(outerMarginTop) ?? unref(margin))
+        itemTop < top + (unref(outerMarginTop) ?? unref(margin))
       ) {
         directions = directions.filter(direction => direction !== Direction.UP)
         e = new MouseEvent(e.type, { clientX: e.clientX, clientY: lastMouse.clientY })
@@ -153,8 +155,7 @@ export function useGridsterDraggable(
 
       if (
         directions.includes(Direction.LEFT) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).left < getBoundingClientRect(gridster.gridsterElRef).left +
-        (unref(outerMarginLeft) ?? unref(margin))
+        itemLeft < left + (unref(outerMarginLeft) ?? unref(margin))
       ) {
         directions = directions.filter(
           direction => direction != Direction.LEFT
@@ -167,8 +168,7 @@ export function useGridsterDraggable(
 
       if (
         directions.includes(Direction.RIGHT) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).right > getBoundingClientRect(gridster.gridsterElRef).right +
-        (unref(outerMarginRight) ?? unref(margin))
+        itemRight > right + (unref(outerMarginRight) ?? unref(margin))
       ) {
         directions = directions.filter(
           direction => direction != Direction.RIGHT
@@ -181,8 +181,7 @@ export function useGridsterDraggable(
 
       if (
         directions.includes(Direction.DOWN) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).bottom > getBoundingClientRect(gridster.gridsterElRef).bottom +
-        (unref(outerMarginBottom) ?? unref(margin))
+        itemBottom > bottom + (unref(outerMarginBottom) ?? unref(margin))
       ) {
         directions = directions.filter(
           direction => direction != Direction.DOWN
@@ -381,7 +380,7 @@ export function useGridsterDraggable(
     if (gridster.checkGridCollision(gridsterItem.$item)) {
       gridsterItem.$item.y = unref(positionYBackUp)
     }
-    
+
     gridster.gridRenderer.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),

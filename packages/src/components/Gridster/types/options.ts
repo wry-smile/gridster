@@ -1,6 +1,5 @@
 import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
 import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from "../enum";
-import { useGridsterInstance } from "../hooks/useGridsterInstance";
 import { Draggable, GridsterItem } from "./props";
 
 export interface Gridster$OptionsType {

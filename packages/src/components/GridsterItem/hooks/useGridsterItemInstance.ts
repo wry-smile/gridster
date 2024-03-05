@@ -164,13 +164,13 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
     const itemResizableHandles = $item.resizableHandles;
     // use grid settings if no settings are provided for the item.
     if (isUnDef(itemResizableHandles)) {
-      return gridResizableHandles as  ResizableHandlesType
+      return gridResizableHandles as ResizableHandlesType
     }
     // else merge the settings
     return {
       ...gridResizableHandles,
       ...itemResizableHandles
-    } as  ResizableHandlesType
+    } as ResizableHandlesType
   }
 
   function bringToFront(offset: number) {
@@ -200,7 +200,7 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
   }
 
   watch(
-    () => props.item,
+    props.item,
     () => {
       updateOptions()
 
@@ -209,6 +209,9 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
         gridster.calculateLayout()
 
       setSize()
+    },
+    {
+      immediate: true
     }
   )
 
