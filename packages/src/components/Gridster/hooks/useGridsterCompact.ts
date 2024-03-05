@@ -108,7 +108,7 @@ export function useGridsterCompact({ $options, grids, checkCollision }: UseGrids
   }
 
   function moveTillCollision(item: GridsterItem, direction: 'x' | 'y', delta: number) {
-    item[direction] -= delta
+    item[direction] += delta
     if (checkCollision(item)) {
       item[direction] -= delta
       return false
