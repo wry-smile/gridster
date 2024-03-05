@@ -21,17 +21,10 @@ export interface GridsterItemComponentInterface {
   checkItemChanges: (newValue: GridsterItemType, oldValue: GridsterItemType) => void
   canBeDragged: () => boolean
   canBeResized: () => boolean
-  getResizableHandles: () => {
-    s: boolean
-    e: boolean
-    n: boolean
-    w: boolean
-    se: boolean
-    ne: boolean
-    sw: boolean
-    nw: boolean
-  }
+  getResizableHandles: () => ResizableHandlesType
   bringToFront: (offset: number) => void
   sendToBack: (v: number) => void
   updateItem: (item: Partial<GridsterItemType>) => void
 }
+
+export type ResizableHandlesType = Required<Record<'s' | 'e' | 'n' | 'w' | 'se' | 'ne' | 'sw' | 'nw', boolean>>

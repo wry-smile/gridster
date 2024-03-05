@@ -3,7 +3,7 @@ import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingCl
 import { Nullable, at, isNullOrUnDef } from "@wry-smile/utils";
 import { Position, cancelScroll, useScroll } from "./useGridsterScroll";
 import { DirEnum } from "../../Gridster/enum";
-import { GridsterPush, useGridsterPush } from "./useGridsterPush"; 
+import { GridsterPush, useGridsterPush } from "./useGridsterPush";
 import { GridsterItemComponentInterface } from "../types/gridsterItem";
 import { GridsterComponentInterface } from "../../Gridster/types/girdster";
 import { GridsterSwap, useGridsterSwap } from "./useGridsterSwap";
@@ -21,7 +21,7 @@ export interface UseGridsterDraggable {
 }
 
 const GRIDSTER_ITEM_RESIZABLE_HANDLER_CLASS = 'gridster-item-resizable-handler';
- 
+
 export function useGridsterDraggable(
   gridsterItem: GridsterItemComponentInterface,
   gridster: GridsterComponentInterface
@@ -63,6 +63,16 @@ export function useGridsterDraggable(
   let mousedown: (() => void) | undefined
   let touchstart: (() => void) | undefined
 
+  function destory() {
+    if (gridster.previewStyle) {
+      gridster.previewStyle(true)
+    }
+    if (mousedown) {
+      mousedown?.()
+      touchstart?.()
+    }
+  }
+
   function dragStart(e: MouseEvent) {
     if (e.button && e.button !== 0)
       return
@@ -71,7 +81,7 @@ export function useGridsterDraggable(
       gridster.options.draggable &&
       gridster.options.draggable.start
     ) {
-      gridster.options.draggable.start(gridsterItem.item, toRaw(unref(gridsterItem)), e)
+      gridster.options.draggable.start(toRaw(gridsterItem.item), toRaw(gridsterItem), e)
     }
 
     e.stopPropagation()
@@ -96,7 +106,7 @@ export function useGridsterDraggable(
     outerMarginBottom.value = $options.outerMarginBottom
     outerMarginLeft.value = $options.outerMarginLeft
     offsetLeft.value = gridsterEl.scrollLeft - gridsterEl.offsetLeft
-    offsetTop.value = gridsterEl.offsetTop - gridsterEl.offsetTop
+    offsetTop.value = gridsterEl.scrollTop - gridsterEl.offsetTop
     left.value = unref(gridsterItem.left) - unref(margin)
     top.value = unref(gridsterItem.top) - unref(margin)
     originalClientX.value = e.clientX
@@ -110,7 +120,7 @@ export function useGridsterDraggable(
       diffLeft.value = e.clientX + unref(offsetLeft) - unref(margin) - unref(left)
     }
 
-    diffTop.value = e.clientY + unref(offsetTop) - unref(margin) - unref(left)
+    diffTop.value = e.clientY + unref(offsetTop) - unref(margin) - unref(top)
     gridster.movingItem.value = gridsterItem.$item
     gridster.previewStyle(true)
     push.value = useGridsterPush(gridsterItem, gridster)
@@ -127,7 +137,6 @@ export function useGridsterDraggable(
     e.stopPropagation()
     e.preventDefault()
     checkTouchEvent(e)
-
     let directions = getDirections(e)
 
     if (gridster.options.enableBoundaryControl) {
@@ -139,7 +148,7 @@ export function useGridsterDraggable(
         (unref(outerMarginTop) ?? unref(margin))
       ) {
         directions = directions.filter(direction => direction !== Direction.UP)
-        e = new MouseEvent(e.type, { clientX: e.clientX, clientY: e.clientY })
+        e = new MouseEvent(e.type, { clientX: e.clientX, clientY: lastMouse.clientY })
       }
 
       if (
@@ -158,22 +167,21 @@ export function useGridsterDraggable(
 
       if (
         directions.includes(Direction.RIGHT) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).right < getBoundingClientRect(gridster.gridsterElRef).right +
+        getBoundingClientRect(gridsterItem.gridsterItemElRef).right > getBoundingClientRect(gridster.gridsterElRef).right +
         (unref(outerMarginRight) ?? unref(margin))
       ) {
         directions = directions.filter(
           direction => direction != Direction.RIGHT
         );
         e = new MouseEvent(e.type, {
-          clientX: lastMouse.clientY,
+          clientX: lastMouse.clientX,
           clientY: e.clientY
         });
       }
 
-
       if (
         directions.includes(Direction.DOWN) &&
-        getBoundingClientRect(gridsterItem.gridsterItemElRef).bottom < getBoundingClientRect(gridster.gridsterElRef).bottom +
+        getBoundingClientRect(gridsterItem.gridsterItemElRef).bottom > getBoundingClientRect(gridster.gridsterElRef).bottom +
         (unref(outerMarginBottom) ?? unref(margin))
       ) {
         directions = directions.filter(
@@ -190,10 +198,8 @@ export function useGridsterDraggable(
     if (directions.length) {
       if (!isHTMLEl(gridster.gridsterElRef)) return
       const girdsterEl = unref(gridster.gridsterElRef)!
-
-      offsetLeft.value = girdsterEl.scrollLeft = girdsterEl.offsetLeft
+      offsetLeft.value = girdsterEl.scrollLeft - girdsterEl.offsetLeft
       offsetTop.value = girdsterEl.scrollTop - girdsterEl.offsetTop
-
       useScroll(
         gridster,
         unref(left),
@@ -263,6 +269,7 @@ export function useGridsterDraggable(
     cancelScroll()
     cancelOnBlur?.()
     mousemove?.()
+    mouseup?.()
     mouseleave?.()
     touchmove?.()
     touchend?.()
@@ -280,8 +287,8 @@ export function useGridsterDraggable(
     ) {
       Promise.resolve(
         gridster.options.draggable.stop(
-          gridsterItem.item,
-          gridsterItem,
+          toRaw(gridsterItem.item),
+          toRaw(gridsterItem),
           e
         )
       ).then(makeDrag, cancelDrag)
@@ -329,8 +336,8 @@ export function useGridsterDraggable(
       (unref(collision) as GridsterItemComponentInterface).$item
     ) {
       gridster.options.draggable.dropOverItemsCallback(
-        gridsterItem.item,
-        (unref(collision) as GridsterItemComponentInterface).item,
+        toRaw(gridsterItem.item),
+        toRaw((unref(collision) as GridsterItemComponentInterface).item),
         gridster
       )
     }
@@ -360,7 +367,6 @@ export function useGridsterDraggable(
     }
   }
 
-
   function calculateItemPosition() {
     gridster.movingItem.value = gridsterItem.$item
     positionX.value = gridster.pixelsToPositionX(unref(left), Math.round)
@@ -375,6 +381,7 @@ export function useGridsterDraggable(
     if (gridster.checkGridCollision(gridsterItem.$item)) {
       gridsterItem.$item.y = unref(positionYBackUp)
     }
+    
     gridster.gridRenderer.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),
@@ -440,7 +447,7 @@ export function useGridsterDraggable(
       mousedown?.()
       touchstart?.()
     }
-    
+
   }
 
   function dragStartDelay(e: MouseEvent) {
@@ -524,6 +531,6 @@ export function useGridsterDraggable(
   return {
     toggle,
     dragStart,
-
+    destory
   }
 }

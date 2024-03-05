@@ -7,7 +7,7 @@ import { GridsterPush, useGridsterPush } from "./useGridsterPush"
 import { GridsterPushResize, useGridsterPushResize } from "./useGridsterPushResize"
 import { addClassByEl, checkTouchEvent, listen, removeClassByEl, setStyleByEl } from "../../Gridster/utils"
 import { DirEnum } from "../../Gridster/enum"
-import { Position, cancelScroll, useScroll } from "./useGridsterScroll"
+import { CalculatePosition, cancelScroll, useScroll } from "./useGridsterScroll"
 
 export type GridsterResizable = ReturnType<typeof useGridsterResizable>
 
@@ -24,7 +24,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     south: false
   })
 
-  let directionFunction: Nullable<(position: Position) => void> = null
+  let directionFunction: Nullable<(event: MouseEvent) => void> = null
 
   const resizeEnabled = ref(false)
   const resizableHandles = reactive({
@@ -69,8 +69,11 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   const height = ref<number>(0)
   const newPosition = ref<number>(0)
 
+  function destory() {
+    gridster.previewStyle()
+  }
+
   function dragStart(e: MouseEvent) {
-    console.log('enter')
     if (e.button && e.button !== 0) {
       return
     }
@@ -80,7 +83,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
       gridster.options.resizable.start
     ) {
       gridster.options.resizable.start(
-        gridsterItem.item,
+        toRaw(gridsterItem.item),
         gridsterItem,
         e
       )
@@ -204,7 +207,6 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     }
   }
 
-
   function dragMove(e: MouseEvent) {
     if (directionFunction === null) {
       throw new Error(
@@ -227,7 +229,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
       unref(height),
       e,
       toRaw(lastMouse),
-      directionFunction!,
+      directionFunction! as CalculatePosition,
       true,
       resizeEventScrollType
     )
@@ -237,7 +239,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
       clientX:
         unref(originalClientX) + (e.clientX - unref(originalClientX)) / scale,
       clientY: unref(originalClientY) + (e.clientY - unref(originalClientY)) / scale
-    })
+    } as MouseEvent)
 
     lastMouse.clientX = e.clientX
     lastMouse.clientY = e.clientY
@@ -264,7 +266,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     ) {
       Promise.resolve(
         gridster.options.resizable.stop(
-          gridsterItem.item,
+          toRaw(gridsterItem.item),
           gridsterItem,
           e
         )
@@ -528,12 +530,11 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   function toggle(): void {
     resizeEnabled.value = gridsterItem.canBeResized()
     Object.assign(resizableHandles, gridsterItem.getResizableHandles())
-    console.log(resizableHandles)
   }
 
   function dragStartDelay(e: MouseEvent | TouchEvent): void {
     checkTouchEvent(e)
-    
+
     if (!gridster.$options.resizable.delayStart) {
       dragStart(e as MouseEvent)
       return
@@ -597,6 +598,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   return {
+    destory,
     resizableHandles,
     resizeEnabled,
     toggle,

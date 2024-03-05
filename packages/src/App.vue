@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Gridster } from './components';
+import { reactive, ref } from 'vue';
+import { Gridster, GridsterPropsType } from './components';
 import { CompactTypeEnum, DisplayGridEnum, GridTypeEnum } from './components/Gridster/enum';
 import { GridsterItemType } from './components/GridsterItem/types/props';
 import { GridsterItem } from './components/GridsterItem';
+import { at } from '@wry-smile/utils';
 
-const options = {
+const options = reactive<GridsterPropsType>({
   gridType: GridTypeEnum.Fit,
   compactType: CompactTypeEnum.None,
   margin: 10,
@@ -59,7 +60,7 @@ const options = {
   disableWindowResize: false,
   disableWarnings: false,
   scrollToNewItems: false,
-}
+})
 
 const items = ref<GridsterItemType[]>([
   { cols: 2, rows: 2, y: 0, x: 2, hasContent: true },
@@ -67,14 +68,19 @@ const items = ref<GridsterItemType[]>([
   { cols: 1, rows: 1, y: 2, x: 5 },
   { cols: 1, rows: 1, y: 1, x: 0 },
   { cols: 1, rows: 1, y: 1, x: 0 },
-]) 
+])
+
+const handleClick = () => {
+  options.compactType = at(Object.values(CompactTypeEnum).sort(), Math.floor(Math.random() * 9))
+}
 </script>
 
 <template>
   <main class="main">
+    <button @click="handleClick">{{ options.compactType }}</button>
     <Gridster :options="options">
       <template v-for="(item, index) in items" :key="index">
-        <GridsterItem  v-model:item="items[index]" />
+        <GridsterItem :item="items[index]" />
       </template>
     </Gridster>
   </main>

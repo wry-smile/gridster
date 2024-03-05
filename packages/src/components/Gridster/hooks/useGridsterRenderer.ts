@@ -31,12 +31,10 @@ export function useGridsterRenderer({
   mobile,
   gridsterElRef
 }: UseGridsterRenderParams) {
-  console.log({ currentWidth, currentColWidth, currentRowHeight })
   const lastGridColumnStyles = shallowReactive<Record<number, GridColumnCachedStyle>>({})
   const lastGridRowStyles = shallowReactive<Record<number, GridRowCachedStyle>>({})
 
   function updateItem(el: HTMLElement | Ref<Nullable<HTMLElement>>, item: GridsterItem) {
-
     if (unref(mobile)) {
       clearCellPosition(el)
 
@@ -60,16 +58,15 @@ export function useGridsterRenderer({
         setStyleByEl(el, 'width', '')
       }
 
-      setStyleByEl(el, 'marginBottom', `${$options.margin}px`)
+      setStyleByEl(el, 'margin-bottom', `${$options.margin}px`)
       // setStyleByEl(el, $options.dirType === DirEnum.LTR ? 'marginRight' : 'marginLeft', '')
-      setStyleByEl(el, DirEnum.LTR ? 'margin-right' : 'margin-left', '')
+      setStyleByEl(el, $options.dirType === DirEnum.LTR ? 'margin-right' : 'margin-left', '')
     } else {
       const x = Math.round(unref(currentColWidth) * item.x)
       const y = Math.round(unref(currentRowHeight) * item.y)
 
       const width = unref(currentColWidth) * item.cols - $options.margin
       const height = unref(currentRowHeight) * item.rows - $options.margin
-
       setCellPosition(el, x, y)
 
       setStyleByEl(el, 'width', `${width}px`)

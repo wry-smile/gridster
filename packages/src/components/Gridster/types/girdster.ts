@@ -39,7 +39,9 @@ export interface GridsterComponentInterface {
   gridsterElRef: ShallowRef<Nullable<HTMLDivElement>>;
   gridRenderer: GridsterRenderer
   options: GridsterPropsType;
+  
   calculateLayout: () => void
+  calculateLayoutDebounce: Nullable<Fn>
   updateGrid: () => void;
   movingItem: ShallowRef<GridsterItem | null>;
   addItem: (item: GridsterItemComponentInterface) => void;

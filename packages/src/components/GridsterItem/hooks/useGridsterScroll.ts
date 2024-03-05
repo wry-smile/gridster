@@ -5,7 +5,7 @@ import { GridsterComponentInterface } from "../../Gridster/types/girdster";
 
 
 export type Position = Pick<MouseEvent, 'clientX' | 'clientY'>;
-type CalculatePosition = (position: Position) => void;
+export type CalculatePosition = (position: Position) => void;
 
 
 let scrollSensitivity: number;
@@ -47,7 +47,7 @@ export function useScroll(
 
   const { clientX, clientY } = event
 
-  if (_$options.disableScrollVertical) {
+  if (!_$options.disableScrollVertical) {
     if (lastMouse.clientY < clientY && elemBottomOffset < scrollSensitivity) {
       cancelN()
 

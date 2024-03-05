@@ -10,7 +10,6 @@ import { useGridsterRenderer } from "./useGridsterRenderer"
 import { GridsterPreview } from "../../GridsterPreview"
 import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem"
 import { GridsterComponentInterface } from "../types/girdster"
-import { getDefaultGridsterItemProps } from "../../GridsterItem/props"
 
 export function useGridsterInstance(props: { options: GridsterPropsType }) {
   const gridsterElRef = shallowRef<Nullable<HTMLDivElement>>()
@@ -158,7 +157,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if ($options.useBodyForBreakpoint) {
       return $options.mobileBreakpoint > document.body.clientWidth
     } else {
-      $options.mobileBreakpoint < unref(currentWidth)
+      return $options.mobileBreakpoint > unref(currentWidth)
     }
   }
 
@@ -204,7 +203,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     for (; widgetsIndex >= 0; widgetsIndex--) {
       widget = unref(grids)[widgetsIndex]
 
-      if (!widget.notPlaced) {
+      if (!unref(widget.notPlaced)) {
         minRows = Math.max(minRows, widget.$item.y + widget.$item.rows)
         minColumns = Math.max(minColumns, widget.$item.x + widget.$item.cols)
       }
@@ -226,6 +225,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if (!unref(gridsterElRef)) return
 
     if (compact) {
+      console.log('enter')
       compact.checkCompact()
     }
 
@@ -318,15 +318,12 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
     gridColumns.value.length = getNewArrayLength(unref(columns), unref(currentWidth), unref(currentColWidth))
     gridRows.value.length = getNewArrayLength(unref(rows), unref(currentHeight), unref(currentRowHeight))
-
     // TODO
   }
 
   function addItem(itemComponent: GridsterItemComponentInterface) {
     if (isUnDef(itemComponent.$item.cols)) {
       itemComponent.$item.cols === $options.defaultItemCols
-      // TODO
-      // itemComponent.item.cols = itemComponent.$item.cols
       itemComponent.updateItem({ cols: itemComponent.$item.cols })
       itemComponent.itemChanged()
     }
@@ -425,7 +422,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     let widget: GridsterItemComponentInterface
     for (; widgetsIndex < unref(grids).length; widgetsIndex++) {
       widget = at(unref(grids), widgetsIndex)
-
       if (widget.$item !== item && checkCollisionTwoItems(widget.$item, item))
         return widget
     }
@@ -449,11 +445,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function autoPositionItem(itemComponent: GridsterItemComponentInterface) {
     if (getNextPossiblePosition(itemComponent.$item)) {
       itemComponent.notPlaced.value = false
-      // TODO 
-      // itemComponent.item.x = itemComponent.$item.x
-      // itemComponent.item.y = itemComponent.$item.y
       itemComponent.updateItem({ x: itemComponent.$item.x, y: itemComponent.$item.y })
-
       itemComponent.itemChanged()
     } else {
       itemComponent.notPlaced.value = true
@@ -628,9 +620,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   }
 
   watch(
-    () => props.options,
+    props.options,
     (target) => {
-
       if (target) {
         setOptions()
         $options.api = {
@@ -656,6 +647,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function initial() {
     resizeDebounce = useDebounceFn(resize, 100)
     calculateLayoutDebounce = useDebounceFn(calculateLayout, 0)
+    instance.calculateLayoutDebounce = calculateLayoutDebounce
     setGridSize()
     calculateLayoutDebounce()
   }
@@ -688,6 +680,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     options: props.options,
     gridRenderer,
     calculateLayout,
+    calculateLayoutDebounce,
     updateGrid,
     movingItem,
     addItem,

@@ -79,7 +79,7 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
       gridsterItemCollision.canBeResized()
     ) {
       if (
-        tryPattern[direction as keyof typeof tryPattern](gridsterItemCollision, gridsterItem, direction)
+        tryPattern[direction as keyof typeof tryPattern].call(null, gridsterItemCollision, gridsterItem, direction)
       ) {
         return true
       }
@@ -129,7 +129,7 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
   ) {
     const backUpRows = gridsterItemCollide.$item.rows
     gridsterItemCollide.$item.rows =
-      gridsterItem.$item.y = gridsterItemCollide.$item.y
+      gridsterItem.$item.y - gridsterItemCollide.$item.y
 
     if (
       !gridster.checkCollisionTwoItems(

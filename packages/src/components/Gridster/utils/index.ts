@@ -1,5 +1,5 @@
 import { Fn, Nullable, isArray, isNullOrUnDef } from "@wry-smile/utils"
-import { CSSProperties, Ref, unref } from "vue"
+import { CSSProperties, Ref, ShallowRef, unref } from "vue"
 import { GridsterComponentInterface } from "../types/girdster"
 
 export function merge(obj1: Record<string, any>, obj2: Record<string, any>, properties: Record<string, any>) {
@@ -191,7 +191,7 @@ export function listen<K extends keyof HTMLElementEventMap>(el: HTMLElement | Do
 }
 
 
-export function getBoundingClientRect(el: HTMLElement | Ref<HTMLElement>) {
+export function getBoundingClientRect(el: HTMLElement | Ref<HTMLElement> | ShallowRef<Nullable<HTMLElement>>) {
   return unref(el)?.getBoundingClientRect()
 }
 
@@ -210,7 +210,7 @@ export function useTimeout(callback: TimerHandler, timer: number) {
 
 export function useDebounceFn(callback: Function, wait: number) {
   let timeout: Nullable<Fn>
-  return (...args: any[]) => { 
+  return (...args: any[]) => {
     if (timeout) {
       timeout()
     }

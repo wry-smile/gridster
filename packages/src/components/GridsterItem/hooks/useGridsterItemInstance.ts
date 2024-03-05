@@ -1,12 +1,12 @@
 import { onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch } from "vue";
 import { GridsterItemType, GridsterItemPropsType } from "../types/props";
-import { useGridsterDraggable } from "./useGridsterDraggable";
-import { Nullable } from "@wry-smile/utils";
+import { GridsterDraggable, useGridsterDraggable } from "./useGridsterDraggable";
+import { Nullable, isDef, isUnDef } from "@wry-smile/utils";
 import { merge, setStyleByEl } from "../../Gridster/utils";
 import { GirdsterItemEmits, getDefaultGridsterItemProps } from "../props";
 import { useGridsterContext } from "../../Gridster/hooks/useGridsterContext";
-import { GridsterItemComponentInterface } from "../types/gridsterItem";
-import { useGridsterResizable } from "./useGridsterResizable";
+import { GridsterItemComponentInterface, ResizableHandlesType } from "../types/gridsterItem";
+import { GridsterResizable, useGridsterResizable } from "./useGridsterResizable";
 
 export function useGridsterItemInstance(props: GridsterItemPropsType, emits: GirdsterItemEmits): GridsterItemComponentInterface {
 
@@ -25,9 +25,9 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
   const width = ref(0)
   const height = ref(0)
 
-  let drag = null
+  let drag: Nullable<GridsterDraggable> = null
 
-  let resize = null
+  let resize: Nullable<GridsterResizable> = null
   const notPlaced = ref(false)
   const init = ref(false)
 
@@ -61,12 +61,11 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
     Object.assign($item, merge(toRaw($item), props.item, getDefaultGridsterItemProps()))
   }
 
-  function itemChanged() {
-    const itemProps = toRaw($item)
-    if (unref(gridster.options).itemChangeCallback) {
-      unref(gridster.options).itemChangeCallback?.(itemProps, instance)
-    }
-    emits('itemChange', itemProps, instance)
+
+  function destory() {
+    gridster.removeItem(instance)
+    drag?.destory?.()
+    resize?.destory?.()
   }
 
   function setSize() {
@@ -77,57 +76,127 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
 
   function updateItemSize() {
 
-    const _top = $item.x * unref(gridster.currentRowHeight)
+    const _top = $item.y * unref(gridster.currentRowHeight)
     const _left = $item.x * unref(gridster.currentColWidth)
-    const width =
+    const _width =
       $item.cols * unref(gridster.currentColWidth) - unref(gridster.$options).margin
-    const height =
+    const _height =
       $item.rows * unref(gridster.currentRowHeight) - unref(gridster.$options).margin
 
     top.value = _top
     left.value = _left
 
-    if (!unref(init) && width > 0 && height > 0) {
+    if (!unref(init) && _width > 0 && _height > 0) {
       init.value = true
+      if (props.item.initCallback) {
+        props.item.initCallback(toRaw(props.item), instance)
+      }
 
+      if (gridster.options.itemInitCallback) {
+        gridster.options.itemInitCallback(toRaw(props.item), instance)
+      }
 
+      emits('itemInit', toRaw(props.item), instance)
     }
 
+    if (_width !== unref(width) || _height !== unref(height)) {
+      width.value = _width
+      height.value = _height
+
+      if (gridster.options.itemRemovedCallback) {
+        gridster.options.itemRemovedCallback(toRaw(props.item), instance)
+      }
+
+      emits('itemResize', toRaw(props.item), instance)
+    }
   }
 
+  function itemChanged() {
+    const itemProps = toRaw($item)
+    if (unref(gridster.options).itemChangeCallback) {
+      unref(gridster.options).itemChangeCallback?.(itemProps, instance)
+    }
+    emits('itemChange', itemProps, instance)
+  }
 
   function checkItemChanges(newValue: GridsterItemType, oldValue: GridsterItemType) {
+    if (
+      newValue.rows === oldValue.rows &&
+      newValue.cols === oldValue.cols &&
+      newValue.x === oldValue.x &&
+      newValue.y === oldValue.y
+    ) {
+      return
+    }
 
+    if (gridster.checkCollision($item)) {
+      $item.x = oldValue.x || 0
+      $item.y = oldValue.y || 0
+      $item.cols = oldValue.cols || 1
+      $item.rows = oldValue.rows || 1
+      setSize()
+    } else {
+      updateItem({
+        cols: $item.cols,
+        rows: $item.rows,
+        x: $item.x,
+        y: $item.y,
+      })
+      gridster.calculateLayoutDebounce?.()
+      itemChanged()
+    }
   }
 
   function canBeDragged(): boolean {
-    return true
-   }
-
-  function canBeResized(): boolean {
-    return true
+    const gridDragEnabled = gridster.$options.draggable.enabled
+    const itemDragEnabled = isUnDef($item.dragEnabled) ? gridDragEnabled : $item.dragEnabled
+    return !!(!unref(gridster.mobile) && gridDragEnabled && itemDragEnabled)
   }
 
-  function getResizableHandles() {
+  function canBeResized(): boolean {
+    const gridResizable = gridster.$options.resizable.enabled
+    const itemResizable = isUnDef($item.resizeEnabled) ? gridResizable : $item.resizeEnabled
+    return !!(!unref(gridster.mobile) && gridResizable && itemResizable)
+  }
+
+  function getResizableHandles(): ResizableHandlesType {
     const gridResizableHandles = gridster.$options.resizable.handles;
     const itemResizableHandles = $item.resizableHandles;
     // use grid settings if no settings are provided for the item.
-    if (itemResizableHandles === undefined) {
-      return gridResizableHandles;
+    if (isUnDef(itemResizableHandles)) {
+      return gridResizableHandles as  ResizableHandlesType
     }
     // else merge the settings
     return {
       ...gridResizableHandles,
       ...itemResizableHandles
-    };
+    } as  ResizableHandlesType
   }
 
   function bringToFront(offset: number) {
+    if (offset && offset <= 0)
+      return
+
+    const layerIndex = getLayerIndex()
+    const topIndex = gridster.$options.maxLayerIndex
+    if (layerIndex < topIndex) {
+      const targetIndex = offset ? layerIndex + offset : topIndex
+      $item.layerIndex = targetIndex > topIndex ? topIndex : targetIndex
+      updateItem({ layerIndex: $item.layerIndex })
+    }
 
   }
 
-  function sendToBack(v: number) {
+  function sendToBack(offset: number) {
+    if (offset && offset <= 0)
+      return
 
+    const layerIndex = getLayerIndex()
+    if (layerIndex > 0) {
+      const targetIndex = offset ? layerIndex - offset : 0
+      $item.layerIndex = targetIndex < 0 ? 0 : targetIndex
+      updateItem({ layerIndex: $item.layerIndex })
+    }
   }
 
   watch(
@@ -147,10 +216,6 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
     gridster.addItem(instance)
   }
 
-  function destory() {
-    gridster.removeItem(instance)
-  }
-
   onMounted(() => {
     initial()
   })
@@ -159,11 +224,19 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
     destory()
   })
 
+  function getLayerIndex() {
+    if (isDef(props.item.layerIndex))
+      return props.item.layerIndex
+
+    if (isDef(gridster.$options.defaultLayerIndex))
+      return gridster.$options.defaultLayerIndex
+    return 0
+  }
+
   function updateItem(item: Partial<GridsterItemType>) {
     let _item = toRaw(props.item)
     _item = merge(_item, item, _item) as GridsterItemType
 
-    console.log({ _item, item, props: toRaw(props.item) })
     emits('update:item', _item)
   }
 
