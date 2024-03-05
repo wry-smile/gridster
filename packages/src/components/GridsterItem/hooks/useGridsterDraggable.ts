@@ -381,7 +381,7 @@ export function useGridsterDraggable(
       gridsterItem.$item.y = unref(positionYBackUp)
     }
 
-    gridster.gridRenderer.setCellPosition(
+    gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),
       unref(top)

@@ -85,7 +85,7 @@ export interface GridsterPropsType {
   // emptyCellClickCallback?: (event: MouseEvent, item: GridsterItem) => void;
   emptyCellContextMenuCallback?: (
     event: MouseEvent,
-    // item: GridsterItem
+    item: GridsterItem
   ) => void;
   // emptyCellDropCallback?: (event: DragEvent, item: GridsterItem) => void;
   // emptyCellDragCallback?: (event: MouseEvent, item: GridsterItem) => void;

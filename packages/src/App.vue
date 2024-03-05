@@ -1,15 +1,13 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { Gridster, GridsterPropsType } from './components';
-import { CompactTypeEnum, GridTypeEnum } from './components/Gridster/enum';
+import { DisplayGridEnum, GridTypeEnum } from './components/Gridster/enum';
 import { GridsterItemType } from './components/GridsterItem/types/props';
 import { GridsterItem } from './components/GridsterItem';
 
 const options = reactive<GridsterPropsType>({
   gridType: GridTypeEnum.Fit,
-  compactType: CompactTypeEnum.None,
-  maxCols: 10,
-  maxRows: 10,
+  displayGrid: DisplayGridEnum.Always,
   pushItems: true,
   draggable: {
     enabled: true
@@ -33,10 +31,10 @@ const items = ref<GridsterItemType[]>([
   { cols: 1, rows: 1, y: 0, x: 6 }
 ])
 
-const compactType = ref(CompactTypeEnum.None)
+const compactType = ref(DisplayGridEnum.None)
 const handleClick = (event: Event) => {
-  const value = (event.target as HTMLSelectElement).value as CompactTypeEnum
-  options.compactType = value!
+  const value = (event.target as HTMLSelectElement).value as DisplayGridEnum
+  options.displayGrid = value!
   compactType.value = value
 }
 </script>
@@ -44,7 +42,7 @@ const handleClick = (event: Event) => {
 <template>
   <main class="main">
     <select v-model="compactType" @change="handleClick">
-      <option v-for="item in Object.values(CompactTypeEnum)" :value="item" :key="item">{{ item }}</option>
+      <option v-for="item in Object.values(DisplayGridEnum)" :value="item" :key="item">{{ item }}</option>
     </select>
     <Gridster :options="options">
       <template v-for="(_item, index) in items" :key="index">

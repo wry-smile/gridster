@@ -12,7 +12,7 @@ const { gridRenderer } = useGridsterContext()
 function previewStyle(item: GridsterItem | null) {
   if (item) {
     setStyleByEl(previewElRef, 'display', 'block')
-    gridRenderer.updateItem(previewElRef, item)
+    gridRenderer?.updateItem(previewElRef, item)
   } else {
     setStyleByEl(previewElRef, 'display', '')
   }

@@ -574,7 +574,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   function setItemTop(top: number): void {
-    gridster.gridRenderer.setCellPosition(
+    gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),
       top
@@ -582,7 +582,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   function setItemLeft(left: number): void {
-    gridster.gridRenderer.setCellPosition(
+    gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       left,
       unref(top)

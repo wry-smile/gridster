@@ -5,11 +5,12 @@ import { getDefaultGridsterProps } from "../props"
 import { Fn, Nullable, at, isNull, isUnDef } from "@wry-smile/utils"
 import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeClassByEl, setStyleByEl, useDebounceFn } from "../utils"
 import { DisplayGridEnum, GridTypeEnum } from "../enum"
-import { useGridsterCompact } from "./useGridsterCompact"
-import { useGridsterRenderer } from "./useGridsterRenderer"
+import { GridsterCompact, useGridsterCompact } from "./useGridsterCompact"
+import { GridsterRenderer, useGridsterRenderer } from "./useGridsterRenderer"
 import { GridsterPreview } from "../../GridsterPreview"
 import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem"
 import { GridsterComponentInterface } from "../types/girdster"
+import { GridsterEmptyCell, useGridsterEmptyCell } from "./useGridsterEmptyCell"
 
 export function useGridsterInstance(props: { options: GridsterPropsType }) {
   const gridsterElRef = shallowRef<Nullable<HTMLDivElement>>()
@@ -41,20 +42,58 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   const $options = reactive<Gridster$OptionsType>(getDefaultGridsterProps())
 
-  const gridRenderer = useGridsterRenderer({
+  let gridRenderer: Nullable<GridsterRenderer>
+
+  let compact: Nullable<GridsterCompact>
+
+  let emptyCell: Nullable<GridsterEmptyCell>
+
+  const instance: GridsterComponentInterface = {
     $options,
-    currentColWidth,
-    currentRowHeight,
+    grids,
+    checkCollision,
+    checkCollisionForSwaping,
+    positionXToPixels,
+    pixelsToPositionX,
+    positionYToPixels,
+    pixelsToPositionY,
+    findItemWithItem,
+    findItemsWithItem,
+    checkGridCollision,
+    checkCollisionTwoItems,
+    getItemComponent,
+    gridsterElRef,
+    options: props.options,
+    gridRenderer,
+    calculateLayout,
+    calculateLayoutDebounce,
+    updateGrid,
+    movingItem,
+    addItem,
+    removeItem,
+    previewStyle,
+    mobile,
     currentWidth,
+    currentHeight,
     columns,
     rows,
+    currentColWidth,
+    currentRowHeight,
+    windowResize,
+    setGridDimensions,
+    dragInProgress,
+    emptyCell,
+    compact,
+
     gridRows,
     gridColumns,
-    mobile,
-    gridsterElRef
-  })
+  }
 
-  const compact = useGridsterCompact({ $options, grids, checkCollision, })
+  gridRenderer = instance.gridRenderer = useGridsterRenderer(instance)
+
+  compact = instance.compact = useGridsterCompact(instance)
+
+  emptyCell = instance.emptyCell = useGridsterEmptyCell(instance)
 
 
   function checkCollisionTwoItems(item: GridsterItem, item2: GridsterItem) {
@@ -102,8 +141,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       windowResize = null
     }
 
-    // TODO
-
+    emptyCell?.updateOptions()
   }
 
   function optionsChanged() {
@@ -277,7 +315,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       setGridsterElStyle('padding-bottom', '0px')
     }
 
-    gridRenderer.updateGridster()
+    gridRenderer?.updateGridster()
 
     if ($options.setGridSize) {
       addClassByEl(gridsterElRef, 'gridSize')
@@ -647,57 +685,24 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     calculateLayoutDebounce()
   }
 
+  function destory() {
+    if (props.options && props.options.destroyCallback) {
+      props.options.destroyCallback(instance)
+    }
+
+    window.removeEventListener('resize', onResize)
+    unref(windowResize)?.()
+    emptyCell?.destroy()
+  }
+
 
   onMounted(() => {
     initial()
   })
 
   onUnmounted(() => {
-    window.removeEventListener('resize', onResize)
-    unref(windowResize)?.()
+    destory()
   })
-
-  const instance: GridsterComponentInterface = {
-    $options,
-    grids,
-    checkCollision,
-    checkCollisionForSwaping,
-    positionXToPixels,
-    pixelsToPositionX,
-    positionYToPixels,
-    pixelsToPositionY,
-    findItemWithItem,
-    findItemsWithItem,
-    checkGridCollision,
-    checkCollisionTwoItems,
-    getItemComponent,
-    gridsterElRef,
-    options: props.options,
-    gridRenderer,
-    calculateLayout,
-    calculateLayoutDebounce,
-    updateGrid,
-    movingItem,
-    addItem,
-    removeItem,
-    previewStyle,
-    mobile,
-    currentWidth,
-    currentHeight,
-    columns,
-    rows,
-    currentColWidth,
-    currentRowHeight,
-    windowResize,
-    setGridDimensions,
-    dragInProgress,
-    // emptyCell,
-    compact,
-
-    gridRows,
-    gridColumns,
-  }
-
 
 
   return {

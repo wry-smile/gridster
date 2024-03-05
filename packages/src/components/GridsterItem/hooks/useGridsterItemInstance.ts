@@ -70,7 +70,7 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
 
   function setSize() {
     setStyleByEl(gridsterItemElRef, 'display', unref(notPlaced) ? '' : 'block')
-    gridster.gridRenderer.updateItem(gridsterItemElRef, unref($item))
+    gridster.gridRenderer!.updateItem(gridsterItemElRef, unref($item))
     updateItemSize()
   }
 

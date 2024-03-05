@@ -5,6 +5,7 @@ import { GridsterItem, GridsterPropsType } from "./props";
 import { Fn, Nullable } from "@wry-smile/utils";
 import { GridsterCompact } from "../hooks/useGridsterCompact";
 import { GridsterRenderer } from "../hooks/useGridsterRenderer";
+import { GridsterEmptyCell } from "../hooks/useGridsterEmptyCell";
 
 export interface GridsterComponentInterface {
   $options: UnwrapNestedRefs<Gridster$OptionsType>;
@@ -37,7 +38,7 @@ export interface GridsterComponentInterface {
     item: GridsterItem
   ) => GridsterItemComponentInterface | undefined;
   gridsterElRef: ShallowRef<Nullable<HTMLDivElement>>;
-  gridRenderer: GridsterRenderer
+  gridRenderer: Nullable<GridsterRenderer> 
   options: GridsterPropsType;
   
   calculateLayout: () => void
@@ -57,8 +58,8 @@ export interface GridsterComponentInterface {
   windowResize: Nullable<Fn>
   setGridDimensions: () => void;
   dragInProgress: Ref<boolean>;
-  // emptyCell: GridsterEmptyCell;
-  compact: GridsterCompact;
+  emptyCell: Nullable<GridsterEmptyCell>;
+  compact: Nullable<GridsterCompact>;
 
   gridRows: Ref<Array<number>>;
   gridColumns: Ref<Array<number>>;

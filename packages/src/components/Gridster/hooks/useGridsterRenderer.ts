@@ -1,21 +1,9 @@
-import { CSSProperties, Ref, ShallowRef, UnwrapNestedRefs, shallowReactive, unref } from 'vue'
-import { Gridster$OptionsType } from "../types/options"
+import { CSSProperties, Ref, shallowReactive, unref } from 'vue'
 import { DirEnum, GridTypeEnum } from "../enum"
 import { GridColumnCachedStyle, GridRowCachedStyle, GridsterItem } from "../types/props"
 import { addClassByEl, removeClassByEl, setStyleByEl } from "../utils"
 import { Nullable, isNull } from "@wry-smile/utils"
-export interface UseGridsterRenderParams {
-  $options: UnwrapNestedRefs<Gridster$OptionsType>
-  currentColWidth: Ref<number>
-  currentRowHeight: Ref<number>
-  currentWidth: Ref<number>
-  columns: Ref<number>
-  rows: Ref<number>
-  gridRows: Ref<never[]>
-  gridColumns: Ref<never[]>
-  mobile: Ref<boolean>
-  gridsterElRef: ShallowRef<Nullable<HTMLElement>>
-}
+import { GridsterComponentInterface } from '../types/girdster'
 
 export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
 
@@ -29,8 +17,8 @@ export function useGridsterRenderer({
   gridRows,
   gridColumns,
   mobile,
-  gridsterElRef
-}: UseGridsterRenderParams) {
+  gridsterElRef,
+}: GridsterComponentInterface) {
   const lastGridColumnStyles = shallowReactive<Record<number, GridColumnCachedStyle>>({})
   const lastGridRowStyles = shallowReactive<Record<number, GridRowCachedStyle>>({})
 
@@ -242,7 +230,7 @@ export function useGridsterRenderer({
     return margin
   }
 
-  function getTopMarigin() {
+  function getTopMargin() {
     const { outerMargin, outerMarginTop, margin } = $options
     if (!outerMargin) return 0
 
@@ -268,7 +256,7 @@ export function useGridsterRenderer({
       setStyleByEl(el, 'transform', transform)
     } else {
       setStyleByEl(el, 'left', `${getLeftMargin() + xPosition}px`)
-      setStyleByEl(el, 'left', `${getTopMarigin() + y}px`)
+      setStyleByEl(el, 'left', `${getTopMargin() + y}px`)
     }
   }
 
@@ -285,13 +273,15 @@ export function useGridsterRenderer({
 
     if (useTransformPositioning) return { transform: `translateY(${d}px)` }
 
-    return { top: `${getTopMarigin() + d}px` }
+    return { top: `${getTopMargin() + d}px` }
   }
   return {
     updateItem,
     updateGridster,
     getGridColumnStyle,
     getGridRowStyle,
-    setCellPosition
+    setCellPosition,
+    getLeftMargin,
+    getTopMargin,
   }
 }

@@ -91,6 +91,22 @@ export function checkContentClass(
     )
 }
 
+export function checkContentClassForEmptyCellClickEvent(gridster: GridsterComponentInterface, e: MouseEvent) {
+  return (
+    checkContentClass(
+      e.target as HTMLElement,
+      e.currentTarget as HTMLElement,
+      gridster.$options.draggable.ignoreContentClass!
+    ) ||
+    checkContentClass(
+      e.target as HTMLElement,
+      e.currentTarget as HTMLElement,
+      gridster.$options.draggable.dragHandleClass!
+    )
+  )
+}
+
+
 
 export function checkTouchEvent(event: any): void {
   if ((event as MouseEvent).clientX === undefined && (event as TouchEvent).touches) {
