@@ -1,7 +1,8 @@
 {
-  "name": "@wry-smile/vue-gridster",
+  "name": "@wry-smile/gridster-monorepo",
   "type": "module",
   "version": "0.0.1",
+  "private": "true",
   "description": "",
   "author": "",
   "license": "MIT",

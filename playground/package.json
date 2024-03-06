@@ -1,5 +1,5 @@
 {
-  "name": "playground",
+  "name": "-playground",
   "type": "module",
   "version": "0.0.0",
   "private": true,
@@ -9,11 +9,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@wry-smile/gridster": "workspace:*",
     "vue": "^3.4.19"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
+    "@wry-smile/gridster": "workspace:*",
     "typescript": "^5.2.2",
     "vite": "^5.1.4",
     "vue-tsc": "^1.8.27"

@@ -39,6 +39,7 @@
     "src/**/*.ts",
     "src/**/*.tsx",
     "src/**/*.vue",
+    "./index.ts",
     "example/*.ts",
     "example/*.vue",
     "components/**/*.ts",

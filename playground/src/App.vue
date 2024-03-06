@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import type { GridsterItemType, GridsterPropsType } from '@wry-smile/gridster'
 import { DisplayGridEnum, GridTypeEnum, Gridster, GridsterItem } from '@wry-smile/gridster'
+import '@wry-smile/gridster/style'
 
 const options = reactive<GridsterPropsType>({
   gridType: GridTypeEnum.Fit,

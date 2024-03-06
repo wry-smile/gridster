@@ -51,7 +51,7 @@ export function checkDragHandleClass(
   current: HTMLElement,
   dragHandleClass: string,
   ignoreContentClass: string,
-) {
+): boolean {
   if (!target || target === current)
     return false
 

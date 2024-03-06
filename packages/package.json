@@ -1,14 +1,17 @@
 {
   "name": "@wry-smile/gridster",
   "type": "module",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "exports": {
     ".": {
-      "types": "./dist/main.d.ts",
-      "default": "./dist/main.js"
-    }
+      "types": "./dist/@types/index.d.ts",
+      "import": "./dist/gridster.js",
+      "require": "./dist/gridster.umd.cjs"
+    },
+    "./style": "./dist/style.css"
   },
-  "types": "./dist/main.d.ts",
+  "module": "./dist/gridster.js",
+  "types": "./dist/@types/index.d.ts",
   "files": [
     "./dist"
   ],
@@ -23,11 +26,10 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
-    "rollup-plugin-copy": "^3.5.0",
-    "rollup-plugin-delete": "^2.0.0",
+    "terser": "^5.28.1",
     "typescript": "^5.2.2",
     "vite": "^5.0.8",
-    "vite-plugin-dts": "^3.7.2",
+    "vite-plugin-dts": "^3.7.3",
     "vue-tsc": "^1.8.25"
   }
 }
