@@ -1,18 +1,22 @@
-import { reactive, ref, shallowRef, toRaw, unref } from "vue";
-import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from "../../Gridster/utils";
-import { Nullable, at, isNullOrUnDef } from "@wry-smile/utils";
-import { Position, cancelScroll, useScroll } from "./useGridsterScroll";
-import { DirEnum } from "../../Gridster/enum";
-import { GridsterPush, useGridsterPush } from "./useGridsterPush";
-import { GridsterItemComponentInterface } from "../types/gridsterItem";
-import { GridsterComponentInterface } from "../../Gridster/types/girdster";
-import { GridsterSwap, useGridsterSwap } from "./useGridsterSwap";
+import { reactive, ref, shallowRef, toRaw, unref } from 'vue'
+import type { Nullable } from '@wry-smile/utils'
+import { at, isNullOrUnDef } from '@wry-smile/utils'
+import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from '../../Gridster/utils'
+import { DirEnum } from '../../Gridster/enum'
+import type { GridsterItemComponentInterface } from '../types/gridsterItem'
+import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
+import type { Position } from './useGridsterScroll'
+import { cancelScroll, useScroll } from './useGridsterScroll'
+import type { GridsterPush } from './useGridsterPush'
+import { useGridsterPush } from './useGridsterPush'
+import type { GridsterSwap } from './useGridsterSwap'
+import { useGridsterSwap } from './useGridsterSwap'
 
 enum Direction {
   UP = 'UP',
   DOWN = 'DOWN',
   LEFT = 'LEFT',
-  RIGHT = 'RIGHT'
+  RIGHT = 'RIGHT',
 }
 
 export type GridsterDraggable = ReturnType<typeof useGridsterDraggable>
@@ -20,13 +24,12 @@ export interface UseGridsterDraggable {
 
 }
 
-const GRIDSTER_ITEM_RESIZABLE_HANDLER_CLASS = 'gridster-item-resizable-handler';
+const GRIDSTER_ITEM_RESIZABLE_HANDLER_CLASS = 'gridster-item-resizable-handler'
 
 export function useGridsterDraggable(
   gridsterItem: GridsterItemComponentInterface,
-  gridster: GridsterComponentInterface
+  gridster: GridsterComponentInterface,
 ) {
-
   const lastMouse = reactive({ clientX: 0, clientY: 0 })
   const offsetLeft = ref(0)
   const offsetTop = ref(0)
@@ -64,9 +67,9 @@ export function useGridsterDraggable(
   let touchstart: (() => void) | undefined
 
   function destory() {
-    if (gridster.previewStyle) {
+    if (gridster.previewStyle)
       gridster.previewStyle(true)
-    }
+
     if (mousedown) {
       mousedown?.()
       touchstart?.()
@@ -78,11 +81,10 @@ export function useGridsterDraggable(
       return
 
     if (
-      gridster.options.draggable &&
-      gridster.options.draggable.start
-    ) {
+      gridster.options.draggable
+      && gridster.options.draggable.start
+    )
       gridster.options.draggable.start(toRaw(gridsterItem.item), toRaw(gridsterItem), e)
-    }
 
     e.stopPropagation()
     e.preventDefault()
@@ -96,7 +98,6 @@ export function useGridsterDraggable(
     touchcancel = listen(document, 'touchcancel', dragStop)
 
     addClassByEl(gridsterItem.gridsterItemElRef, 'gridster-item-moving')
-
 
     const $options = gridster.$options
     const gridsterEl = unref(gridster.gridsterElRef)!
@@ -114,11 +115,10 @@ export function useGridsterDraggable(
     width.value = unref(gridsterItem.width)
     height.value = unref(gridsterItem.height)
 
-    if ($options.dirType == DirEnum.RTL) {
+    if ($options.dirType === DirEnum.RTL)
       diffLeft.value = e.clientX - gridsterEl.scrollWidth + unref(gridsterItem.left)
-    } else {
+    else
       diffLeft.value = e.clientX + unref(offsetLeft) - unref(margin) - unref(left)
-    }
 
     diffTop.value = e.clientY + unref(offsetTop) - unref(margin) - unref(top)
     gridster.movingItem.value = gridsterItem.$item
@@ -129,7 +129,7 @@ export function useGridsterDraggable(
     gridster.updateGrid()
     path.value.push({
       x: gridsterItem.item.x || 0,
-      y: gridsterItem.item.y || 0
+      y: gridsterItem.item.y || 0,
     })
   }
 
@@ -140,62 +140,63 @@ export function useGridsterDraggable(
     let directions = getDirections(e)
 
     if (gridster.options.enableBoundaryControl) {
-      if (!isHTMLEl(gridsterItem.gridsterItemElRef) || !isHTMLEl(gridster.gridsterElRef)) return
+      if (!isHTMLEl(gridsterItem.gridsterItemElRef) || !isHTMLEl(gridster.gridsterElRef))
+        return
 
       const { top: itemTop, bottom: itemBottom, left: itemLeft, right: itemRight } = getBoundingClientRect(gridsterItem.gridsterItemElRef)!
       const { top, bottom, left, right } = getBoundingClientRect(gridster.gridsterElRef)!
 
       if (
-        directions.includes(Direction.UP) &&
-        itemTop < top + (unref(outerMarginTop) ?? unref(margin))
+        directions.includes(Direction.UP)
+        && itemTop < top + (unref(outerMarginTop) ?? unref(margin))
       ) {
         directions = directions.filter(direction => direction !== Direction.UP)
         e = new MouseEvent(e.type, { clientX: e.clientX, clientY: lastMouse.clientY })
       }
 
       if (
-        directions.includes(Direction.LEFT) &&
-        itemLeft < left + (unref(outerMarginLeft) ?? unref(margin))
+        directions.includes(Direction.LEFT)
+        && itemLeft < left + (unref(outerMarginLeft) ?? unref(margin))
       ) {
         directions = directions.filter(
-          direction => direction != Direction.LEFT
-        );
+          direction => direction !== Direction.LEFT,
+        )
         e = new MouseEvent(e.type, {
           clientX: lastMouse.clientX,
-          clientY: e.clientY
-        });
+          clientY: e.clientY,
+        })
       }
 
       if (
-        directions.includes(Direction.RIGHT) &&
-        itemRight > right + (unref(outerMarginRight) ?? unref(margin))
+        directions.includes(Direction.RIGHT)
+        && itemRight > right + (unref(outerMarginRight) ?? unref(margin))
       ) {
         directions = directions.filter(
-          direction => direction != Direction.RIGHT
-        );
+          direction => direction !== Direction.RIGHT,
+        )
         e = new MouseEvent(e.type, {
           clientX: lastMouse.clientX,
-          clientY: e.clientY
-        });
+          clientY: e.clientY,
+        })
       }
 
       if (
-        directions.includes(Direction.DOWN) &&
-        itemBottom > bottom + (unref(outerMarginBottom) ?? unref(margin))
+        directions.includes(Direction.DOWN)
+        && itemBottom > bottom + (unref(outerMarginBottom) ?? unref(margin))
       ) {
         directions = directions.filter(
-          direction => direction != Direction.DOWN
-        );
+          direction => direction !== Direction.DOWN,
+        )
         e = new MouseEvent(e.type, {
           clientX: e.clientX,
-          clientY: lastMouse.clientY
-        });
+          clientY: lastMouse.clientY,
+        })
       }
     }
 
-
     if (directions.length) {
-      if (!isHTMLEl(gridster.gridsterElRef)) return
+      if (!isHTMLEl(gridster.gridsterElRef))
+        return
       const girdsterEl = unref(gridster.gridsterElRef)!
       offsetLeft.value = girdsterEl.scrollLeft - girdsterEl.offsetLeft
       offsetTop.value = girdsterEl.scrollTop - girdsterEl.offsetTop
@@ -207,18 +208,17 @@ export function useGridsterDraggable(
         unref(height),
         e,
         lastMouse,
-        calculateItemPositionFromMousePosition
+        calculateItemPositionFromMousePosition,
       )
       calculateItemPositionFromMousePosition(e)
     }
   }
 
   function calculateItemPositionFromMousePosition(e: Position) {
-    if (gridster.options.scale) {
+    if (gridster.options.scale)
       calculateItemPositionWithScale(e, gridster.options.scale)
-    } else {
+    else
       calculateItemPositionWithoutScale(e)
-    }
 
     calculateItemPosition()
     lastMouse.clientX = e.clientX
@@ -229,34 +229,33 @@ export function useGridsterDraggable(
   }
 
   function calculateItemPositionWithScale(e: Position, scale: number) {
-
     if (gridster.$options.dirType === DirEnum.RTL) {
-      left.value =
-        unref(gridster.gridsterElRef)!.scrollWidth -
-        unref(originalClientX) +
-        (e.clientX - unref(originalClientY)) / scale +
-        unref(diffLeft)
-    } else {
-      left.value =
-        unref(originalClientX) +
-        (e.clientX - unref(originalClientX)) / scale +
-        unref(offsetLeft) -
-        unref(diffLeft)
+      left.value
+        = unref(gridster.gridsterElRef)!.scrollWidth
+        - unref(originalClientX)
+        + (e.clientX - unref(originalClientY)) / scale
+        + unref(diffLeft)
+    }
+    else {
+      left.value
+        = unref(originalClientX)
+        + (e.clientX - unref(originalClientX)) / scale
+        + unref(offsetLeft)
+        - unref(diffLeft)
     }
 
-    top.value =
-      unref(originalClientY) +
-      (e.clientY - unref(originalClientY)) / scale +
-      unref(offsetTop) -
-      unref(diffTop)
+    top.value
+      = unref(originalClientY)
+      + (e.clientY - unref(originalClientY)) / scale
+      + unref(offsetTop)
+      - unref(diffTop)
   }
 
   function calculateItemPositionWithoutScale(e: Position) {
-    if (gridster.$options.dirType === DirEnum.RTL) {
+    if (gridster.$options.dirType === DirEnum.RTL)
       left.value = unref(gridster.gridsterElRef)!.scrollWidth - e.clientX + unref(diffLeft)
-    } else {
+    else
       left.value = e.clientX + unref(offsetLeft) - unref(diffLeft)
-    }
 
     top.value = e.clientY + unref(offsetTop) - unref(diffTop)
   }
@@ -281,17 +280,18 @@ export function useGridsterDraggable(
     path.value = []
 
     if (
-      gridster.options.draggable &&
-      gridster.options.draggable.stop
+      gridster.options.draggable
+      && gridster.options.draggable.stop
     ) {
       Promise.resolve(
         gridster.options.draggable.stop(
           toRaw(gridsterItem.item),
           toRaw(gridsterItem),
-          e
-        )
+          e,
+        ),
       ).then(makeDrag, cancelDrag)
-    } else {
+    }
+    else {
       makeDrag()
     }
 
@@ -300,7 +300,7 @@ export function useGridsterDraggable(
         gridster.movingItem.value = null
         gridster.previewStyle(true)
       }
-    });
+    })
   }
 
   function cancelDrag() {
@@ -308,36 +308,32 @@ export function useGridsterDraggable(
     gridsterItem.$item.y = gridsterItem.item.y || 0
     gridsterItem.setSize()
 
-    if (unref(push)) {
+    if (unref(push))
       push.value?.restoreItems()
-    }
 
-    if (unref(swap)) {
+    if (unref(swap))
       swap.value?.restoreSwapItem()
-    }
 
-    if (unref(push)) {
+    if (unref(push))
       push.value = null
-    }
 
-    if (unref(swap)) {
+    if (unref(swap))
       push.value = null
-    }
   }
 
   function makeDrag() {
     if (
-      gridster.$options.draggable.dropOverItems &&
-      gridster.options.draggable &&
-      gridster.options.draggable.dropOverItemsCallback &&
-      unref(collision) &&
-      unref(collision) !== true &&
-      (unref(collision) as GridsterItemComponentInterface).$item
+      gridster.$options.draggable.dropOverItems
+      && gridster.options.draggable
+      && gridster.options.draggable.dropOverItemsCallback
+      && unref(collision)
+      && unref(collision) !== true
+      && (unref(collision) as GridsterItemComponentInterface).$item
     ) {
       gridster.options.draggable.dropOverItemsCallback(
         toRaw(gridsterItem.item),
         toRaw((unref(collision) as GridsterItemComponentInterface).item),
-        gridster
+        gridster,
       )
     }
 
@@ -346,24 +342,20 @@ export function useGridsterDraggable(
 
     gridsterItem.checkItemChanges(
       gridsterItem.$item,
-      gridsterItem.item
+      gridsterItem.item,
     )
 
-    if (unref(push)) {
+    if (unref(push))
       push.value?.setPushedItems()
-    }
 
-    if (unref(swap)) {
+    if (unref(swap))
       swap.value?.setSwapItem()
-    }
 
-    if (unref(push)) {
+    if (unref(push))
       push.value = null
-    }
 
-    if (unref(swap)) {
+    if (unref(swap))
       push.value = null
-    }
   }
 
   function calculateItemPosition() {
@@ -373,39 +365,38 @@ export function useGridsterDraggable(
     positionXBackup.value = gridsterItem.$item.x
     positionYBackUp.value = gridsterItem.$item.y
     gridsterItem.$item.x = unref(positionX)
-    if (gridster.checkGridCollision(gridsterItem.$item)) {
+    if (gridster.checkGridCollision(gridsterItem.$item))
       gridsterItem.$item.x = unref(positionXBackup)
-    }
+
     gridsterItem.$item.y = unref(positionY)
-    if (gridster.checkGridCollision(gridsterItem.$item)) {
+    if (gridster.checkGridCollision(gridsterItem.$item))
       gridsterItem.$item.y = unref(positionYBackUp)
-    }
 
     gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),
-      unref(top)
+      unref(top),
     )
 
     if (
-      unref(positionXBackup) !== gridsterItem.$item.x ||
-      unref(positionYBackUp) !== gridsterItem.$item.y
+      unref(positionXBackup) !== gridsterItem.$item.x
+      || unref(positionYBackUp) !== gridsterItem.$item.y
     ) {
       const lastPosition = at(unref(path), -1)
       let direction = ''
 
       const _push = unref(push)
-      if (isNullOrUnDef(_push)) return
+      if (isNullOrUnDef(_push))
+        return
 
-      if (lastPosition.x < gridsterItem.$item.x) {
+      if (lastPosition.x < gridsterItem.$item.x)
         direction = _push.fromWest
-      } else if (lastPosition.x > gridsterItem.$item.x) {
+      else if (lastPosition.x > gridsterItem.$item.x)
         direction = _push.fromEast
-      } else if (lastPosition.y < gridsterItem.$item.y) {
+      else if (lastPosition.y < gridsterItem.$item.y)
         direction = _push.fromNorth
-      } else if (lastPosition.y > gridsterItem.$item.y) {
+      else if (lastPosition.y > gridsterItem.$item.y)
         direction = _push.fromSouth
-      }
 
       _push.pushItems(direction, gridster.$options.disablePushOnDrag)
       swap.value?.swapItems()
@@ -416,20 +407,21 @@ export function useGridsterDraggable(
         gridsterItem.$item.y = unref(positionYBackUp)
 
         if (
-          gridster.$options.draggable.dropOverItems &&
-          unref(collision) !== true &&
-          (unref(collision) as GridsterItemComponentInterface).$item
-        ) {
+          gridster.$options.draggable.dropOverItems
+          && unref(collision) !== true
+          && (unref(collision) as GridsterItemComponentInterface).$item
+        )
           gridster.movingItem.value = null
-        }
-      } else {
+      }
+      else {
         path.value.push({
           x: gridsterItem.$item.x,
           y: gridsterItem.$item.y,
         })
       }
       _push.checkPushBack()
-    } else {
+    }
+    else {
       collision.value = false
     }
     gridster.previewStyle(true)
@@ -441,12 +433,12 @@ export function useGridsterDraggable(
       enabled.value = !unref(enabled)
       mousedown = listen(gridsterItem.gridsterItemElRef, 'mousedown', dragStartDelay)
       touchstart = listen(gridsterItem.gridsterItemElRef, 'touchstart', dragStartDelay)
-    } else if (unref(enabled) && !enableDrag) {
+    }
+    else if (unref(enabled) && !enableDrag) {
       enabled.value = !unref(enabled)
       mousedown?.()
       touchstart?.()
     }
-
   }
 
   function dragStartDelay(e: MouseEvent) {
@@ -468,7 +460,7 @@ export function useGridsterDraggable(
     const timeout = setTimeout(() => {
       dragStart(e)
       cancelDrag()
-    }, gridster.$options.draggable.delayStart);
+    }, gridster.$options.draggable.delayStart)
 
     const cancelMouse = listen(document, 'mouseup', cancelDrag)
     const cancelMouseLeave = listen(document, 'mouseleave', cancelDrag)
@@ -481,11 +473,10 @@ export function useGridsterDraggable(
       checkTouchEvent(eventMouse)
 
       if (
-        Math.abs(eventMouse.clientX - e.clientX) > 9 ||
-        Math.abs(eventMouse.clientY - e.clientY) > 9
-      ) {
+        Math.abs(eventMouse.clientX - e.clientX) > 9
+        || Math.abs(eventMouse.clientY - e.clientY) > 9
+      )
         cancelDrag()
-      }
     }
 
     function cancelDrag() {
@@ -508,21 +499,17 @@ export function useGridsterDraggable(
       lastMouse.clientY = clientY
     }
 
-    if (lastMouse.clientY > clientY) {
+    if (lastMouse.clientY > clientY)
       directions.push(Direction.UP)
-    }
 
-    if (lastMouse.clientY < clientY) {
+    if (lastMouse.clientY < clientY)
       directions.push(Direction.DOWN)
-    }
 
-    if (lastMouse.clientX < clientX) {
+    if (lastMouse.clientX < clientX)
       directions.push(Direction.RIGHT)
-    }
 
-    if (lastMouse.clientX > clientX) {
+    if (lastMouse.clientX > clientX)
       directions.push(Direction.LEFT)
-    }
 
     return directions
   }
@@ -530,6 +517,6 @@ export function useGridsterDraggable(
   return {
     toggle,
     dragStart,
-    destory
+    destory,
   }
 }

@@ -1,5 +1,5 @@
-import { GridsterItemComponentInterface } from "./types/gridsterItem"
-import { GridsterItemType } from "./types/props"
+import type { GridsterItemComponentInterface } from './types/gridsterItem'
+import type { GridsterItemType } from './types/props'
 
 export function getDefaultGridsterItemProps() {
   return {
@@ -25,8 +25,8 @@ export function getDefaultGridsterItemProps() {
       se: undefined,
       ne: undefined,
       sw: undefined,
-      nw: undefined
-    }
+      nw: undefined,
+    },
   }
 }
 

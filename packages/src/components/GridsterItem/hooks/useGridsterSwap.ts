@@ -1,7 +1,7 @@
-import { ref, unref } from "vue"; 
-import { Nullable } from "@wry-smile/utils";
-import { GridsterItemComponentInterface } from "../../GridsterItem/types/gridsterItem";
-import { GridsterComponentInterface } from "../../Gridster/types/girdster";
+import { ref, unref } from 'vue'
+import type { Nullable } from '@wry-smile/utils'
+import type { GridsterItemComponentInterface } from '../../GridsterItem/types/gridsterItem'
+import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 
 export type GridsterSwap = ReturnType<typeof useGridsterSwap>
 
@@ -26,7 +26,8 @@ export function useGridsterSwap(gridsterItem: GridsterItemComponentInterface, gr
       if (gridster.checkCollision(unref(swapedItem)!.$item)) {
         swapedItem.value!.$item.x = x
         swapedItem.value!.$item.y = y
-      } else {
+      }
+      else {
         swapedItem.value?.setSize()
         gridsterItem.$item.x = gridsterItem.item.x || 0
         gridsterItem.$item.y = gridsterItem.item.y || 0
@@ -48,7 +49,7 @@ export function useGridsterSwap(gridsterItem: GridsterItemComponentInterface, gr
     if (unref(swapedItem)) {
       swapedItem.value?.checkItemChanges(
         unref(swapedItem)!.$item,
-        unref(swapedItem)!.item
+        unref(swapedItem)!.item,
       )
 
       swapedItem.value = undefined
@@ -56,21 +57,20 @@ export function useGridsterSwap(gridsterItem: GridsterItemComponentInterface, gr
   }
 
   function checkSwap(pushedBy: GridsterItemComponentInterface) {
-    let gridsterItemCollision;
+    let gridsterItemCollision
 
-    if (unref(gridster.$options).swapWhileDragging) {
+    if (unref(gridster.$options).swapWhileDragging)
       gridsterItemCollision = gridster.checkCollisionForSwaping(pushedBy.$item)
-    } else {
+    else
       gridsterItemCollision = gridster.checkCollision(pushedBy.$item)
-    }
 
     if (
-      gridsterItemCollision &&
-      gridsterItemCollision !== true &&
-      gridsterItemCollision.canBeDragged()
+      gridsterItemCollision
+      && gridsterItemCollision !== true
+      && gridsterItemCollision.canBeDragged()
     ) {
-      const gridsterItemCollide: GridsterItemComponentInterface =
-        gridsterItemCollision
+      const gridsterItemCollide: GridsterItemComponentInterface
+        = gridsterItemCollision
 
       const copyCollisionX = gridsterItemCollide.$item.x
       const copyCollisionY = gridsterItemCollide.$item.y
@@ -78,32 +78,33 @@ export function useGridsterSwap(gridsterItem: GridsterItemComponentInterface, gr
       const copyY = pushedBy.$item.y
       const diffX = copyX - copyCollisionX
       const diffY = copyY - copyCollisionY
-      
+
       gridsterItemCollide.$item.x = pushedBy.item.x - diffX
       gridsterItemCollide.$item.y = pushedBy.item.y - diffY
-      
+
       pushedBy.$item.x = gridsterItemCollide.item.x + diffX
       pushedBy.$item.y = gridsterItemCollide.item.y + diffY
 
       if (
-        gridster.checkCollision(gridsterItemCollide.$item) ||
-        gridster.checkCollision(pushedBy.$item)
+        gridster.checkCollision(gridsterItemCollide.$item)
+        || gridster.checkCollision(pushedBy.$item)
       ) {
         pushedBy.$item.x = copyX
         pushedBy.$item.y = copyY
 
         gridsterItemCollide.$item.x = copyCollisionX
         gridsterItemCollide.$item.y = copyCollisionY
-      } else {
+      }
+      else {
         gridsterItemCollide.setSize()
         swapedItem.value = gridsterItemCollide
 
         if (unref(gridster.$options).swapWhileDragging) {
           gridsterItem.checkItemChanges(
             gridsterItem.$item,
-            gridsterItem.item
+            gridsterItem.item,
           )
-          
+
           setSwapItem()
         }
       }
@@ -113,6 +114,6 @@ export function useGridsterSwap(gridsterItem: GridsterItemComponentInterface, gr
   return {
     setSwapItem,
     swapItems,
-    restoreSwapItem
+    restoreSwapItem,
   }
 }

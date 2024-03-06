@@ -1,17 +1,22 @@
-import { CSSProperties, onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch } from "vue"
-import { GridsterPropsType } from "../types/props"
-import { Gridster$OptionsType } from "../types/options"
-import { getDefaultGridsterProps } from "../props"
-import { Fn, Nullable, at, isNull, isUnDef } from "@wry-smile/utils"
-import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeClassByEl, setStyleByEl, useDebounceFn } from "../utils"
-import { DisplayGridEnum, GridTypeEnum } from "../enum"
-import { GridsterCompact, useGridsterCompact } from "./useGridsterCompact"
-import { GridsterRenderer, useGridsterRenderer } from "./useGridsterRenderer"
-import { GridsterEmptyCell, useGridsterEmptyCell } from "./useGridsterEmptyCell" 
-import { GridsterPreview } from "@/components/GridsterPreview"
-import { GridsterComponentInterface } from "../types/girdster"
-import { GridsterItemComponentInterface } from "@/components/GridsterItem/types/gridsterItem"
-import { GridsterItemType } from "@/components/GridsterItem/types/props"
+import type { CSSProperties } from 'vue'
+import { onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch } from 'vue'
+import type { Fn, Nullable } from '@wry-smile/utils'
+import { at, isNull, isUnDef } from '@wry-smile/utils'
+import type { GridsterPropsType } from '../types/props'
+import type { Gridster$OptionsType } from '../types/options'
+import { getDefaultGridsterProps } from '../props'
+import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeClassByEl, setStyleByEl, useDebounceFn } from '../utils'
+import { DisplayGridEnum, GridTypeEnum } from '../enum'
+import type { GridsterComponentInterface } from '../types/girdster'
+import type { GridsterCompact } from './useGridsterCompact'
+import { useGridsterCompact } from './useGridsterCompact'
+import type { GridsterRenderer } from './useGridsterRenderer'
+import { useGridsterRenderer } from './useGridsterRenderer'
+import type { GridsterEmptyCell } from './useGridsterEmptyCell'
+import { useGridsterEmptyCell } from './useGridsterEmptyCell'
+import type GridsterPreview from '@/components/GridsterPreview/index.vue'
+import type { GridsterItemComponentInterface } from '@/components/GridsterItem/types/gridsterItem'
+import type { GridsterItemType } from '@/components/GridsterItem/types/props'
 
 export function useGridsterInstance(props: { options: GridsterPropsType }) {
   const gridsterElRef = shallowRef<Nullable<HTMLDivElement>>()
@@ -96,18 +101,19 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   emptyCell = instance.emptyCell = useGridsterEmptyCell(instance)
 
-
   function checkCollisionTwoItems(item: GridsterItemType, item2: GridsterItemType) {
-    const collision =
-      item.x < item2.x + item2.cols &&
-      item.x + item.cols > item2.x &&
-      item.y < item2.y + item2.rows &&
-      item.y + item.rows > item2.y
+    const collision
+      = item.x < item2.x + item2.cols
+      && item.x + item.cols > item2.x
+      && item.y < item2.y + item2.rows
+      && item.y + item.rows > item2.y
 
-    if (!collision) return false
+    if (!collision)
+      return false
 
     const { allowMultiLayer, defaultLayerIndex } = $options
-    if (!allowMultiLayer) return true
+    if (!allowMultiLayer)
+      return true
 
     const layerIndex = isUnDef(item.layerIndex) ? defaultLayerIndex : item.layerIndex
     const layerIndex2 = isUnDef(item2.layerIndex) ? defaultLayerIndex : item2.layerIndex
@@ -116,20 +122,19 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   }
 
   function resize() {
-    let height;
+    let height
     let width
     if ($options.gridType === GridTypeEnum.Fit && !unref(mobile)) {
       width = unref(gridsterElRef)?.offsetWidth
       height = unref(gridsterElRef)?.offsetHeight
-    } else {
+    }
+    else {
       width = unref(gridsterElRef)?.clientWidth
       height = unref(gridsterElRef)?.clientHeight
     }
 
-    if ((width !== unref(currentWidth) || height !== unref(currentHeight)) && checkIfToResize()) {
+    if ((width !== unref(currentWidth) || height !== unref(currentHeight)) && checkIfToResize())
       onResize()
-    }
-
   }
 
   function setOptions() {
@@ -137,7 +142,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
     if (!$options.disableWindowResize && !windowResize) {
       windowResize = listen(window, 'resize', onResize)
-    } else if ($options.disableWindowResize && windowResize) {
+    }
+    else if ($options.disableWindowResize && windowResize) {
       windowResize?.()
       windowResize = null
     }
@@ -172,48 +178,50 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function checkIfToResize() {
     const el = unref(gridsterElRef)
 
-    if (!el) return false
+    if (!el)
+      return false
 
     const { clientWidth, offsetWidth, scrollWidth, clientHeight, offsetHeight, scrollHeight } = el
 
-    const verticalScrollPresent =
-      clientWidth < offsetWidth &&
-      scrollHeight > offsetHeight &&
-      scrollHeight - offsetHeight < offsetWidth - clientWidth
+    const verticalScrollPresent
+      = clientWidth < offsetWidth
+      && scrollHeight > offsetHeight
+      && scrollHeight - offsetHeight < offsetWidth - clientWidth
 
-    const horizontalScrollpresent =
-      clientHeight < offsetHeight &&
-      scrollWidth > offsetWidth &&
-      scrollWidth - offsetWidth < offsetHeight - clientHeight
+    const horizontalScrollpresent
+      = clientHeight < offsetHeight
+      && scrollWidth > offsetWidth
+      && scrollWidth - offsetWidth < offsetHeight - clientHeight
 
-    if (verticalScrollPresent) return false
+    if (verticalScrollPresent)
+      return false
 
     return !horizontalScrollpresent
   }
 
   function checkIfMobile() {
-
-    if ($options.useBodyForBreakpoint) {
+    if ($options.useBodyForBreakpoint)
       return $options.mobileBreakpoint > document.body.clientWidth
-    } else {
+    else
       return $options.mobileBreakpoint > unref(currentWidth)
-    }
   }
 
   function setGridSize() {
     const el = unref(gridsterElRef)
 
-    if (!el) return
+    if (!el)
+      return
 
-    let width;
-    let height;
+    let width
+    let height
 
-    if ($options.setGridSize ||
-      ($options.gridType === GridTypeEnum.Fit && !unref(mobile))
+    if ($options.setGridSize
+      || ($options.gridType === GridTypeEnum.Fit && !unref(mobile))
     ) {
       width = el!.offsetWidth
       height = el!.offsetHeight
-    } else {
+    }
+    else {
       width = el!.clientWidth
       height = el!.clientHeight
     }
@@ -228,7 +236,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if (!unref(mobile) && checkIfMobile()) {
       mobile.value = !unref(mobile)
       addClassByEl(gridsterElRef, 'mobile')
-    } else if (unref(mobile) && !checkIfMobile()) {
+    }
+    else if (unref(mobile) && !checkIfMobile()) {
       mobile.value = !unref(mobile)
       removeClassByEl(gridsterElRef, 'mobile')
     }
@@ -254,18 +263,17 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       columns.value = minColumns
       rows.value = minRows
 
-      if (props.options.gridSizeChangedCallback) {
+      if (props.options.gridSizeChangedCallback)
         props.options.gridSizeChangedCallback(instance)
-      }
     }
   }
 
   function calculateLayout() {
-    if (!unref(gridsterElRef)) return
+    if (!unref(gridsterElRef))
+      return
 
-    if (compact) {
+    if (compact)
       compact.checkCompact()
-    }
 
     setGridDimensions()
 
@@ -275,7 +283,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       if (!isNull($options.outerMarginLeft)) {
         marginWidth += $options.outerMarginLeft
         setGridsterElStyle('padding-left', `${$options.outerMarginLeft}px`)
-      } else {
+      }
+      else {
         marginWidth += $options.margin
         setGridsterElStyle('padding-left', `${$options.margin}px`)
       }
@@ -283,7 +292,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       if (!isNull($options.outerMarginRight)) {
         marginWidth += $options.outerMarginRight
         setGridsterElStyle('padding-right', `${$options.outerMarginRight}px`)
-      } else {
+      }
+      else {
         marginWidth += $options.margin
         setGridsterElStyle('padding-right', `${$options.margin}px`)
       }
@@ -294,7 +304,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       if (!isNull($options.outerMarginTop)) {
         marginHeight += $options.outerMarginTop
         setGridsterElStyle('padding-top', `${$options.outerMarginTop}px`)
-      } else {
+      }
+      else {
         marginHeight += $options.margin
         setGridsterElStyle('padding-top', `${$options.margin}px`)
       }
@@ -302,12 +313,14 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       if (!isNull($options.outerMarginBottom)) {
         marginHeight += $options.outerMarginBottom
         setGridsterElStyle('padding-bottom', `${$options.outerMarginBottom}px`)
-      } else {
+      }
+      else {
         marginHeight += $options.margin
         setGridsterElStyle('padding-bottom', `${$options.margin}px`)
       }
       currentRowHeight.value = ((unref(currentHeight) - marginHeight) / unref(rows)) * $options.rowHeightRatio
-    } else {
+    }
+    else {
       currentColWidth.value = (unref(currentWidth) + $options.margin) / unref(columns)
       currentRowHeight.value = ((unref(currentHeight) + $options.margin) / unref(rows)) * $options.rowHeightRatio
       setGridsterElStyle('padding-left', '0px')
@@ -324,7 +337,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
         setGridsterElStyle('width', `${unref(columns) * unref(currentColWidth) + $options.margin}px`)
         setGridsterElStyle('height', `${unref(rows) * unref(currentRowHeight) + $options.margin}px`)
       }
-    } else {
+    }
+    else {
       removeClassByEl(gridsterElRef, 'gridSize')
       setGridsterElStyle('width', '')
       setGridsterElStyle('height', '')
@@ -344,13 +358,12 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   }
 
   function updateGrid() {
-    if ($options.displayGrid === DisplayGridEnum.Always && !unref(mobile)) {
+    if ($options.displayGrid === DisplayGridEnum.Always && !unref(mobile))
       addClassByEl(gridsterElRef, 'display-grid')
-    } else if ($options.displayGrid === DisplayGridEnum.OnDragAndResize && unref(dragInProgress)) {
+    else if ($options.displayGrid === DisplayGridEnum.OnDragAndResize && unref(dragInProgress))
       addClassByEl(gridsterElRef, 'display-grid')
-    } else if ($options.displayGrid === DisplayGridEnum.None || !unref(dragInProgress) || unref(mobile)) {
+    else if ($options.displayGrid === DisplayGridEnum.None || !unref(dragInProgress) || unref(mobile))
       removeClassByEl(gridsterElRef, 'display-grid')
-    }
 
     setGridDimensions()
 
@@ -361,32 +374,31 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   function addItem(itemComponent: GridsterItemComponentInterface) {
     if (isUnDef(itemComponent.$item.cols)) {
-      itemComponent.$item.cols === $options.defaultItemCols
+      itemComponent.$item.cols = $options.defaultItemCols
       itemComponent.updateItem({ cols: itemComponent.$item.cols })
       itemComponent.itemChanged()
     }
 
     if (isUnDef(itemComponent.$item.rows)) {
-      itemComponent.$item.rows === $options.defaultItemRows
+      itemComponent.$item.rows = $options.defaultItemRows
       itemComponent.updateItem({ rows: itemComponent.$item.rows })
       itemComponent.itemChanged()
     }
 
     if (itemComponent.$item.x === -1 || itemComponent.$item.y === -1) {
       autoPositionItem(itemComponent)
-    } else if (checkCollision(itemComponent.$item)) {
+    }
+    else if (checkCollision(itemComponent.$item)) {
       if (!$options.disableWarnings) {
         itemComponent.notPlaced.value = true
         console.warn(
-          "Can't be placed in the bounds of the dashboard, trying to auto position!/n" +
-          JSON.stringify(itemComponent.item, ['cols', 'rows', 'x', 'y'])
-        );
+          `Can't be placed in the bounds of the dashboard, trying to auto position!/n${JSON.stringify(itemComponent.item, ['cols', 'rows', 'x', 'y'])}`,
+        )
       }
-      if (!$options.disableAutoPositionOnConflict) {
+      if (!$options.disableAutoPositionOnConflict)
         autoPositionItem(itemComponent)
-      } else {
+      else
         itemComponent.notPlaced.value = true
-      }
     }
     unref(grids).push(itemComponent)
     calculateLayoutDebounce?.()
@@ -395,25 +407,23 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function removeItem(itemComponent: GridsterItemComponentInterface) {
     unref(grids).splice(unref(grids).indexOf(itemComponent), 1)
     calculateLayoutDebounce?.()
-    if (props.options.itemRemovedCallback) {
+    if (props.options.itemRemovedCallback)
       props.options.itemRemovedCallback(itemComponent.item, itemComponent)
-    }
   }
 
   function checkCollision(item: GridsterItemType): GridsterItemComponentInterface | boolean {
     let collision: GridsterItemComponentInterface | boolean = false
 
-    if (props.options.itemValidateCallback) {
+    if (props.options.itemValidateCallback)
       collision = !props.options.itemValidateCallback(toRaw(item))
-    }
 
-    if (!collision && checkGridCollision(item)) {
+    if (!collision && checkGridCollision(item))
       collision = true
-    }
 
     if (!collision) {
       const c = findItemWithItem(item)
-      if (c) collision = c
+      if (c)
+        collision = c
     }
 
     return collision
@@ -442,13 +452,13 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     const inMaxArea = maxAreaLimit >= area
 
     return !(
-      noNegativePosition &&
-      maxGridCols &&
-      maxGridRows &&
-      inColsLimits &&
-      inRowsLimits &&
-      inMinArea &&
-      inMaxArea
+      noNegativePosition
+      && maxGridCols
+      && maxGridRows
+      && inColsLimits
+      && inRowsLimits
+      && inMinArea
+      && inMaxArea
     )
   }
 
@@ -469,9 +479,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     let widget: GridsterItemComponentInterface
     for (; widgetsIndex < unref(grids).length; widgetsIndex++) {
       widget = unref(grids)[widgetsIndex]
-      if (widget.$item !== item && checkCollisionTwoItems(widget.$item, item)) {
+      if (widget.$item !== item && checkCollisionTwoItems(widget.$item, item))
         array.push(widget)
-      }
     }
 
     return array
@@ -482,29 +491,27 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       itemComponent.notPlaced.value = false
       itemComponent.updateItem({ x: itemComponent.$item.x, y: itemComponent.$item.y })
       itemComponent.itemChanged()
-    } else {
+    }
+    else {
       itemComponent.notPlaced.value = true
       if (!$options.disableWarnings) {
         console.warn(
-          "Can't be placed in the bounds of the dashboard!/n" +
-          JSON.stringify(itemComponent.item, ['cols', 'rows', 'x', 'y'])
+          `Can't be placed in the bounds of the dashboard!/n${JSON.stringify(itemComponent.item, ['cols', 'rows', 'x', 'y'])}`,
         )
       }
     }
   }
 
   function getNextPossiblePosition(newItem: GridsterItemType, startingFrom: { y?: number, x?: number } = {}) {
-    if (newItem.cols === -1) {
+    if (newItem.cols === -1)
       newItem.cols = $options.defaultItemCols
-    }
 
-    if (newItem.rows === -1) {
+    if (newItem.rows === -1)
       newItem.rows = $options.defaultItemRows
-    }
-    debugger
+
     setGridDimensions()
     let rowIndex = startingFrom.y || 0
-    let colsIndex;
+    let colsIndex
     for (; rowIndex < unref(rows); rowIndex++) {
       newItem.y = rowIndex
       colsIndex = startingFrom.x || 0
@@ -525,7 +532,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       newItem.x = unref(columns)
       newItem.y = 0
       return true
-    } else if (canAddToRows) {
+    }
+    else if (canAddToRows) {
       newItem.y = unref(rows)
       newItem.x = 0
       return true
@@ -546,14 +554,13 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     fathersItem = unref(grids).reduce((prev, next) => {
       const currentCoords = {
         x: next.$item.x + next.$item.cols - 1,
-        y: next.$item.y + next.$item.rows - 1
+        y: next.$item.y + next.$item.rows - 1,
       }
 
       if (compareItems(prev, currentCoords) === -1)
         return currentCoords
       else
         return prev
-
     }, fathersItem)
 
     const tempItem = Object.assign({}, item)
@@ -566,20 +573,18 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function pixelsToPositionX(x: number, roundingMethod: (x: number) => number, noLimit?: boolean) {
     const position = roundingMethod(x / unref(currentColWidth))
 
-    if (noLimit) {
+    if (noLimit)
       return position
-    } else {
+    else
       return Math.max(position, 0)
-    }
   }
 
   function pixelsToPositionY(y: number, roundingMethod: (y: number) => number, noLimit?: boolean) {
     const position = roundingMethod(y / unref(currentRowHeight))
-    if (noLimit) {
+    if (noLimit)
       return position
-    } else {
+    else
       return Math.max(position, 0)
-    }
   }
 
   function positionXToPixels(x: number) {
@@ -596,18 +601,16 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   function checkCollisionForSwaping(item: GridsterItemType) {
     let collision: boolean | GridsterItemComponentInterface = false
-    if (props.options.itemValidateCallback) {
+    if (props.options.itemValidateCallback)
       collision = !props.options.itemValidateCallback(item)
-    }
 
     if (!collision && checkGridCollision(item))
       collision = true
 
     if (!collision) {
       const c = findItemWithItemForSwapping(item)
-      if (c) {
+      if (c)
         collision = c
-      }
     }
 
     return collision
@@ -626,16 +629,16 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   }
 
   function checkCollisionTowItemsForSwaping(item: GridsterItemType, item2: GridsterItemType) {
-    const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1;
-    const horizontalBoundaryItem2 = item2.cols === 1 ? 0 : 1;
-    const verticalBoundaryItem1 = item.rows === 1 ? 0 : 1;
-    const verticalBoundaryItem2 = item2.rows === 1 ? 0 : 1;
+    const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1
+    const horizontalBoundaryItem2 = item2.cols === 1 ? 0 : 1
+    const verticalBoundaryItem1 = item.rows === 1 ? 0 : 1
+    const verticalBoundaryItem2 = item2.rows === 1 ? 0 : 1
     return (
-      item.x + horizontalBoundaryItem1 < item2.x + item2.cols &&
-      item.x + item.cols > item2.x + horizontalBoundaryItem2 &&
-      item.y + verticalBoundaryItem1 < item2.y + item2.rows &&
-      item.y + item.rows > item2.y + verticalBoundaryItem2
-    );
+      item.x + horizontalBoundaryItem1 < item2.x + item2.cols
+      && item.x + item.cols > item2.x + horizontalBoundaryItem2
+      && item.y + verticalBoundaryItem1 < item2.y + item2.rows
+      && item.y + item.rows > item2.y + verticalBoundaryItem2
+    )
   }
 
   function setGridsterElStyle(properties: keyof CSSProperties, value: any) {
@@ -644,11 +647,12 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   function previewStyle(drag = false) {
     if (unref(movingItem)) {
-      if (compact && drag) {
+      if (compact && drag)
         compact.checkCompactItem(unref(movingItem)!)
-      }
+
       unref(previewStyleElRef)?.previewStyle(unref(movingItem))
-    } else {
+    }
+    else {
       unref(previewStyleElRef)?.previewStyle(null)
     }
   }
@@ -664,7 +668,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
           getNextPossiblePosition,
           getFirstPossiblePosition,
           getLastPossiblePosition,
-          getItemComponent
+          getItemComponent,
         }
         const { minRows, minCols, addEmptyRowsCount } = $options
         columns.value = minCols
@@ -674,8 +678,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       }
     },
     {
-      immediate: true
-    }
+      immediate: true,
+    },
   )
 
   function initial() {
@@ -687,15 +691,13 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   }
 
   function destory() {
-    if (props.options && props.options.destroyCallback) {
+    if (props.options && props.options.destroyCallback)
       props.options.destroyCallback(instance)
-    }
 
     window.removeEventListener('resize', onResize)
     unref(windowResize)?.()
     emptyCell?.destroy()
   }
-
 
   onMounted(() => {
     initial()
@@ -704,7 +706,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   onUnmounted(() => {
     destory()
   })
-
 
   return {
     gridsterElRef,

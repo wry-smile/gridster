@@ -1,7 +1,7 @@
-import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from "./enum";
-import { Gridster$OptionsType } from "./types/options";
+import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from './enum'
+import type { Gridster$OptionsType } from './types/options'
 
-export const getDefaultGridsterProps = (): Gridster$OptionsType => {
+export function getDefaultGridsterProps(): Gridster$OptionsType {
   return {
     gridType: GridTypeEnum.Fit, // 'fit' will fit the items in the container without scroll;
     scale: 1, // scale param to zoom in/zoom out
@@ -81,7 +81,7 @@ export const getDefaultGridsterProps = (): Gridster$OptionsType => {
       start: undefined, // callback when dragging an item starts.
       // Arguments: item, gridsterItem, event
       dropOverItems: false, // enable drop items on top other item
-      dropOverItemsCallback: undefined // callback on drop over another item
+      dropOverItemsCallback: undefined, // callback on drop over another item
       // Arguments: source, target, gridComponent
     },
     resizable: {
@@ -95,10 +95,10 @@ export const getDefaultGridsterProps = (): Gridster$OptionsType => {
         se: true,
         ne: true,
         sw: true,
-        nw: true
+        nw: true,
       }, // resizable edges of an item
       stop: undefined, // callback when resizing an item stops. Accepts Promise return to cancel/approve resize.
-      start: undefined // callback when resizing an item starts.
+      start: undefined, // callback when resizing an item starts.
       // Arguments: item, gridsterItem, event
     },
     swap: true, // allow items to switch position if drop on top of another
@@ -116,6 +116,6 @@ export const getDefaultGridsterProps = (): Gridster$OptionsType => {
     disableScrollVertical: false, // disable vertical scrolling
     enableBoundaryControl: false, // enable boundary control while dragging items
     disableAutoPositionOnConflict: false, // disable auto-position of items on conflict state,
-    dirType: DirEnum.LTR // page direction, rtl=right to left ltr= left to right, if you use rtl language set dirType to rtl
-  }  as unknown as Gridster$OptionsType
+    dirType: DirEnum.LTR, // page direction, rtl=right to left ltr= left to right, if you use rtl language set dirType to rtl
+  } as unknown as Gridster$OptionsType
 }

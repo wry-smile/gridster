@@ -1,10 +1,11 @@
+import { cwd } from 'node:process'
+import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
-import { resolve } from 'path'
 import vue from '@vitejs/plugin-vue'
 import dts from 'vite-plugin-dts'
 
 function pathResolve(dir: string) {
-  return resolve(process.cwd(), '.', dir);
+  return resolve(cwd(), '.', dir)
 }
 
 // https://vitejs.dev/config/
@@ -13,16 +14,16 @@ export default defineConfig({
     vue(),
     dts({
       cleanVueFileName: true,
-      rollupTypes: true
-    })
+      rollupTypes: true,
+    }),
   ],
   resolve: {
     alias: [
       {
         find: /\@\//,
-        replacement: pathResolve('src') + '/',
-      }
-    ]
+        replacement: `${pathResolve('src')}/`,
+      },
+    ],
   },
   build: {
     emptyOutDir: true,
@@ -31,15 +32,15 @@ export default defineConfig({
       entry: resolve(__dirname, './src/main.ts'),
       name: 'main',
       fileName: 'main',
-      formats: ['es']
+      formats: ['es'],
     },
     rollupOptions: {
       external: ['vue'],
       output: {
         globals: {
-          vue: 'Vue'
-        }
-      }
-    }
-  }
+          vue: 'Vue',
+        },
+      },
+    },
+  },
 })

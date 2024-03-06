@@ -1,6 +1,6 @@
 export interface GridsterResizeEventType {
-  north: boolean;
-  south: boolean;
-  west: boolean;
-  east: boolean;
+  north: boolean
+  south: boolean
+  west: boolean
+  east: boolean
 }

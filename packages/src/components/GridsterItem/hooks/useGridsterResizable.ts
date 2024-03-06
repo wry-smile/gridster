@@ -1,27 +1,30 @@
-import { reactive, ref, toRaw, unref } from "vue"
-import { GridsterComponentInterface } from "../../Gridster/types/girdster"
-import { GridsterItemComponentInterface } from "../types/gridsterItem"
-import { GridsterResizeEventType } from "../../Gridster/types/gridsterResizeEventType.interface"
-import { Fn, Nullable } from "@wry-smile/utils"
-import { GridsterPush, useGridsterPush } from "./useGridsterPush"
-import { GridsterPushResize, useGridsterPushResize } from "./useGridsterPushResize"
-import { addClassByEl, checkTouchEvent, getBoundingClientRect, listen, removeClassByEl, setStyleByEl } from "../../Gridster/utils"
-import { DirEnum } from "../../Gridster/enum"
-import { CalculatePosition, cancelScroll, useScroll } from "./useGridsterScroll"
+import { reactive, ref, toRaw, unref } from 'vue'
+import type { Fn, Nullable } from '@wry-smile/utils'
+import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
+import type { GridsterItemComponentInterface } from '../types/gridsterItem'
+import type { GridsterResizeEventType } from '../../Gridster/types/gridsterResizeEventType.interface'
+import { addClassByEl, checkTouchEvent, getBoundingClientRect, listen, removeClassByEl, setStyleByEl } from '../../Gridster/utils'
+import { DirEnum } from '../../Gridster/enum'
+import type { GridsterPush } from './useGridsterPush'
+import { useGridsterPush } from './useGridsterPush'
+import type { GridsterPushResize } from './useGridsterPushResize'
+import { useGridsterPushResize } from './useGridsterPushResize'
+import type { CalculatePosition } from './useGridsterScroll'
+import { cancelScroll, useScroll } from './useGridsterScroll'
 
 export type GridsterResizable = ReturnType<typeof useGridsterResizable>
 
 export function useGridsterResizable(gridsterItem: GridsterItemComponentInterface, gridster: GridsterComponentInterface) {
   const lastMouse = reactive({
     clientX: 0,
-    clientY: 0
+    clientY: 0,
   })
   const itemBackup = ref<number[]>([0, 0, 0, 0])
-  let resizeEventScrollType = reactive<GridsterResizeEventType>({
+  const resizeEventScrollType = reactive<GridsterResizeEventType>({
     west: false,
     east: false,
     north: false,
-    south: false
+    south: false,
   })
 
   let directionFunction: Nullable<(event: MouseEvent) => void> = null
@@ -74,18 +77,17 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   function dragStart(e: MouseEvent) {
-    if (e.button && e.button !== 0) {
+    if (e.button && e.button !== 0)
       return
-    }
 
     if (
-      gridster.options.resizable &&
-      gridster.options.resizable.start
+      gridster.options.resizable
+      && gridster.options.resizable.start
     ) {
       gridster.options.resizable.start(
         toRaw(gridsterItem.item),
         gridsterItem,
-        e
+        e,
       )
     }
 
@@ -123,15 +125,15 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     diffRight.value = e.clientX + unref(offsetLeft) - unref(right)
     diffTop.value = e.clientY + unref(offsetTop) - unref(top)
     diffBottom.value = e.clientY + unref(offsetTop) - unref(bottom)
-    minHeight.value =
-      gridster.positionYToPixels(
-        gridsterItem.$item.minItemRows ||
-        gridster.$options.minItemRows
+    minHeight.value
+      = gridster.positionYToPixels(
+        gridsterItem.$item.minItemRows
+        || gridster.$options.minItemRows,
       ) - unref(margin)
-    minWidth.value =
-      gridster.positionXToPixels(
-        gridsterItem.$item.minItemCols ||
-        gridster.$options.minItemCols
+    minWidth.value
+      = gridster.positionXToPixels(
+        gridsterItem.$item.minItemCols
+        || gridster.$options.minItemCols,
       ) - unref(margin)
     gridster.movingItem.value = gridsterItem.$item
     gridster.previewStyle()
@@ -145,61 +147,74 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     if (classList.contains('handle-n')) {
       resizeEventScrollType.north = true
       directionFunction = handleNorth
-    } else if (classList.contains('handle-w')) {
+    }
+    else if (classList.contains('handle-w')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.east = true
         directionFunction = handleEast
-      } else {
+      }
+      else {
         resizeEventScrollType.west = true
         directionFunction = handleWest
       }
-    } else if (classList.contains('handle-s')) {
+    }
+    else if (classList.contains('handle-s')) {
       resizeEventScrollType.south = true
       directionFunction = handleSouth
-    } else if (classList.contains('handle-e')) {
+    }
+    else if (classList.contains('handle-e')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.west = true
         directionFunction = handleWest
-      } else {
+      }
+      else {
         resizeEventScrollType.east = true
         directionFunction = handleEast
       }
-    } else if (classList.contains('handle-nw')) {
+    }
+    else if (classList.contains('handle-nw')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.north = true
         resizeEventScrollType.east = true
         directionFunction = handleNorthEast
-      } else {
+      }
+      else {
         resizeEventScrollType.north = true
         resizeEventScrollType.west = true
         directionFunction = handleNorthWest
       }
-    } else if (classList.contains('handle-ne')) {
+    }
+    else if (classList.contains('handle-ne')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.north = true
         resizeEventScrollType.west = true
         directionFunction = handleNorthWest
-      } else {
+      }
+      else {
         resizeEventScrollType.north = true
         resizeEventScrollType.east = true
         directionFunction = handleNorthEast
       }
-    } else if (classList.contains('handle-sw')) {
+    }
+    else if (classList.contains('handle-sw')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.south = true
         resizeEventScrollType.east = true
         directionFunction = handleSouthEast
-      } else {
+      }
+      else {
         resizeEventScrollType.south = true
         resizeEventScrollType.west = true
         directionFunction = handleSouthWest
       }
-    } else if (classList.contains('handle-se')) {
+    }
+    else if (classList.contains('handle-se')) {
       if (gridster.$options.dirType === DirEnum.RTL) {
         resizeEventScrollType.south = true
         resizeEventScrollType.west = true
         directionFunction = handleSouthWest
-      } else {
+      }
+      else {
         resizeEventScrollType.south = true
         resizeEventScrollType.east = true
         directionFunction = handleSouthEast
@@ -210,7 +225,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   function dragMove(e: MouseEvent) {
     if (directionFunction === null) {
       throw new Error(
-        'The `directionFunction` has not been set before calling `dragMove`.'
+        'The `directionFunction` has not been set before calling `dragMove`.',
       )
     }
 
@@ -231,14 +246,14 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
       toRaw(lastMouse),
       directionFunction! as CalculatePosition,
       true,
-      resizeEventScrollType
+      resizeEventScrollType,
     )
 
     const scale = gridster.options.scale || 1
     directionFunction?.({
       clientX:
         unref(originalClientX) + (e.clientX - unref(originalClientX)) / scale,
-      clientY: unref(originalClientY) + (e.clientY - unref(originalClientY)) / scale
+      clientY: unref(originalClientY) + (e.clientY - unref(originalClientY)) / scale,
     } as MouseEvent)
 
     lastMouse.clientX = e.clientX
@@ -261,17 +276,18 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     gridster.dragInProgress.value = false
     gridster.updateGrid()
     if (
-      gridster.options.resizable &&
-      gridster.options.resizable.stop
+      gridster.options.resizable
+      && gridster.options.resizable.stop
     ) {
       Promise.resolve(
         gridster.options.resizable.stop(
           toRaw(gridsterItem.item),
           gridsterItem,
-          e
-        )
+          e,
+        ),
       ).then(makeResize, cancelResize)
-    } else {
+    }
+    else {
       makeResize()
     }
     setTimeout(() => {
@@ -282,7 +298,6 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
       }
     })
   }
-
 
   function cancelResize() {
     gridsterItem.$item.cols = gridsterItem.item.cols || 1
@@ -300,7 +315,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     gridsterItem.setSize()
     gridsterItem.checkItemChanges(
       gridsterItem.$item,
-      gridsterItem.item
+      gridsterItem.item,
     )
     push?.setPushedItems()
     pushResize?.setPushedItems()
@@ -314,39 +329,41 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     if (minHeight > height) {
       height.value = unref(minHeight)
       top.value = unref(bottom) - unref(minHeight)
-    } else if (gridster.options.enableBoundaryControl) {
+    }
+    else if (gridster.options.enableBoundaryControl) {
       top.value = Math.max(0, unref(top))
       height.value = unref(bottom) - unref(top)
     }
     const marginTop = gridster.options.pushItems ? margin : 0
     newPosition.value = gridster.pixelsToPositionY(
       unref(top) + unref(marginTop),
-      Math.floor
+      Math.floor,
     )
     if (gridsterItem.$item.y !== unref(newPosition)) {
       itemBackup.value[1] = gridsterItem.$item.y
       itemBackup.value[3] = gridsterItem.$item.rows
-      gridsterItem.$item.rows +=
-        gridsterItem.$item.y - unref(newPosition)
+      gridsterItem.$item.rows
+        += gridsterItem.$item.y - unref(newPosition)
       gridsterItem.$item.y = unref(newPosition)
       pushResize?.pushItems(pushResize.fromSouth)
       push?.pushItems(
         push.fromSouth,
-        gridster.$options.disablePushOnResize
+        gridster.$options.disablePushOnResize,
       )
       if (gridster.checkCollision(gridsterItem.$item)) {
         gridsterItem.$item.y = unref(itemBackup)[1]
         gridsterItem.$item.rows = unref(itemBackup)[3]
         top.value = gridster.positionYToPixels(gridsterItem.$item.y)
         setItemTop(
-          gridster.positionYToPixels(gridsterItem.$item.y)
+          gridster.positionYToPixels(gridsterItem.$item.y),
         )
         setItemHeight(
-          gridster.positionYToPixels(gridsterItem.$item.rows) -
-          unref(margin)
+          gridster.positionYToPixels(gridsterItem.$item.rows)
+          - unref(margin),
         )
         return
-      } else {
+      }
+      else {
         gridster.previewStyle()
       }
       pushResize?.checkPushBack()
@@ -357,8 +374,8 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   function handleWest(e: MouseEvent) {
-    const clientX =
-      gridster.$options.dirType === DirEnum.RTL
+    const clientX
+      = gridster.$options.dirType === DirEnum.RTL
         ? unref(originalClientX) + (unref(originalClientX) - e.clientX)
         : e.clientX
     left.value = clientX + unref(offsetLeft) - unref(diffLeft)
@@ -367,39 +384,41 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     if (unref(minWidth) > unref(width)) {
       width.value = unref(minWidth)
       left.value = unref(right) - unref(minWidth)
-    } else if (gridster.options.enableBoundaryControl) {
+    }
+    else if (gridster.options.enableBoundaryControl) {
       left.value = Math.max(0, unref(left))
       width.value = unref(right) - unref(left)
     }
     const marginLeft = gridster.options.pushItems ? margin : 0
     newPosition.value = gridster.pixelsToPositionX(
       unref(left) + unref(marginLeft),
-      Math.floor
+      Math.floor,
     )
     if (gridsterItem.$item.x !== unref(newPosition)) {
       itemBackup.value[0] = gridsterItem.$item.x
       itemBackup.value[2] = gridsterItem.$item.cols
-      gridsterItem.$item.cols +=
-        gridsterItem.$item.x - unref(newPosition)
+      gridsterItem.$item.cols
+        += gridsterItem.$item.x - unref(newPosition)
       gridsterItem.$item.x = unref(newPosition)
       pushResize?.pushItems(pushResize.fromEast)
       push?.pushItems(
         push.fromEast,
-        gridster.$options.disablePushOnResize
+        gridster.$options.disablePushOnResize,
       )
       if (gridster.checkCollision(gridsterItem.$item)) {
         gridsterItem.$item.x = itemBackup.value[0]
         gridsterItem.$item.cols = itemBackup.value[2]
         left.value = gridster.positionXToPixels(gridsterItem.$item.x)
         setItemLeft(
-          gridster.positionXToPixels(gridsterItem.$item.x)
+          gridster.positionXToPixels(gridsterItem.$item.x),
         )
         setItemWidth(
-          gridster.positionXToPixels(gridsterItem.$item.cols) -
-          unref(margin)
+          gridster.positionXToPixels(gridsterItem.$item.cols)
+          - unref(margin),
         )
         return
-      } else {
+      }
+      else {
         gridster.previewStyle()
       }
       pushResize?.checkPushBack()
@@ -411,44 +430,45 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
 
   function handleSouth(e: MouseEvent) {
     height.value = e.clientY + unref(offsetTop) - unref(diffBottom) - unref(top)
-    if (minHeight > height) {
+    if (minHeight > height)
       height.value = unref(minHeight)
-    }
+
     bottom.value = unref(top) + unref(height)
     if (gridster.options.enableBoundaryControl) {
       const _margin = unref(outerMarginBottom) ?? unref(margin)
       const box = getBoundingClientRect(gridster.gridsterElRef)!
       bottom.value = Math.min(
         unref(bottom),
-        box.bottom - box.top - 2 * _margin
+        box.bottom - box.top - 2 * _margin,
       )
       height.value = unref(bottom) - unref(top)
     }
     const marginBottom = gridster.options.pushItems ? 0 : margin
     newPosition.value = gridster.pixelsToPositionY(
       unref(bottom) + unref(marginBottom),
-      Math.ceil
+      Math.ceil,
     )
     if (
-      gridsterItem.$item.y + gridsterItem.$item.rows !==
-      unref(newPosition)
+      gridsterItem.$item.y + gridsterItem.$item.rows
+      !== unref(newPosition)
     ) {
       itemBackup.value[3] = gridsterItem.$item.rows
-      gridsterItem.$item.rows =
-        unref(newPosition) - gridsterItem.$item.y
+      gridsterItem.$item.rows
+        = unref(newPosition) - gridsterItem.$item.y
       pushResize?.pushItems(pushResize.fromNorth)
       push?.pushItems(
         push.fromNorth,
-        gridster.$options.disablePushOnResize
+        gridster.$options.disablePushOnResize,
       )
       if (gridster.checkCollision(gridsterItem.$item)) {
         gridsterItem.$item.rows = unref(itemBackup)[3]
         setItemHeight(
-          gridster.positionYToPixels(gridsterItem.$item.rows) -
-          unref(margin)
+          gridster.positionYToPixels(gridsterItem.$item.rows)
+          - unref(margin),
         )
         return
-      } else {
+      }
+      else {
         gridster.previewStyle()
       }
       pushResize?.checkPushBack()
@@ -458,47 +478,48 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
   }
 
   function handleEast(e: MouseEvent) {
-    const clientX =
-      gridster.$options.dirType === DirEnum.RTL
+    const clientX
+      = gridster.$options.dirType === DirEnum.RTL
         ? unref(originalClientX) + (unref(originalClientX) - e.clientX)
         : e.clientX
     width.value = clientX + unref(offsetLeft) - unref(diffRight) - unref(left)
 
-    if (unref(minWidth) > unref(width)) {
+    if (unref(minWidth) > unref(width))
       width.value = unref(minWidth)
-    }
+
     right.value = unref(left) + unref(width)
     if (gridster.options.enableBoundaryControl) {
       const _margin = unref(outerMarginRight) ?? unref(margin)
-      const box =  getBoundingClientRect(gridster.gridsterElRef)!
+      const box = getBoundingClientRect(gridster.gridsterElRef)!
       right.value = Math.min(unref(right), box.right - box.left - 2 * _margin)
       width.value = unref(right) - unref(left)
     }
     const marginRight = gridster.options.pushItems ? 0 : margin
     newPosition.value = gridster.pixelsToPositionX(
       unref(right) + unref(marginRight),
-      Math.ceil
+      Math.ceil,
     )
     if (
-      gridsterItem.$item.x + gridsterItem.$item.cols !==
-      unref(newPosition)
+      gridsterItem.$item.x + gridsterItem.$item.cols
+      !== unref(newPosition)
     ) {
       itemBackup.value[2] = gridsterItem.$item.cols
-      gridsterItem.$item.cols =
-        unref(newPosition) - gridsterItem.$item.x
+      gridsterItem.$item.cols
+        = unref(newPosition) - gridsterItem.$item.x
       pushResize?.pushItems(pushResize.fromWest)
       push?.pushItems(
         push.fromWest,
-        gridster.$options.disablePushOnResize
+        gridster.$options.disablePushOnResize,
       )
       if (gridster.checkCollision(gridsterItem.$item)) {
         gridsterItem.$item.cols = unref(itemBackup)[2]
         setItemWidth(
-          gridster.positionXToPixels(gridsterItem.$item.cols) -
-          unref(margin)
+          gridster.positionXToPixels(gridsterItem.$item.cols)
+          - unref(margin),
         )
         return
-      } else {
+      }
+      else {
         gridster.previewStyle()
       }
       pushResize?.checkPushBack()
@@ -555,11 +576,10 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     function cancelMove(eventMove: MouseEvent): void {
       checkTouchEvent(eventMove)
       if (
-        Math.abs(eventMove.clientX - (e as MouseEvent).clientX) > 9 ||
-        Math.abs(eventMove.clientY - (e as MouseEvent).clientY) > 9
-      ) {
+        Math.abs(eventMove.clientX - (e as MouseEvent).clientX) > 9
+        || Math.abs(eventMove.clientY - (e as MouseEvent).clientY) > 9
+      )
         cancelDrag()
-      }
     }
 
     function cancelDrag(): void {
@@ -577,7 +597,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       unref(left),
-      top
+      top,
     )
   }
 
@@ -585,7 +605,7 @@ export function useGridsterResizable(gridsterItem: GridsterItemComponentInterfac
     gridster.gridRenderer!.setCellPosition(
       gridsterItem.gridsterItemElRef,
       left,
-      unref(top)
+      unref(top),
     )
   }
 

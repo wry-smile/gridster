@@ -1,27 +1,27 @@
 <script setup lang="ts">
+import GridsterPreview from '../GridsterPreview/index'
 import type { GridsterPropsType } from './types/props'
-import { useGridsterInstance } from './hooks/useGridsterInstance';
-import { GridsterPreview } from '../GridsterPreview'
-import { createGridsterContext } from './hooks/useGridsterContext';
-
-const props = defineProps<{ options: GridsterPropsType }>()
-
+import { useGridsterInstance } from './hooks/useGridsterInstance'
+import { createGridsterContext } from './hooks/useGridsterContext'
 
 defineOptions({
   name: 'Gridster',
 })
 
-const { gridsterElRef,  previewStyleElRef, gridColumns, gridRows, gridster } = useGridsterInstance(props) 
+const props = defineProps<{ options: GridsterPropsType }>()
+
+const { gridsterElRef, previewStyleElRef, gridColumns, gridRows, gridster } = useGridsterInstance(props)
 const { gridRenderer } = gridster
 
 createGridsterContext(gridster)
-
 </script>
 
 <template>
   <div ref="gridsterElRef" class="gridster">
-    <div v-for="(_, columnIndex) in gridColumns" :key="columnIndex" class="gridster-column"
-      :style="gridRenderer?.getGridColumnStyle(columnIndex)" />
+    <div
+      v-for="(_, columnIndex) in gridColumns" :key="columnIndex" class="gridster-column"
+      :style="gridRenderer?.getGridColumnStyle(columnIndex)"
+    />
     <div v-for="(_, rowIndex) in gridRows" :key="rowIndex" class="gridster-row" :style="gridRenderer?.getGridRowStyle(rowIndex)" />
     <slot />
     <GridsterPreview ref="previewStyleElRef" />
@@ -81,7 +81,7 @@ createGridsterContext(gridster)
 .gridster .gridster-row {
   position: absolute;
   display: none;
-  transition: .3s;
+  transition: 0.3s;
   box-sizing: border-box;
 }
 
@@ -99,4 +99,4 @@ createGridsterContext(gridster)
   border-top: 1px solid white;
   border-bottom: 1px solid white;
 }
-</style> 
+</style>

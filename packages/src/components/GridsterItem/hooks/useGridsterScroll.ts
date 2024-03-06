@@ -1,23 +1,21 @@
-import { unref } from "vue";
-import { GridsterResizeEventType } from "../../Gridster/types/gridsterResizeEventType.interface"; 
-import { isHTMLEl } from "../../Gridster/utils";
-import { GridsterComponentInterface } from "../../Gridster/types/girdster";
+import { unref } from 'vue'
+import type { GridsterResizeEventType } from '../../Gridster/types/gridsterResizeEventType.interface'
+import { isHTMLEl } from '../../Gridster/utils'
+import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 
+export type Position = Pick<MouseEvent, 'clientX' | 'clientY'>
+export type CalculatePosition = (position: Position) => void
 
-export type Position = Pick<MouseEvent, 'clientX' | 'clientY'>;
-export type CalculatePosition = (position: Position) => void;
-
-
-let scrollSensitivity: number;
-let scrollSpeed: number;
-const intervalDuration = 50;
-let gridsterElement: HTMLElement | null;
-let resizeEvent: boolean | undefined;
-let resizeEventType: GridsterResizeEventType | undefined;
-let intervalE: number;
-let intervalW: number;
-let intervalN: number;
-let intervalS: number;
+let scrollSensitivity: number
+let scrollSpeed: number
+const intervalDuration = 50
+let gridsterElement: HTMLElement | null
+let resizeEvent: boolean | undefined
+let resizeEventType: GridsterResizeEventType | undefined
+let intervalE: number
+let intervalW: number
+let intervalN: number
+let intervalS: number
 
 export function useScroll(
   gridster: GridsterComponentInterface,
@@ -29,9 +27,10 @@ export function useScroll(
   lastMouse: Position,
   calculateItemPosition: CalculatePosition,
   resize?: boolean,
-  resizeEventScrollType?: GridsterResizeEventType
+  resizeEventScrollType?: GridsterResizeEventType,
 ) {
-  if (!isHTMLEl(gridster.gridsterElRef)) return
+  if (!isHTMLEl(gridster.gridsterElRef))
+    return
 
   const _$options = unref(gridster.$options)
 
@@ -51,15 +50,15 @@ export function useScroll(
     if (lastMouse.clientY < clientY && elemBottomOffset < scrollSensitivity) {
       cancelN()
 
-      if ((resizeEvent && resizeEventType && !resizeEventType.south) || intervalS) {
+      if ((resizeEvent && resizeEventType && !resizeEventType.south) || intervalS)
         return
-      }
 
       intervalS = startVertical(1, calculateItemPosition, lastMouse)
-    } else if (
-      lastMouse.clientY > clientY &&
-      offsetTop > 0 &&
-      elemTopOffset < scrollSensitivity
+    }
+    else if (
+      lastMouse.clientY > clientY
+      && offsetTop > 0
+      && elemTopOffset < scrollSensitivity
     ) {
       cancelS()
 
@@ -67,7 +66,8 @@ export function useScroll(
         return
 
       intervalN = startVertical(-1, calculateItemPosition, lastMouse)
-    } else if (lastMouse.clientY !== clientY) {
+    }
+    else if (lastMouse.clientY !== clientY) {
       cancelVertical()
     }
   }
@@ -77,29 +77,31 @@ export function useScroll(
 
   if (!_$options.disableScrollHorizontal) {
     if (lastMouse.clientX < clientX && elemRightOffset <= scrollSensitivity) {
-      cancelW();
+      cancelW()
       if (
-        (resizeEvent && resizeEventType && !resizeEventType.east) ||
-        intervalE
-      ) {
-        return;
-      }
-      intervalE = startHorizontal(1, calculateItemPosition, lastMouse);
-    } else if (
-      lastMouse.clientX > clientX &&
-      offsetLeft > 0 &&
-      elemLeftOffset < scrollSensitivity
+        (resizeEvent && resizeEventType && !resizeEventType.east)
+        || intervalE
+      )
+        return
+
+      intervalE = startHorizontal(1, calculateItemPosition, lastMouse)
+    }
+    else if (
+      lastMouse.clientX > clientX
+      && offsetLeft > 0
+      && elemLeftOffset < scrollSensitivity
     ) {
-      cancelE();
+      cancelE()
       if (
-        (resizeEvent && resizeEventType && !resizeEventType.west) ||
-        intervalW
-      ) {
-        return;
-      }
-      intervalW = startHorizontal(-1, calculateItemPosition, lastMouse);
-    } else if (lastMouse.clientX !== clientX) {
-      cancelHorizontal();
+        (resizeEvent && resizeEventType && !resizeEventType.west)
+        || intervalW
+      )
+        return
+
+      intervalW = startHorizontal(-1, calculateItemPosition, lastMouse)
+    }
+    else if (lastMouse.clientX !== clientX) {
+      cancelHorizontal()
     }
   }
 }
@@ -108,12 +110,11 @@ function startVertical(sign: number, calculateItemPosition: CalculatePosition, l
   let clientY = lastMouse.clientY
 
   return setInterval(() => {
-    if (!gridsterElement || (sign === -1 && gridsterElement.scrollTop - scrollSpeed < 0)) {
+    if (!gridsterElement || (sign === -1 && gridsterElement.scrollTop - scrollSpeed < 0))
       cancelVertical()
-    }
 
     gridsterElement!.scrollTop += sign * scrollSpeed
-    clientY += sign * scrollSpeed;
+    clientY += sign * scrollSpeed
     calculateItemPosition({ clientX: lastMouse.clientX, clientY })
   }, intervalDuration)
 }
@@ -123,10 +124,9 @@ function startHorizontal(sign: number, calculateItemPosition: CalculatePosition,
 
   return setInterval(() => {
     if (
-      !gridsterElement ||
-      (sign === -1 && gridsterElement.scrollLeft - scrollSpeed < 0)) {
+      !gridsterElement
+      || (sign === -1 && gridsterElement.scrollLeft - scrollSpeed < 0))
       cancelHorizontal()
-    }
 
     gridsterElement!.scrollLeft += sign * scrollSpeed
     clientX += sign * scrollSpeed
@@ -135,9 +135,9 @@ function startHorizontal(sign: number, calculateItemPosition: CalculatePosition,
 }
 
 export function cancelScroll(): void {
-  cancelHorizontal();
-  cancelVertical();
-  gridsterElement = null;
+  cancelHorizontal()
+  cancelVertical()
+  gridsterElement = null
 }
 
 function cancelHorizontal() {

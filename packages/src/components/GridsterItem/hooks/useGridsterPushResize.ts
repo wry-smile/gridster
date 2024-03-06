@@ -1,34 +1,33 @@
-import { GridsterComponentInterface } from "../../Gridster/types/girdster";
-import { GridsterItemType } from "../types/props";
-import { at } from "@wry-smile/utils";
-import { GridsterItemComponentInterface } from "../types/gridsterItem";
+import { at } from '@wry-smile/utils'
+import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
+import type { GridsterItemType } from '../types/props'
+import type { GridsterItemComponentInterface } from '../types/gridsterItem'
 
 export type GridsterPushResize = ReturnType<typeof useGridsterPushResize>
 
 export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterface, gridster: GridsterComponentInterface) {
-  const fromSouth = 'fromSouth';
-  const fromNorth = 'fromNorth';
-  const fromEast = 'fromEast';
-  const fromWest = 'fromWest';
+  const fromSouth = 'fromSouth'
+  const fromNorth = 'fromNorth'
+  const fromEast = 'fromEast'
+  const fromWest = 'fromWest'
   let pushedItems: GridsterItemComponentInterface[] = []
   let pushedItemsPath: GridsterItemType[][] = []
   const tryPattern = {
     fromEast: tryEast,
     fromWest: tryWest,
     fromNorth: tryNorth,
-    fromSouth: trySouth
+    fromSouth: trySouth,
   }
 
   function pushItems(direction: string): boolean {
-    if (gridster.$options.pushResizeItems) {
+    if (gridster.$options.pushResizeItems)
       return push(gridsterItem, direction)
-    } else {
+    else
       return false
-    }
   }
 
   function restoreItems() {
-    let i = 0;
+    let i = 0
     const l = pushedItems.length
     let pushedItem: GridsterItemComponentInterface
 
@@ -59,62 +58,60 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
     let i = pushedItems.length - 1
     let change = false
     for (; i > -1; i--) {
-      if (checkPushedItem(at(pushedItems, i), i)) {
+      if (checkPushedItem(at(pushedItems, i), i))
         change = true
-      }
     }
-    if (change) {
+    if (change)
       checkPushBack()
-    }
   }
 
   function push(gridsterItem: GridsterItemComponentInterface, direction: string) {
-    const gridsterItemCollision =
-      gridster.checkCollision(gridsterItem.$item)
+    const gridsterItemCollision
+      = gridster.checkCollision(gridsterItem.$item)
 
     if (
-      gridsterItemCollision &&
-      gridsterItemCollision !== true &&
-      gridsterItemCollision !== gridsterItem &&
-      gridsterItemCollision.canBeResized()
+      gridsterItemCollision
+      && gridsterItemCollision !== true
+      && gridsterItemCollision !== gridsterItem
+      && gridsterItemCollision.canBeResized()
     ) {
       if (
         tryPattern[direction as keyof typeof tryPattern].call(null, gridsterItemCollision, gridsterItem, direction)
-      ) {
+      )
         return true
-      }
-    } else if (gridsterItemCollision === false) {
+    }
+    else if (gridsterItemCollision === false) {
       return true
     }
 
     return false
-
   }
 
   function trySouth(
     gridsterItemCollide: GridsterItemComponentInterface,
     gridsterItem: GridsterItemComponentInterface,
-    direction: string
+    direction: string,
   ) {
     const backUpY = gridsterItemCollide.$item.y
     const backUpRows = gridsterItemCollide.$item.rows
-    gridsterItemCollide.$item.y =
-      gridsterItem.$item.y + gridsterItem.$item.rows
-    gridsterItemCollide.$item.rows =
-      backUpRows + backUpY - gridsterItemCollide.$item.y
+    gridsterItemCollide.$item.y
+      = gridsterItem.$item.y + gridsterItem.$item.rows
+    gridsterItemCollide.$item.rows
+      = backUpRows + backUpY - gridsterItemCollide.$item.y
 
     if (
       !gridster.checkCollisionTwoItems(
         gridsterItemCollide.$item,
-        gridsterItem.$item
-      ) &&
-      !gridster.checkGridCollision(gridsterItemCollide.$item)
+        gridsterItem.$item,
+      )
+      && !gridster.checkGridCollision(gridsterItemCollide.$item)
     ) {
       gridsterItemCollide.setSize()
       addToPushed(gridsterItemCollide)
       push(gridsterItem, direction)
       return true
-    } else {
+    }
+    else {
       gridsterItemCollide.$item.y = backUpY
       gridsterItemCollide.$item.rows = backUpRows
     }
@@ -125,24 +122,25 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
   function tryNorth(
     gridsterItemCollide: GridsterItemComponentInterface,
     gridsterItem: GridsterItemComponentInterface,
-    direction: string
+    direction: string,
   ) {
     const backUpRows = gridsterItemCollide.$item.rows
-    gridsterItemCollide.$item.rows =
-      gridsterItem.$item.y - gridsterItemCollide.$item.y
+    gridsterItemCollide.$item.rows
+      = gridsterItem.$item.y - gridsterItemCollide.$item.y
 
     if (
       !gridster.checkCollisionTwoItems(
         gridsterItemCollide.$item,
-        gridsterItem.$item
-      ) &&
-      !gridster.checkGridCollision(gridsterItemCollide.$item)
+        gridsterItem.$item,
+      )
+      && !gridster.checkGridCollision(gridsterItemCollide.$item)
     ) {
       gridsterItemCollide.setSize()
       addToPushed(gridsterItemCollide)
       push(gridsterItem, direction)
       return true
-    } else {
+    }
+    else {
       gridsterItemCollide.$item.rows = backUpRows
     }
     return false
@@ -151,27 +149,28 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
   function tryEast(
     gridsterItemCollide: GridsterItemComponentInterface,
     gridsterItem: GridsterItemComponentInterface,
-    direction: string
+    direction: string,
   ) {
     const backUpx = gridsterItemCollide.$item.x
     const backUpCols = gridsterItemCollide.$item.cols
-    gridsterItemCollide.$item.x =
-      gridsterItem.$item.x + gridsterItem.$item.cols
-    gridsterItemCollide.$item.cols =
-      backUpCols + backUpx - gridsterItemCollide.$item.x
+    gridsterItemCollide.$item.x
+      = gridsterItem.$item.x + gridsterItem.$item.cols
+    gridsterItemCollide.$item.cols
+      = backUpCols + backUpx - gridsterItemCollide.$item.x
 
     if (
       !gridster.checkCollisionTwoItems(
         gridsterItemCollide.$item,
-        gridsterItem.$item
-      ) &&
-      !gridster.checkGridCollision(gridsterItemCollide.$item)
+        gridsterItem.$item,
+      )
+      && !gridster.checkGridCollision(gridsterItemCollide.$item)
     ) {
       gridsterItemCollide.setSize()
       addToPushed(gridsterItemCollide)
       push(gridsterItem, direction)
       return true
-    } else {
+    }
+    else {
       gridsterItemCollide.$item.x = backUpx
       gridsterItemCollide.$item.cols = backUpCols
     }
@@ -182,53 +181,55 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
   function tryWest(
     gridsterItemCollide: GridsterItemComponentInterface,
     gridsterItem: GridsterItemComponentInterface,
-    direction: string
+    direction: string,
   ) {
-    const backUpCols = gridsterItemCollide.$item.cols;
-    gridsterItemCollide.$item.cols =
-      gridsterItem.$item.x - gridsterItemCollide.$item.x;
+    const backUpCols = gridsterItemCollide.$item.cols
+    gridsterItemCollide.$item.cols
+      = gridsterItem.$item.x - gridsterItemCollide.$item.x
     if (
       !gridster.checkCollisionTwoItems(
         gridsterItemCollide.$item,
-        gridsterItem.$item
-      ) &&
-      !gridster.checkGridCollision(gridsterItemCollide.$item)
+        gridsterItem.$item,
+      )
+      && !gridster.checkGridCollision(gridsterItemCollide.$item)
     ) {
-      gridsterItemCollide.setSize();
-      addToPushed(gridsterItemCollide);
-      push(gridsterItem, direction);
-      return true;
-    } else {
-      gridsterItemCollide.$item.cols = backUpCols;
+      gridsterItemCollide.setSize()
+      addToPushed(gridsterItemCollide)
+      push(gridsterItem, direction)
+      return true
     }
-    return false;
+    else {
+      gridsterItemCollide.$item.cols = backUpCols
+    }
+    return false
   }
 
   function addToPushed(gridsterItem: GridsterItemComponentInterface) {
-    if (pushedItems.indexOf(gridsterItem) < 0) {
-      pushedItems.push(gridsterItem);
+    if (!pushedItems.includes(gridsterItem)) {
+      pushedItems.push(gridsterItem)
       pushedItemsPath.push([
         {
           x: gridsterItem.item.x || 0,
           y: gridsterItem.item.y || 0,
           cols: gridsterItem.item.cols || 0,
-          rows: gridsterItem.item.rows || 0
+          rows: gridsterItem.item.rows || 0,
         },
         {
           x: gridsterItem.$item.x,
           y: gridsterItem.$item.y,
           cols: gridsterItem.$item.cols,
-          rows: gridsterItem.$item.rows
-        }
-      ]);
-    } else {
-      const i = pushedItems.indexOf(gridsterItem);
+          rows: gridsterItem.$item.rows,
+        },
+      ])
+    }
+    else {
+      const i = pushedItems.indexOf(gridsterItem)
       pushedItemsPath[i].push({
         x: gridsterItem.$item.x,
         y: gridsterItem.$item.y,
         cols: gridsterItem.$item.cols,
-        rows: gridsterItem.$item.rows
-      });
+        rows: gridsterItem.$item.rows,
+      })
     }
   }
 
@@ -239,42 +240,41 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
     }
   }
 
-  function checkPushedItem(pushedItem: GridsterItemComponentInterface,
-    i: number) {
-    const path = pushedItemsPath[i];
-    let j = path.length - 2;
-    let lastPosition: { x: number; y: number; cols: number; rows: number };
-    let x;
-    let y;
-    let cols;
-    let rows;
+  function checkPushedItem(pushedItem: GridsterItemComponentInterface, i: number) {
+    const path = pushedItemsPath[i]
+    let j = path.length - 2
+    let lastPosition: { x: number, y: number, cols: number, rows: number }
+    let x
+    let y
+    let cols
+    let rows
     for (; j > -1; j--) {
-      lastPosition = path[j];
-      x = pushedItem.$item.x;
-      y = pushedItem.$item.y;
-      cols = pushedItem.$item.cols;
-      rows = pushedItem.$item.rows;
-      pushedItem.$item.x = lastPosition.x;
-      pushedItem.$item.y = lastPosition.y;
-      pushedItem.$item.cols = lastPosition.cols;
-      pushedItem.$item.rows = lastPosition.rows;
+      lastPosition = path[j]
+      x = pushedItem.$item.x
+      y = pushedItem.$item.y
+      cols = pushedItem.$item.cols
+      rows = pushedItem.$item.rows
+      pushedItem.$item.x = lastPosition.x
+      pushedItem.$item.y = lastPosition.y
+      pushedItem.$item.cols = lastPosition.cols
+      pushedItem.$item.rows = lastPosition.rows
       if (!gridster.findItemWithItem(pushedItem.$item)) {
-        pushedItem.setSize();
-        path.splice(j + 1, path.length - 1 - j);
-      } else {
-        pushedItem.$item.x = x;
-        pushedItem.$item.y = y;
-        pushedItem.$item.cols = cols;
-        pushedItem.$item.rows = rows;
+        pushedItem.setSize()
+        path.splice(j + 1, path.length - 1 - j)
+      }
+      else {
+        pushedItem.$item.x = x
+        pushedItem.$item.y = y
+        pushedItem.$item.cols = cols
+        pushedItem.$item.rows = rows
       }
     }
     if (path.length < 2) {
-      removeFromPushed(i);
-      return true;
+      removeFromPushed(i)
+      return true
     }
-    return false;
+    return false
   }
-
 
   return {
     fromWest,
@@ -285,6 +285,6 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
     pushItems,
     checkPushBack,
     restoreItems,
-    setPushedItems
+    setPushedItems,
   }
 }

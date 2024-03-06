@@ -1,6 +1,5 @@
-import { inject, provide } from "vue" 
-import { GridsterComponentInterface } from "../types/girdster"
-
+import { inject, provide } from 'vue'
+import type { GridsterComponentInterface } from '../types/girdster'
 
 const GRIDSTER_CONTEXT = Symbol('gridster-context')
 

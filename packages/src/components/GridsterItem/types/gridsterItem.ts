@@ -1,8 +1,8 @@
-import { Ref, ShallowRef, UnwrapNestedRefs } from "vue"
-import { GridsterDraggable } from "../hooks/useGridsterDraggable"
-import { GridsterItemType } from "./props"
-import { Nullable } from "@wry-smile/utils"
-import { GridsterResizable } from "../hooks/useGridsterResizable"
+import type { Ref, ShallowRef, UnwrapNestedRefs } from 'vue'
+import type { Nullable } from '@wry-smile/utils'
+import type { GridsterDraggable } from '../hooks/useGridsterDraggable'
+import type { GridsterResizable } from '../hooks/useGridsterResizable'
+import type { GridsterItemType } from './props'
 
 export interface GridsterItemComponentInterface {
   gridsterItemElRef: ShallowRef<Nullable<HTMLDivElement>>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { Nullable } from '@wry-smile/utils'
-import { setStyleByEl } from '../Gridster/utils';
-import { useGridsterContext } from '../Gridster/hooks/useGridsterContext';
-import { GridsterItemType } from '../GridsterItem/types/props';
+import { ref } from 'vue'
+import type { Nullable } from '@wry-smile/utils'
+import { setStyleByEl } from '../Gridster/utils'
+import { useGridsterContext } from '../Gridster/hooks/useGridsterContext'
+import type { GridsterItemType } from '../GridsterItem/types/props'
 
 const previewElRef = ref<Nullable<HTMLElement>>()
 
@@ -13,20 +13,20 @@ function previewStyle(item: GridsterItemType | null) {
   if (item) {
     setStyleByEl(previewElRef, 'display', 'block')
     gridRenderer?.updateItem(previewElRef, item)
-  } else {
+  }
+  else {
     setStyleByEl(previewElRef, 'display', '')
   }
 }
 
 defineExpose({
-  previewStyle
+  previewStyle,
 })
 </script>
 
 <template>
-  <div ref="previewElRef" class="gridster-preview"></div>
+  <div ref="previewElRef" class="gridster-preview" />
 </template>
-
 
 <style>
 .gridster-preview {

@@ -4,13 +4,13 @@ export enum GridTypeEnum {
   ScrollHorizontal = 'scrollHorizontal',
   Fixed = 'fixed',
   VerticalFixed = 'verticalFixed',
-  HorizontalFixed = 'horizontalFixed'
+  HorizontalFixed = 'horizontalFixed',
 }
 
 export enum DisplayGridEnum {
   Always = 'always',
   OnDragAndResize = 'onDrag&Resize',
-  None = 'none'
+  None = 'none',
 }
 
 export enum CompactTypeEnum {
@@ -26,10 +26,10 @@ export enum CompactTypeEnum {
   CompactDownAndLeft = 'compactDown&Left',
   CompactLeftAndDown = 'compactLeft&Down',
   CompactDownAndRight = 'compactDown&Right',
-  CompactRightAndDown = 'compactRight&Down'
+  CompactRightAndDown = 'compactRight&Down',
 }
 
 export enum DirEnum {
   LTR = 'ltr',
-  RTL = 'rtl'
+  RTL = 'rtl',
 }

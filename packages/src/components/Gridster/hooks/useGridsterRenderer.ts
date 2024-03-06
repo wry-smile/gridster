@@ -1,10 +1,12 @@
-import { CSSProperties, Ref, shallowReactive, unref } from 'vue'
-import { DirEnum, GridTypeEnum } from "../enum"
-import { GridColumnCachedStyle, GridRowCachedStyle } from "../types/props"
-import { addClassByEl, removeClassByEl, setStyleByEl } from "../utils"
-import { Nullable, isNull } from "@wry-smile/utils" 
-import { GridsterComponentInterface } from '../types/girdster' 
-import { GridsterItemType } from '@/components/GridsterItem/types/props'
+import type { CSSProperties, Ref } from 'vue'
+import { shallowReactive, unref } from 'vue'
+import type { Nullable } from '@wry-smile/utils'
+import { isNull } from '@wry-smile/utils'
+import { DirEnum, GridTypeEnum } from '../enum'
+import type { GridColumnCachedStyle, GridRowCachedStyle } from '../types/props'
+import { addClassByEl, removeClassByEl, setStyleByEl } from '../utils'
+import type { GridsterComponentInterface } from '../types/girdster'
+import type { GridsterItemType } from '@/components/GridsterItem/types/props'
 
 export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
 
@@ -28,29 +30,29 @@ export function useGridsterRenderer({
       clearCellPosition(el)
 
       if ($options.keepFixedHeightInMobile) {
-        const height =
-          (item.rows - 1) * $options.margin +
-          item.rows * $options.fixedRowHeight
+        const height
+          = (item.rows - 1) * $options.margin
+          + item.rows * $options.fixedRowHeight
 
         setStyleByEl(el, 'height', `${height}px`)
-      } else {
-
-        const height =
-          (item.rows * unref(currentWidth)) / item.cols
+      }
+      else {
+        const height
+          = (item.rows * unref(currentWidth)) / item.cols
 
         setStyleByEl(el, 'height', `${height}px`)
       }
 
-      if ($options.keepFixedWidthInMobile) {
+      if ($options.keepFixedWidthInMobile)
         setStyleByEl(el, 'width', `${$options.fixedColWidth}}px`)
-      } else {
+      else
         setStyleByEl(el, 'width', '')
-      }
 
       setStyleByEl(el, 'margin-bottom', `${$options.margin}px`)
       // setStyleByEl(el, $options.dirType === DirEnum.LTR ? 'marginRight' : 'marginLeft', '')
       setStyleByEl(el, $options.dirType === DirEnum.LTR ? 'margin-right' : 'margin-left', '')
-    } else {
+    }
+    else {
       const x = Math.round(unref(currentColWidth) * item.x)
       const y = Math.round(unref(currentRowHeight) * item.y)
 
@@ -66,19 +68,17 @@ export function useGridsterRenderer({
 
       if ($options.outerMargin) {
         if (unref(rows) === item.rows + item.y) {
-          if (!isNull($options.outerMarginBottom)) {
+          if (!isNull($options.outerMarginBottom))
             marginBottom = `${$options.outerMarginBottom}px`
-          } else {
+          else
             marginBottom = `${$options.margin}px`
-          }
         }
 
         if (unref(columns) === item.cols + item.x) {
-          if (~isNull($options.outerMarginBottom)) {
+          if (~isNull($options.outerMarginBottom))
             marginRight = `${$options.outerMarginRight}px`
-          } else {
+          else
             marginRight = `${$options.margin}px`
-          }
         }
       }
 
@@ -98,75 +98,79 @@ export function useGridsterRenderer({
       removeClass1 = GridTypeEnum.ScrollVertical
       removeClass2 = GridTypeEnum.ScrollHorizontal
       removeClass3 = GridTypeEnum.Fixed
-    } else if ($options.gridType === GridTypeEnum.ScrollVertical) {
+    }
+    else if ($options.gridType === GridTypeEnum.ScrollVertical) {
       currentRowHeight.value = unref(currentColWidth) * $options.rowHeightRatio
       addClass = GridTypeEnum.ScrollVertical
-      removeClass1 = GridTypeEnum.Fit;
-      removeClass2 = GridTypeEnum.ScrollHorizontal;
-      removeClass3 = GridTypeEnum.Fixed;
-    } else if ($options.gridType === GridTypeEnum.ScrollHorizontal) {
+      removeClass1 = GridTypeEnum.Fit
+      removeClass2 = GridTypeEnum.ScrollHorizontal
+      removeClass3 = GridTypeEnum.Fixed
+    }
+    else if ($options.gridType === GridTypeEnum.ScrollHorizontal) {
       const widthRatio = $options.rowHeightRatio
       const calWidthRatio = widthRatio >= 1 ? widthRatio : widthRatio + 1
       currentColWidth.value = unref(currentRowHeight) * calWidthRatio
-      addClass = GridTypeEnum.ScrollHorizontal;
-      removeClass1 = GridTypeEnum.Fit;
-      removeClass2 = GridTypeEnum.ScrollVertical;
-      removeClass3 = GridTypeEnum.Fixed;
-    } else if ($options.gridType === GridTypeEnum.Fixed) {
-      currentColWidth.value =
-        $options.fixedColWidth +
-        ($options.ignoreMarginInRow
+      addClass = GridTypeEnum.ScrollHorizontal
+      removeClass1 = GridTypeEnum.Fit
+      removeClass2 = GridTypeEnum.ScrollVertical
+      removeClass3 = GridTypeEnum.Fixed
+    }
+    else if ($options.gridType === GridTypeEnum.Fixed) {
+      currentColWidth.value
+        = $options.fixedColWidth
+        + ($options.ignoreMarginInRow
           ? 0
           : $options.margin)
-      currentRowHeight.value =
-        $options.fixedRowHeight +
-        ($options.ignoreMarginInRow
+      currentRowHeight.value
+        = $options.fixedRowHeight
+        + ($options.ignoreMarginInRow
           ? 0
           : $options.margin)
-      addClass = GridTypeEnum.Fixed;
-      removeClass1 = GridTypeEnum.Fit;
-      removeClass2 = GridTypeEnum.ScrollVertical;
-      removeClass3 = GridTypeEnum.ScrollHorizontal;
-    } else if ($options.gridType === GridTypeEnum.VerticalFixed) {
-      currentRowHeight.value =
-        $options.fixedRowHeight +
-        ($options.ignoreMarginInRow
+      addClass = GridTypeEnum.Fixed
+      removeClass1 = GridTypeEnum.Fit
+      removeClass2 = GridTypeEnum.ScrollVertical
+      removeClass3 = GridTypeEnum.ScrollHorizontal
+    }
+    else if ($options.gridType === GridTypeEnum.VerticalFixed) {
+      currentRowHeight.value
+        = $options.fixedRowHeight
+        + ($options.ignoreMarginInRow
           ? 0
           : $options.margin)
-      addClass = GridTypeEnum.ScrollVertical;
-      removeClass1 = GridTypeEnum.Fit;
-      removeClass2 = GridTypeEnum.ScrollHorizontal;
-      removeClass3 = GridTypeEnum.Fixed;
-    } else if ($options.gridType === GridTypeEnum.HorizontalFixed) {
-      currentColWidth.value =
-        $options.fixedColWidth +
-        ($options.ignoreMarginInRow
+      addClass = GridTypeEnum.ScrollVertical
+      removeClass1 = GridTypeEnum.Fit
+      removeClass2 = GridTypeEnum.ScrollHorizontal
+      removeClass3 = GridTypeEnum.Fixed
+    }
+    else if ($options.gridType === GridTypeEnum.HorizontalFixed) {
+      currentColWidth.value
+        = $options.fixedColWidth
+        + ($options.ignoreMarginInRow
           ? 0
           : $options.margin)
-      addClass = GridTypeEnum.ScrollHorizontal;
-      removeClass1 = GridTypeEnum.Fit;
-      removeClass2 = GridTypeEnum.ScrollVertical;
-      removeClass3 = GridTypeEnum.Fixed;
+      addClass = GridTypeEnum.ScrollHorizontal
+      removeClass1 = GridTypeEnum.Fit
+      removeClass2 = GridTypeEnum.ScrollVertical
+      removeClass3 = GridTypeEnum.Fixed
     }
 
-    if (unref(mobile) || ($options.setGridSize && $options.gridType !== GridTypeEnum.Fit)) {
+    if (unref(mobile) || ($options.setGridSize && $options.gridType !== GridTypeEnum.Fit))
       removeClassByEl(gridsterElRef, addClass)
-    } else {
+    else
       addClassByEl(gridsterElRef, addClass)
-    }
+
     removeClassByEl(gridsterElRef, [removeClass1, removeClass2, removeClass3])
   }
 
-
   function getGridColumnStyle(i: number): CSSProperties {
     const _currentColWidth = unref(currentColWidth)
-    const { margin, } = $options
+    const { margin } = $options
 
     const newPosition: GridColumnCachedStyle = {
       left: _currentColWidth * i,
       width: _currentColWidth - margin,
       height: unref(gridRows).length * unref(currentRowHeight) - margin,
-      style: {}
+      style: {},
     }
 
     newPosition.style = {
@@ -178,10 +182,10 @@ export function useGridsterRenderer({
     const last = lastGridColumnStyles[i]
 
     if (
-      last &&
-      last.left === newPosition.left &&
-      last.width === newPosition.width &&
-      last.height === newPosition.height
+      last
+      && last.left === newPosition.left
+      && last.width === newPosition.width
+      && last.height === newPosition.height
     )
       return last.style
 
@@ -197,22 +201,22 @@ export function useGridsterRenderer({
       top: _currentRowHeight * i,
       width: unref(gridColumns).length * unref(currentColWidth) + margin,
       height: _currentRowHeight - margin,
-      style: {}
+      style: {},
     }
 
     newPosition.style = {
       ...getTopPosition(newPosition.top),
       width: `${newPosition.width}px`,
-      height: `${newPosition.height}px`
+      height: `${newPosition.height}px`,
     }
 
     const last = lastGridRowStyles[i]
 
     if (
-      last &&
-      last.top === newPosition.top &&
-      last.width === newPosition.width &&
-      last.height === newPosition.height
+      last
+      && last.top === newPosition.top
+      && last.width === newPosition.width
+      && last.height === newPosition.height
     )
       return last.style
 
@@ -224,27 +228,31 @@ export function useGridsterRenderer({
   function getLeftMargin() {
     const { outerMargin, outerMarginLeft, margin } = $options
 
-    if (!outerMargin) return 0
+    if (!outerMargin)
+      return 0
 
-    if (outerMarginLeft !== null) return outerMarginLeft
+    if (outerMarginLeft !== null)
+      return outerMarginLeft
 
     return margin
   }
 
   function getTopMargin() {
     const { outerMargin, outerMarginTop, margin } = $options
-    if (!outerMargin) return 0
+    if (!outerMargin)
+      return 0
 
-    if (outerMarginTop !== null) return outerMarginTop
+    if (outerMarginTop !== null)
+      return outerMarginTop
 
     return margin
-
   }
 
   function clearCellPosition(el: HTMLElement | Ref<Nullable<HTMLElement>>) {
     if ($options.useTransformPositioning) {
       setStyleByEl(el, 'transform', '')
-    } else {
+    }
+    else {
       setStyleByEl(el, 'top', '')
       setStyleByEl(el, 'left', '')
     }
@@ -255,7 +263,8 @@ export function useGridsterRenderer({
     if ($options.useTransformPositioning) {
       const transform = `translate3d(${xPosition}px, ${y}px, 0)`
       setStyleByEl(el, 'transform', transform)
-    } else {
+    }
+    else {
       setStyleByEl(el, 'left', `${getLeftMargin() + xPosition}px`)
       setStyleByEl(el, 'left', `${getTopMargin() + y}px`)
     }
@@ -265,14 +274,16 @@ export function useGridsterRenderer({
     const { dirType, useTransformPositioning } = $options
     const dPosition = dirType === DirEnum.RTL ? -d : d
 
-    if (useTransformPositioning) return { transform: `translateX(${dPosition}px)` }
+    if (useTransformPositioning)
+      return { transform: `translateX(${dPosition}px)` }
     return { left: `${getLeftMargin() + dPosition}px` }
   }
 
   function getTopPosition(d: number): CSSProperties {
-    const { useTransformPositioning, } = $options
+    const { useTransformPositioning } = $options
 
-    if (useTransformPositioning) return { transform: `translateY(${d}px)` }
+    if (useTransformPositioning)
+      return { transform: `translateY(${d}px)` }
 
     return { top: `${getTopMargin() + d}px` }
   }

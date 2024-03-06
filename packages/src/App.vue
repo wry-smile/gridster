@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<!-- <script setup lang="ts">
 import { reactive, ref } from 'vue';
 import { Gridster, GridsterPropsType, DisplayGridEnum, GridTypeEnum, GridsterItemType, GridsterItem } from './main'
 
@@ -74,4 +74,4 @@ body,
   background-color: #fff;
   padding: 16px;
 }
-</style>
+</style> -->

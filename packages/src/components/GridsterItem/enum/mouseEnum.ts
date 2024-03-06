@@ -6,5 +6,5 @@ export enum MouseButtonCodeEnum {
   Middel,
   Right,
   Back,
-  Forward
+  Forward,
 }
