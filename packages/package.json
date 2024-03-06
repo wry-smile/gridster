@@ -14,11 +14,11 @@
   "files": [
     "./dist"
   ],
-  "types": "./dist/index.d.ts",
+  "types": "./dist/main.d.ts",
   "exports": {
     ".": {
-      "default": "./dist/lib.js",
-      "types": "./dist/lib.d.ts"
+      "default": "./dist/main.js",
+      "types": "./dist/main.d.ts"
     }
   },
   "devDependencies": {

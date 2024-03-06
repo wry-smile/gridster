@@ -13,8 +13,7 @@ export default defineConfig({
     vue(),
     dts({
       cleanVueFileName: true,
-      rollupTypes: true,
-      include: './src/main.ts'
+      rollupTypes: true
     })
   ],
   resolve: {
@@ -30,8 +29,8 @@ export default defineConfig({
     sourcemap: true,
     lib: {
       entry: resolve(__dirname, './src/main.ts'),
-      name: 'lib',
-      fileName: 'lib',
+      name: 'main',
+      fileName: 'main',
       formats: ['es']
     },
     rollupOptions: {

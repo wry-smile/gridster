@@ -28,5 +28,3 @@ export type {
   ResizableHandlesType,
   GridsterItemType
 }
-// export * from './components/Gridster'
-// export * from './components/GridsterItem'
