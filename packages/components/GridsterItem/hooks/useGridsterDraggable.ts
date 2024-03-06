@@ -1,8 +1,7 @@
 import { reactive, ref, shallowRef, toRaw, unref } from 'vue'
 import type { Nullable } from '@wry-smile/utils'
 import { at, isNullOrUnDef } from '@wry-smile/utils'
-import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from '../../Gridster/utils'
-import { DirEnum } from '../../Gridster/enum'
+import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from '@/utils'
 import type { GridsterItemComponentInterface } from '../types/gridsterItem'
 import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 import type { Position } from './useGridsterScroll'
@@ -11,6 +10,7 @@ import type { GridsterPush } from './useGridsterPush'
 import { useGridsterPush } from './useGridsterPush'
 import type { GridsterSwap } from './useGridsterSwap'
 import { useGridsterSwap } from './useGridsterSwap'
+import { DirEnum } from '@/enums'
 
 enum Direction {
   UP = 'UP',

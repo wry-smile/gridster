@@ -12,7 +12,8 @@
     /* Bundler mode */
     "moduleResolution": "bundler",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "#/*": ["./components/*"]
     },
     "resolveJsonModule": true,
     "typeRoots": [
@@ -37,6 +38,10 @@
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",
-    "src/**/*.vue"
+    "src/**/*.vue",
+    "example/*.ts",
+    "example/*.vue",
+    "components/**/*.ts",
+    "components/**/*.vue"
   ]
 }

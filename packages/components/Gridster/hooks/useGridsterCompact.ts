@@ -1,9 +1,9 @@
 import type { ShallowRef, UnwrapNestedRefs } from 'vue'
 import { unref } from 'vue'
-import { CompactTypeEnum } from '../enum'
 import type { Gridster$OptionsType } from '../types/options'
-import type { GridsterItemComponentInterface } from '@/components/GridsterItem/types/gridsterItem'
-import type { GridsterItemType } from '@/components/GridsterItem/types/props'
+import { CompactTypeEnum } from '@/enums'
+import type { GridsterItemComponentInterface } from '#/GridsterItem/types/gridsterItem'
+import type { GridsterItemType } from '#/GridsterItem/types/props'
 
 interface UseGridsterCompactParamsType {
   $options: UnwrapNestedRefs<Gridster$OptionsType>

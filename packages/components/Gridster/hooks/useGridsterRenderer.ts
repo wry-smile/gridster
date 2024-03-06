@@ -2,11 +2,11 @@ import type { CSSProperties, Ref } from 'vue'
 import { shallowReactive, unref } from 'vue'
 import type { Nullable } from '@wry-smile/utils'
 import { isNull } from '@wry-smile/utils'
-import { DirEnum, GridTypeEnum } from '../enum'
 import type { GridColumnCachedStyle, GridRowCachedStyle } from '../types/props'
-import { addClassByEl, removeClassByEl, setStyleByEl } from '../utils'
 import type { GridsterComponentInterface } from '../types/girdster'
-import type { GridsterItemType } from '@/components/GridsterItem/types/props'
+import { addClassByEl, removeClassByEl, setStyleByEl } from '@/utils'
+import { DirEnum, GridTypeEnum } from '@/enums'
+import type { GridsterItemType } from '#/GridsterItem/types/props'
 
 export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
 

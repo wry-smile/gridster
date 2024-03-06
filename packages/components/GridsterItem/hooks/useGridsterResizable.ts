@@ -2,15 +2,15 @@ import { reactive, ref, toRaw, unref } from 'vue'
 import type { Fn, Nullable } from '@wry-smile/utils'
 import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 import type { GridsterItemComponentInterface } from '../types/gridsterItem'
-import type { GridsterResizeEventType } from '../../Gridster/types/gridsterResizeEventType.interface'
-import { addClassByEl, checkTouchEvent, getBoundingClientRect, listen, removeClassByEl, setStyleByEl } from '../../Gridster/utils'
-import { DirEnum } from '../../Gridster/enum'
+import type { GridsterResizeEventType } from '../../Gridster/types/resizeEvent'
+import { addClassByEl, checkTouchEvent, getBoundingClientRect, listen, removeClassByEl, setStyleByEl } from '@/utils'
 import type { GridsterPush } from './useGridsterPush'
 import { useGridsterPush } from './useGridsterPush'
 import type { GridsterPushResize } from './useGridsterPushResize'
 import { useGridsterPushResize } from './useGridsterPushResize'
 import type { CalculatePosition } from './useGridsterScroll'
 import { cancelScroll, useScroll } from './useGridsterScroll'
+import { DirEnum } from '@/enums'
 
 export type GridsterResizable = ReturnType<typeof useGridsterResizable>
 

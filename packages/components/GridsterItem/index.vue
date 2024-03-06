@@ -4,6 +4,10 @@ import type { GridsterItemPropsType } from './types/props'
 import { useGridsterItemInstance } from './hooks/useGridsterItemInstance'
 import type { GirdsterItemEmits } from './props'
 
+defineOptions({
+  name: 'GridsterItem',
+})
+
 const props = defineProps<GridsterItemPropsType>()
 const emits = defineEmits<GirdsterItemEmits>()
 
@@ -14,38 +18,22 @@ const resizeEnabled = toRef(resize?.resizeEnabled)
 
 <template>
   <div ref="gridsterItemElRef" class="gridster-item">
-    <div
-      v-if="resize?.resizableHandles.s && resizeEnabled" class="gridster-item-resizable-handler handle-s"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.e && resizeEnabled" class="gridster-item-resizable-handler handle-e"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.n && resizeEnabled" class="gridster-item-resizable-handler handle-n"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.w && resizeEnabled" class="gridster-item-resizable-handler handle-w"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.se && resizeEnabled" class="gridster-item-resizable-handler handle-se"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.ne && resizeEnabled" class="gridster-item-resizable-handler handle-ne"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.sw && resizeEnabled" class="gridster-item-resizable-handler handle-sw"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
-    <div
-      v-if="resize?.resizableHandles.nw && resizeEnabled" class="gridster-item-resizable-handler handle-nw"
-      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay"
-    />
+    <div v-if="resize?.resizableHandles.s && resizeEnabled" class="gridster-item-resizable-handler handle-s"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.e && resizeEnabled" class="gridster-item-resizable-handler handle-e"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.n && resizeEnabled" class="gridster-item-resizable-handler handle-n"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.w && resizeEnabled" class="gridster-item-resizable-handler handle-w"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.se && resizeEnabled" class="gridster-item-resizable-handler handle-se"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.ne && resizeEnabled" class="gridster-item-resizable-handler handle-ne"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.sw && resizeEnabled" class="gridster-item-resizable-handler handle-sw"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
+    <div v-if="resize?.resizableHandles.nw && resizeEnabled" class="gridster-item-resizable-handler handle-nw"
+      @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />
     <slot />
   </div>
 </template>

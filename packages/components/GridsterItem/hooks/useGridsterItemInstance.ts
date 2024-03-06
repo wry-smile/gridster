@@ -2,7 +2,6 @@ import { onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, watch 
 import type { Nullable } from '@wry-smile/utils'
 import { isDef, isUnDef } from '@wry-smile/utils'
 import type { GridsterItemPropsType, GridsterItemType } from '../types/props'
-import { merge, setStyleByEl } from '../../Gridster/utils'
 import type { GirdsterItemEmits } from '../props'
 import { getDefaultGridsterItemProps } from '../props'
 import { useGridsterContext } from '../../Gridster/hooks/useGridsterContext'
@@ -11,6 +10,7 @@ import { useGridsterDraggable } from './useGridsterDraggable'
 import type { GridsterDraggable } from './useGridsterDraggable'
 import type { GridsterResizable } from './useGridsterResizable'
 import { useGridsterResizable } from './useGridsterResizable'
+import { merge, setStyleByEl } from '@/utils'
 
 export function useGridsterItemInstance(props: GridsterItemPropsType, emits: GirdsterItemEmits): GridsterItemComponentInterface {
   const gridster = useGridsterContext()

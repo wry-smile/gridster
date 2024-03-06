@@ -1,6 +1,6 @@
 import { ref, unref } from 'vue'
 import type { Nullable } from '@wry-smile/utils'
-import type { GridsterItemComponentInterface } from '../../GridsterItem/types/gridsterItem'
+import type { GridsterItemComponentInterface } from '../types/gridsterItem'
 import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 
 export type GridsterSwap = ReturnType<typeof useGridsterSwap>

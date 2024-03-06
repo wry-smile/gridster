@@ -2,7 +2,7 @@ import type { Fn, Nullable } from '@wry-smile/utils'
 import { isArray, isNullOrUnDef } from '@wry-smile/utils'
 import type { CSSProperties, Ref, ShallowRef } from 'vue'
 import { unref } from 'vue'
-import type { GridsterComponentInterface } from '../types/girdster'
+import type { GridsterComponentInterface } from '../../components/Gridster/types/girdster'
 
 export function merge(obj1: Record<string, any>, obj2: Record<string, any>, properties: Record<string, any>) {
   for (const p in obj2) {

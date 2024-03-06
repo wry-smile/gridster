@@ -1,6 +1,6 @@
 import { unref } from 'vue'
-import type { GridsterResizeEventType } from '../../Gridster/types/gridsterResizeEventType.interface'
-import { isHTMLEl } from '../../Gridster/utils'
+import type { GridsterResizeEventType } from '../../Gridster/types/resizeEvent'
+import { isHTMLEl } from '@/utils'
 import type { GridsterComponentInterface } from '../../Gridster/types/girdster'
 
 export type Position = Pick<MouseEvent, 'clientX' | 'clientY'>

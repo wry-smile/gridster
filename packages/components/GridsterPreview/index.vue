@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Nullable } from '@wry-smile/utils'
-import { setStyleByEl } from '../Gridster/utils'
 import { useGridsterContext } from '../Gridster/hooks/useGridsterContext'
 import type { GridsterItemType } from '../GridsterItem/types/props'
+import { setStyleByEl } from '@/utils'
+
+defineOptions({
+  name: 'GridsterPreview',
+})
 
 const previewElRef = ref<Nullable<HTMLElement>>()
 

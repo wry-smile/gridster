@@ -1,5 +1,5 @@
-import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from './enum'
 import type { Gridster$OptionsType } from './types/options'
+import { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from '@/enums'
 
 export function getDefaultGridsterProps(): Gridster$OptionsType {
   return {

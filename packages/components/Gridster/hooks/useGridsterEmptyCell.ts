@@ -1,8 +1,8 @@
 import type { Fn, Nullable } from '@wry-smile/utils'
 import { toRaw, unref } from 'vue'
 import type { GridsterComponentInterface } from '../types/girdster'
-import { checkContentClassForEmptyCellClickEvent, checkTouchEvent, getBoundingClientRect, listen } from '../utils'
-import type { GridsterItemType } from '@/components/GridsterItem/types/props'
+import { checkContentClassForEmptyCellClickEvent, checkTouchEvent, getBoundingClientRect, listen } from '@/utils'
+import type { GridsterItemType } from '#/GridsterItem/types/props'
 
 export type GridsterEmptyCell = ReturnType<typeof useGridsterEmptyCell>
 

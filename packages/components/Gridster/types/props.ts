@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'vue'
-import type { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from '../enum'
 import type { GridsterItemType } from '../../GridsterItem/types/props'
 import type { GridsterItemComponentInterface } from '../../GridsterItem/types/gridsterItem'
 import type { GridsterComponentInterface } from './girdster'
+import type { CompactTypeEnum, DirEnum, DisplayGridEnum, GridTypeEnum } from '@/enums'
 
 export interface GridsterPropsType {
   gridType?: GridTypeEnum
