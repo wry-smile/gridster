@@ -1,8 +1,8 @@
 import type { Fn, Nullable } from '@wry-smile/utils'
-import { isArray, isNullOrUnDef } from '@wry-smile/utils'
 import type { CSSProperties, Ref, ShallowRef } from 'vue'
+import type { GridsterComponentInterface } from '..'
+import { isArray, isNullOrUnDef } from '@wry-smile/utils'
 import { unref } from 'vue'
-import type { GridsterComponentInterface } from '../../components/Gridster/types/girdster'
 
 export function merge(obj1: Record<string, any>, obj2: Record<string, any>, properties: Record<string, any>) {
   for (const p in obj2) {
@@ -30,8 +30,9 @@ export function checkContentClassForEvent(gridster: GridsterComponentInterface, 
         gridster.$options.draggable.dragHandleClass!,
         gridster.$options.draggable.ignoreContentClass!,
       )
-    )
+    ) {
       return true
+    }
   }
   else {
     if (
@@ -40,8 +41,9 @@ export function checkContentClassForEvent(gridster: GridsterComponentInterface, 
         e.currentTarget as HTMLElement,
         gridster.$options.draggable.ignoreContentClass!,
       )
-    )
+    ) {
       return true
+    }
   }
   return false
 }

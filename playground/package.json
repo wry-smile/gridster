@@ -9,13 +9,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "vue": "^3.4.19"
+    "vue": "^3.5.12"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "^5.0.4",
-    "@wry-smile/gridster": "workspace:*",
-    "typescript": "^5.2.2",
-    "vite": "^5.1.4",
-    "vue-tsc": "^1.8.27"
+    "@arco-design/web-vue": "^2.56.3",
+    "@vitejs/plugin-vue": "^5.1.4",
+    "@wry-smile/gridster": "file:../packages/dist",
+    "typescript": "^5.6.3",
+    "unocss": "^0.63.6",
+    "unplugin-auto-import": "^0.18.3",
+    "unplugin-vue-components": "^0.27.4",
+    "vite": "^5.4.10",
+    "vue-tsc": "^2.1.8"
   }
 }

@@ -18,9 +18,8 @@ export default defineConfig({
       tsconfigPath: resolve(__dirname, 'tsconfig.json'),
       include: [
         './index.ts',
-        './src/enums/index.ts',
-        './components/**/*.ts',
-        './components/**/*.vue',
+        './src/**/*.ts',
+        './src/**/*.vue',
       ],
     }),
   ],
