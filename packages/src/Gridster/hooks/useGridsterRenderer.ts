@@ -83,7 +83,8 @@ export function useGridsterRenderer({
       }
 
       setStyleByEl(el, 'margin-bottom', marginBottom)
-      setStyleByEl(el, DirEnum.LTR ? 'margin-right' : 'margin-left', marginRight)
+      // setStyleByEl(el,  DirEnum.LTR ? 'margin-right' : 'margin-left', marginRight)
+      setStyleByEl(el, $options.dirType === DirEnum.LTR ? 'margin-right' : 'margin-left', marginRight)
     }
   }
 

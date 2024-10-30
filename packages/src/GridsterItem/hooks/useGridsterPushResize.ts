@@ -52,6 +52,8 @@ export function useGridsterPushResize(gridsterItem: GridsterItemComponentInterfa
       pushedItem = at(pushedItems, i)
       pushedItem.checkItemChanges(pushedItem.$item, pushedItem.item)
     }
+    pushedItems = []
+    pushedItemsPath = []
   }
 
   function checkPushBack() {

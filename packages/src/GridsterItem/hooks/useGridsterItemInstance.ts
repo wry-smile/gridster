@@ -199,14 +199,15 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
 
   watch(
     props.item,
-    () => {
+    (target, prevTarget) => {
       updateOptions()
 
       // TODO
       if (!unref(init))
-        gridster.calculateLayout()
+        gridster.calculateLayoutDebounce?.()
 
-      setSize()
+      if (target && prevTarget)
+        setSize()
     },
     {
       immediate: true,

@@ -25,7 +25,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   const rows = ref(0)
   const columns = ref(0)
 
-  const grids = shallowRef<Array<GridsterItemComponentInterface>>([])
+  const grids = shallowRef<GridsterItemComponentInterface[]>([])
 
   const gridRows = ref([])
   const gridColumns = ref([])
@@ -90,7 +90,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     dragInProgress,
     emptyCell,
     compact,
-
     gridRows,
     gridColumns,
   }
@@ -100,6 +99,19 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   compact = instance.compact = useGridsterCompact(instance)
 
   emptyCell = instance.emptyCell = useGridsterEmptyCell(instance)
+
+  function checkCollisionTwoItemsForSwapping(item: GridsterItemType, item2: GridsterItemType) {
+    const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1
+    const horizontalBoundaryItem2 = item2.cols === 1 ? 0 : 1
+    const verticalBoundaryItem1 = item.rows === 1 ? 0 : 1
+    const verticalBoundaryItem2 = item2.rows === 1 ? 0 : 1
+    return (
+      item.x + horizontalBoundaryItem1 < item2.x + item2.cols
+      && item.x + item.cols > item2.x + horizontalBoundaryItem2
+      && item.y + verticalBoundaryItem1 < item2.y + item2.rows
+      && item.y + item.rows > item2.y + verticalBoundaryItem2
+    )
+  }
 
   function checkCollisionTwoItems(item: GridsterItemType, item2: GridsterItemType) {
     const collision
@@ -621,24 +633,11 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     let widget: GridsterItemComponentInterface
     for (; widgetsIndex > -1; widgetsIndex--) {
       widget = unref(grids)[widgetsIndex]
-      if (widget.$item !== item && checkCollisionTowItemsForSwaping(widget.$item, item))
+      if (widget.$item !== item && checkCollisionTwoItemsForSwapping(widget.$item, item))
         return widget
     }
 
     return false
-  }
-
-  function checkCollisionTowItemsForSwaping(item: GridsterItemType, item2: GridsterItemType) {
-    const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1
-    const horizontalBoundaryItem2 = item2.cols === 1 ? 0 : 1
-    const verticalBoundaryItem1 = item.rows === 1 ? 0 : 1
-    const verticalBoundaryItem2 = item2.rows === 1 ? 0 : 1
-    return (
-      item.x + horizontalBoundaryItem1 < item2.x + item2.cols
-      && item.x + item.cols > item2.x + horizontalBoundaryItem2
-      && item.y + verticalBoundaryItem1 < item2.y + item2.rows
-      && item.y + item.rows > item2.y + verticalBoundaryItem2
-    )
   }
 
   function setGridsterElStyle(properties: keyof CSSProperties, value: any) {
@@ -674,7 +673,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
         columns.value = minCols
         rows.value = minRows + addEmptyRowsCount
         setGridSize()
-        calculateLayoutDebounce?.()
+        calculateLayout?.()
       }
     },
     {
@@ -683,8 +682,12 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   )
 
   function initial() {
-    resizeDebounce = useDebounceFn(resize, 100)
+    if (props.options.initCallback) {
+      props.options.initCallback(instance)
+    }
+
     calculateLayoutDebounce = useDebounceFn(calculateLayout, 0)
+    resizeDebounce = useDebounceFn(resize, 100)
     instance.calculateLayoutDebounce = calculateLayoutDebounce
     setGridSize()
     calculateLayoutDebounce()

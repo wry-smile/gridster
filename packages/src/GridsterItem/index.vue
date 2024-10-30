@@ -17,6 +17,7 @@ const resizeEnabled = toRef(resize?.resizeEnabled)
 </script>
 
 <template>
+  <!-- eslint-disable-next-line vue/no-unused-refs -->
   <div ref="gridster-item-el-ref" class="gridster-item">
     <div v-if="resize?.resizableHandles.s && resizeEnabled" class="gridster-item-resizable-handler handle-s"
       @mousedown="resize?.dragStartDelay" @touchstart="resize?.dragStartDelay" />

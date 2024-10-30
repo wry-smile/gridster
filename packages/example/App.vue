@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
 import type { GridsterItemType, GridsterPropsType } from '../index'
+import { reactive, ref } from 'vue'
 import { Gridster, GridsterItem } from '../index'
 
 const options = reactive<GridsterPropsType>({
