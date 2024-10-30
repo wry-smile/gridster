@@ -23,7 +23,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "release": "pnpm build && releaseKit && pnpm publish -r --access=public"
   },
   "dependencies": {
     "@wry-smile/utils": "^1.1.2",
