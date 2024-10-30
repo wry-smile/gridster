@@ -21,10 +21,14 @@ defineExpose(gridster.$options.api)
 <template>
   <!-- eslint-disable-next-line vue/no-unused-refs -->
   <div ref="gridster-el-ref" class="gridster">
-    <div v-for="(_, columnIndex) in gridColumns" :key="columnIndex" class="gridster-column"
-      :style="gridRenderer?.getGridColumnStyle(columnIndex)" />
-    <div v-for="(_, rowIndex) in gridRows" :key="rowIndex" class="gridster-row"
-      :style="gridRenderer?.getGridRowStyle(rowIndex)" />
+    <div
+      v-for="(_, columnIndex) in gridColumns" :key="columnIndex" class="gridster-column"
+      :style="gridRenderer?.getGridColumnStyle(columnIndex)"
+    />
+    <div
+      v-for="(_, rowIndex) in gridRows" :key="rowIndex" class="gridster-row"
+      :style="gridRenderer?.getGridRowStyle(rowIndex)"
+    />
     <slot />
     <!-- eslint-disable-next-line vue/no-unused-refs -->
     <GridsterPreview ref="preview-style-el-ref" />

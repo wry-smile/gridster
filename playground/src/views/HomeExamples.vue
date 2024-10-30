@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
-import { IconDelete, IconPlus } from '@arco-design/web-vue/es/icon'
 import type { GridsterItemType, GridsterPropsType } from '@wry-smile/gridster'
-import { CompactTypeEnum, DisplayGridEnum, GridTypeEnum, Gridster, GridsterItem } from '@wry-smile/gridster'
-import '@wry-smile/gridster/style'
+import { IconDelete, IconPlus } from '@arco-design/web-vue/es/icon'
+import { CompactTypeEnum, DisplayGridEnum, Gridster, GridsterItem, GridTypeEnum } from '@wry-smile/gridster'
+import { reactive, ref } from 'vue'
 import FormControl from '../components/FormControl.vue'
+import '@wry-smile/gridster/style'
 
 defineOptions({
   name: 'HomeExamples',

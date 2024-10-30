@@ -1,11 +1,11 @@
 import { resolve } from 'node:path'
 import { cwd } from 'node:process'
-import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import UnoCSS from 'unocss/vite'
 import AutoImport from 'unplugin-auto-import/vite'
-import Components from 'unplugin-vue-components/vite'
 import { ArcoResolver } from 'unplugin-vue-components/resolvers'
+import Components from 'unplugin-vue-components/vite'
+import { defineConfig } from 'vite'
 
 function pathResolve(dir: string) {
   return resolve(cwd(), '.', dir)

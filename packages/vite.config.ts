@@ -1,7 +1,7 @@
-import { cwd } from 'node:process'
 import { resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { cwd } from 'node:process'
 import vue from '@vitejs/plugin-vue'
+import { defineConfig } from 'vite'
 import dtsPlugin from 'vite-plugin-dts'
 
 function pathResolve(dir: string) {
@@ -26,11 +26,11 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /\@\//,
+        find: /@\//,
         replacement: `${pathResolve('src')}/`,
       },
       {
-        find: /\#\//,
+        find: /#\//,
         replacement: `${pathResolve('components')}/`,
       },
     ],

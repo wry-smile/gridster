@@ -220,7 +220,7 @@ export function useTimeout(callback: TimerHandler, timer: number) {
   }
 }
 
-export function useDebounceFn(callback: Function, wait: number) {
+export function useDebounceFn(callback: (...rest: any[]) => any, wait: number) {
   let timeout: Nullable<Fn>
   return (...args: any[]) => {
     if (timeout)
