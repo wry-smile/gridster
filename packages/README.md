@@ -1,18 +1,47 @@
-# Vue 3 + TypeScript + Vite
+# vue3-gridster
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+## vue3 implementation of [angular-gridster2](https://tiberiuzuld.github.io/angular-gridster2/)
 
-## Recommended IDE Setup
+## How to install
 
-- [VS Code](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur) + [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin).
+`npm install @wry-smile/gridster`
 
-## Type Support For `.vue` Imports in TS
+## How to use
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [TypeScript Vue Plugin (Volar)](https://marketplace.visualstudio.com/items?itemName=Vue.vscode-typescript-vue-plugin) to make the TypeScript language service aware of `.vue` types.
+### Setup
 
-If the standalone TypeScript plugin doesn't feel fast enough to you, Volar has also implemented a [Take Over Mode](https://github.com/johnsoncodehk/volar/discussions/471#discussioncomment-1361669) that is more performant. You can enable it by the following steps:
+```typescript
+import type { GridsterItemType, GridsterPropsType } from '@wry-smile/gridster'
+import { Gridster, GridsterItem } from '@wry-smile/gridster'
+import { reactive, ref } from 'vue'
+import '@wry-smile/gridster/style'
 
-1. Disable the built-in TypeScript Extension
-   1. Run `Extensions: Show Built-in Extensions` from VSCode's command palette
-   2. Find `TypeScript and JavaScript Language Features`, right click and select `Disable (Workspace)`
-2. Reload the VSCode window by running `Developer: Reload Window` from the command palette.
+const options = reactive<GridsterPropsType>({
+  gridType: 'fit',
+  displayGrid: 'always',
+})
+
+const items = ref<GridsterItemType[]>([
+  { cols: 2, rows: 1, y: 0, x: 0 },
+  { cols: 2, rows: 2, y: 0, x: 2 },
+  { cols: 1, rows: 1, y: 0, x: 4 },
+  { cols: 3, rows: 2, y: 1, x: 4 },
+  { cols: 1, rows: 1, y: 4, x: 5 },
+  { cols: 1, rows: 1, y: 2, x: 1 },
+  { cols: 2, rows: 2, y: 5, x: 5 },
+  { cols: 2, rows: 2, y: 3, x: 2 },
+  { cols: 2, rows: 1, y: 2, x: 2 },
+  { cols: 1, rows: 1, y: 3, x: 4 },
+  { cols: 1, rows: 1, y: 0, x: 6 },
+])
+```
+
+### Template
+
+```html
+<Gridster :options="options">
+  <template v-for="(_item, index) in items" :key="index">
+    <GridsterItem v-model:item="items[index]" />
+  </template>
+</Gridster>
+```
