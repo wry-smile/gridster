@@ -2,6 +2,11 @@
   "name": "@wry-smile/gridster",
   "type": "module",
   "version": "0.1.0",
+  "description": "vue3 implementation of angular-gridster2",
+  "keywords": [
+    "gridster",
+    "Drag-and-drop layout"
+  ],
   "exports": {
     ".": {
       "types": "./dist/@types/index.d.ts",
