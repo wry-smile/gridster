@@ -12,12 +12,14 @@
     "build": "cd ./packages && pnpm build",
     "dev": "cd ./playground && pnpm dev",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "release": "bumpp && pnpm publish"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^3.8.0",
     "@types/node": "^22.8.2",
     "@wry-smile/gridster": "workspace:*",
+    "bumpp": "^9.8.0",
     "eslint": "^9.13.0",
     "eslint-plugin-format": "^0.1.2",
     "vue": "^3.5.12"
