@@ -13,7 +13,7 @@
     "dev": "cd ./playground && pnpm dev",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "release": "pnpm build && releaseKit ./packages && pnpm publish -r"
+    "release": "pnpm build && releaseKit ./packages && pnpm publish -r --access=public"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^3.8.0",
