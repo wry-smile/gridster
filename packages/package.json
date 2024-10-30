@@ -3,6 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "description": "vue3 implementation of angular-gridster2",
+  "license": "MIT",
   "keywords": [
     "gridster",
     "Drag-and-drop layout"
