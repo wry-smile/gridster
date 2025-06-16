@@ -1,12 +1,12 @@
-import type { GridsterItemType } from '@/GridsterItem/types/props'
 import type { Nullable } from '@wry-smile/utils'
 import type { CSSProperties, Ref } from 'vue'
 import type { GridsterComponentInterface } from '../types/girdster'
 import type { GridColumnCachedStyle, GridRowCachedStyle } from '../types/props'
-import { DirEnum, GridTypeEnum } from '@/enums'
-import { addClassByEl, removeClassByEl, setStyleByEl } from '@/utils'
+import type { GridsterItemType } from '@/GridsterItem/types/props'
 import { isNull } from '@wry-smile/utils'
 import { shallowReactive, unref } from 'vue'
+import { DirEnum, GridTypeEnum } from '@/enums'
+import { addClassByEl, removeClassByEl, setStyleByEl } from '@/utils'
 
 export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
 
@@ -32,7 +32,7 @@ export function useGridsterRenderer({
       if ($options.keepFixedHeightInMobile) {
         const height
           = (item.rows - 1) * $options.margin
-          + item.rows * $options.fixedRowHeight
+            + item.rows * $options.fixedRowHeight
 
         setStyleByEl(el, 'height', `${height}px`)
       }
@@ -119,14 +119,14 @@ export function useGridsterRenderer({
     else if ($options.gridType === GridTypeEnum.Fixed) {
       currentColWidth.value
         = $options.fixedColWidth
-        + ($options.ignoreMarginInRow
-          ? 0
-          : $options.margin)
+          + ($options.ignoreMarginInRow
+            ? 0
+            : $options.margin)
       currentRowHeight.value
         = $options.fixedRowHeight
-        + ($options.ignoreMarginInRow
-          ? 0
-          : $options.margin)
+          + ($options.ignoreMarginInRow
+            ? 0
+            : $options.margin)
       addClass = GridTypeEnum.Fixed
       removeClass1 = GridTypeEnum.Fit
       removeClass2 = GridTypeEnum.ScrollVertical
@@ -135,9 +135,9 @@ export function useGridsterRenderer({
     else if ($options.gridType === GridTypeEnum.VerticalFixed) {
       currentRowHeight.value
         = $options.fixedRowHeight
-        + ($options.ignoreMarginInRow
-          ? 0
-          : $options.margin)
+          + ($options.ignoreMarginInRow
+            ? 0
+            : $options.margin)
       addClass = GridTypeEnum.ScrollVertical
       removeClass1 = GridTypeEnum.Fit
       removeClass2 = GridTypeEnum.ScrollHorizontal
@@ -146,9 +146,9 @@ export function useGridsterRenderer({
     else if ($options.gridType === GridTypeEnum.HorizontalFixed) {
       currentColWidth.value
         = $options.fixedColWidth
-        + ($options.ignoreMarginInRow
-          ? 0
-          : $options.margin)
+          + ($options.ignoreMarginInRow
+            ? 0
+            : $options.margin)
       addClass = GridTypeEnum.ScrollHorizontal
       removeClass1 = GridTypeEnum.Fit
       removeClass2 = GridTypeEnum.ScrollVertical

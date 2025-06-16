@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { Nullable } from '@wry-smile/utils'
 import type { GridsterItemType } from '../GridsterItem/types/props'
-import { setStyleByEl } from '@/utils'
 import { useTemplateRef } from 'vue'
+import { setStyleByEl } from '@/utils'
 import { useGridsterContext } from '../Gridster/hooks/useGridsterContext'
 
 defineOptions({

@@ -23,7 +23,7 @@ const options = reactive<GridsterPropsType>({
   mobileBreakpoint: 640,
   useBodyForBreakpoint: false,
   minCols: 1,
-  maxCols: 100,
+  maxCols: 12,
   minRows: 1,
   maxRows: 100,
   maxItemCols: 100,
@@ -64,6 +64,7 @@ const options = reactive<GridsterPropsType>({
   disableWindowResize: false,
   disableWarnings: false,
   scrollToNewItems: false,
+  enableBoundaryControl: true,
 })
 
 const getUUID = () => Number(Math.random().toString().substring(2)).toString(16)

@@ -19,7 +19,6 @@ defineExpose(gridster.$options.api)
 </script>
 
 <template>
-  <!-- eslint-disable-next-line vue/no-unused-refs -->
   <div ref="gridster-el-ref" class="gridster">
     <div
       v-for="(_, columnIndex) in gridColumns" :key="columnIndex" class="gridster-column"
@@ -30,7 +29,6 @@ defineExpose(gridster.$options.api)
       :style="gridRenderer?.getGridRowStyle(rowIndex)"
     />
     <slot />
-    <!-- eslint-disable-next-line vue/no-unused-refs -->
     <GridsterPreview ref="preview-style-el-ref" />
   </div>
 </template>

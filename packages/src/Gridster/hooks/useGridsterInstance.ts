@@ -1,6 +1,3 @@
-import type { GridsterItemComponentInterface } from '@/GridsterItem/types/gridsterItem'
-import type { GridsterItemType } from '@/GridsterItem/types/props'
-import type GridsterPreview from '@/GridsterPreview/index.vue'
 import type { Fn, Nullable } from '@wry-smile/utils'
 import type { CSSProperties } from 'vue'
 import type { GridsterComponentInterface } from '../types/girdster'
@@ -9,10 +6,13 @@ import type { GridsterPropsType } from '../types/props'
 import type { GridsterCompact } from './useGridsterCompact'
 import type { GridsterEmptyCell } from './useGridsterEmptyCell'
 import type { GridsterRenderer } from './useGridsterRenderer'
-import { DisplayGridEnum, GridTypeEnum } from '@/enums'
-import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeClassByEl, setStyleByEl, useDebounceFn } from '@/utils'
+import type { GridsterItemComponentInterface } from '@/GridsterItem/types/gridsterItem'
+import type { GridsterItemType } from '@/GridsterItem/types/props'
+import type GridsterPreview from '@/GridsterPreview/index.vue'
 import { at, isNull, isUnDef } from '@wry-smile/utils'
 import { onMounted, onUnmounted, reactive, ref, shallowRef, toRaw, unref, useTemplateRef, watch } from 'vue'
+import { DisplayGridEnum, GridTypeEnum } from '@/enums'
+import { addClassByEl, compareItems, getNewArrayLength, listen, merge, removeClassByEl, setStyleByEl, useDebounceFn } from '@/utils'
 import { getDefaultGridsterProps } from '../props'
 import { useGridsterCompact } from './useGridsterCompact'
 import { useGridsterEmptyCell } from './useGridsterEmptyCell'
@@ -116,9 +116,9 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
   function checkCollisionTwoItems(item: GridsterItemType, item2: GridsterItemType) {
     const collision
       = item.x < item2.x + item2.cols
-      && item.x + item.cols > item2.x
-      && item.y < item2.y + item2.rows
-      && item.y + item.rows > item2.y
+        && item.x + item.cols > item2.x
+        && item.y < item2.y + item2.rows
+        && item.y + item.rows > item2.y
 
     if (!collision)
       return false
@@ -197,13 +197,13 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
     const verticalScrollPresent
       = clientWidth < offsetWidth
-      && scrollHeight > offsetHeight
-      && scrollHeight - offsetHeight < offsetWidth - clientWidth
+        && scrollHeight > offsetHeight
+        && scrollHeight - offsetHeight < offsetWidth - clientWidth
 
     const horizontalScrollpresent
       = clientHeight < offsetHeight
-      && scrollWidth > offsetWidth
-      && scrollWidth - offsetWidth < offsetHeight - clientHeight
+        && scrollWidth > offsetWidth
+        && scrollWidth - offsetWidth < offsetHeight - clientHeight
 
     if (verticalScrollPresent)
       return false

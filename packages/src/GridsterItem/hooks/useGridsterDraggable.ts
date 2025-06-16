@@ -4,10 +4,10 @@ import type { GridsterItemComponentInterface } from '../types/gridsterItem'
 import type { GridsterPush } from './useGridsterPush'
 import type { Position } from './useGridsterScroll'
 import type { GridsterSwap } from './useGridsterSwap'
-import { DirEnum } from '@/enums'
-import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from '@/utils'
 import { at, isNullOrUnDef } from '@wry-smile/utils'
 import { reactive, ref, shallowRef, toRaw, unref } from 'vue'
+import { DirEnum } from '@/enums'
+import { addClassByEl, checkContentClassForEvent, checkTouchEvent, getBoundingClientRect, isHTMLEl, listen, removeClassByEl } from '@/utils'
 import { useGridsterPush } from './useGridsterPush'
 import { cancelScroll, useScroll } from './useGridsterScroll'
 import { useGridsterSwap } from './useGridsterSwap'
@@ -233,23 +233,23 @@ export function useGridsterDraggable(
     if (gridster.$options.dirType === DirEnum.RTL) {
       left.value
         = unref(gridster.gridsterElRef)!.scrollWidth
-        - unref(originalClientX)
-        + (e.clientX - unref(originalClientY)) / scale
-        + unref(diffLeft)
+          - unref(originalClientX)
+          + (e.clientX - unref(originalClientY)) / scale
+          + unref(diffLeft)
     }
     else {
       left.value
         = unref(originalClientX)
-        + (e.clientX - unref(originalClientX)) / scale
-        + unref(offsetLeft)
-        - unref(diffLeft)
+          + (e.clientX - unref(originalClientX)) / scale
+          + unref(offsetLeft)
+          - unref(diffLeft)
     }
 
     top.value
       = unref(originalClientY)
-      + (e.clientY - unref(originalClientY)) / scale
-      + unref(offsetTop)
-      - unref(diffTop)
+        + (e.clientY - unref(originalClientY)) / scale
+        + unref(offsetTop)
+        - unref(diffTop)
   }
 
   function calculateItemPositionWithoutScale(e: Position) {
