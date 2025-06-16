@@ -1,6 +1,7 @@
 import type { Fn, Nullable } from '@wry-smile/utils'
 import type { CSSProperties, Ref, ShallowRef } from 'vue'
 import type { GridsterComponentInterface } from '..'
+import type { GridsterComponentBase } from '@/Gridster/types/girdster'
 import { isArray, isNullOrUnDef } from '@wry-smile/utils'
 import { unref } from 'vue'
 
@@ -96,7 +97,7 @@ export function checkContentClass(
   }
 }
 
-export function checkContentClassForEmptyCellClickEvent(gridster: GridsterComponentInterface, e: MouseEvent) {
+export function checkContentClassForEmptyCellClickEvent(gridster: GridsterComponentBase, e: MouseEvent) {
   return (
     checkContentClass(
       e.target as HTMLElement,

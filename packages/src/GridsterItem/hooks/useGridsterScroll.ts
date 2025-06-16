@@ -12,10 +12,10 @@ const intervalDuration = 50
 let gridsterElement: HTMLElement | null
 let resizeEvent: boolean | undefined
 let resizeEventType: GridsterResizeEventType | undefined
-let intervalE: number
-let intervalW: number
-let intervalN: number
-let intervalS: number
+let intervalE: number | null = null
+let intervalW: number | null = null
+let intervalN: number | null = null
+let intervalS: number | null = null
 
 export function useScroll(
   gridster: GridsterComponentInterface,
@@ -156,27 +156,27 @@ function cancelVertical() {
 function cancelE() {
   if (intervalE) {
     clearInterval(intervalE)
-    intervalE = 0
+    intervalE = null
   }
 }
 
 function cancelW() {
   if (intervalW) {
     clearInterval(intervalW)
-    intervalW = 0
+    intervalW = null
   }
 }
 
 function cancelS() {
   if (intervalS) {
     clearInterval(intervalS)
-    intervalS = 0
+    intervalS = null
   }
 }
 
 function cancelN() {
   if (intervalN) {
     clearInterval(intervalN)
-    intervalN = 0
+    intervalN = null
   }
 }

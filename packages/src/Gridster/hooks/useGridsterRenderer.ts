@@ -1,6 +1,6 @@
 import type { Nullable } from '@wry-smile/utils'
 import type { CSSProperties, Ref } from 'vue'
-import type { GridsterComponentInterface } from '../types/girdster'
+import type { GridsterComponentBase } from '../types/girdster'
 import type { GridColumnCachedStyle, GridRowCachedStyle } from '../types/props'
 import type { GridsterItemType } from '@/GridsterItem/types/props'
 import { isNull } from '@wry-smile/utils'
@@ -8,7 +8,15 @@ import { shallowReactive, unref } from 'vue'
 import { DirEnum, GridTypeEnum } from '@/enums'
 import { addClassByEl, removeClassByEl, setStyleByEl } from '@/utils'
 
-export type GridsterRenderer = ReturnType<typeof useGridsterRenderer>
+export interface GridsterRenderer {
+  updateItem: (el: HTMLElement | Ref<Nullable<HTMLElement>>, item: GridsterItemType) => void
+  updateGridster: () => void
+  getGridColumnStyle: (i: number) => CSSProperties
+  getGridRowStyle: (i: number) => CSSProperties
+  setCellPosition: (el: HTMLElement | Ref<Nullable<HTMLElement>>, x: number, y: number) => void
+  getLeftMargin: () => number
+  getTopMargin: () => number
+}
 
 export function useGridsterRenderer({
   $options,
@@ -21,7 +29,7 @@ export function useGridsterRenderer({
   gridColumns,
   mobile,
   gridsterElRef,
-}: GridsterComponentInterface) {
+}: GridsterComponentBase): GridsterRenderer {
   const lastGridColumnStyles = shallowReactive<Record<number, GridColumnCachedStyle>>({})
   const lastGridRowStyles = shallowReactive<Record<number, GridRowCachedStyle>>({})
 

@@ -4,9 +4,12 @@ import type { GridsterItemType } from '@/GridsterItem/types/props'
 import { toRaw, unref } from 'vue'
 import { checkContentClassForEmptyCellClickEvent, checkTouchEvent, getBoundingClientRect, listen } from '@/utils'
 
-export type GridsterEmptyCell = ReturnType<typeof useGridsterEmptyCell>
+export interface GridsterEmptyCell {
+  updateOptions: () => void
+  destroy: () => void
+}
 
-export function useGridsterEmptyCell(gridster: GridsterComponentInterface) {
+export function useGridsterEmptyCell(gridster: GridsterComponentInterface): GridsterEmptyCell {
   let initialItem: Nullable<GridsterItemType>
   let removeEmptyCellClickListenerFn: Nullable<Fn>
   let removeEmptyCellTouchendListenerFn: Nullable<Fn>

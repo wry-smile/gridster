@@ -29,7 +29,6 @@ export function useGridsterItemInstance(props: GridsterItemPropsType, emits: Gir
   const height = ref(0)
 
   const drag: Nullable<GridsterDraggable> = null
-
   const resize: Nullable<GridsterResizable> = null
   const notPlaced = ref(false)
   const init = ref(false)

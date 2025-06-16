@@ -14,7 +14,7 @@
       "import": "./dist/gridster.js",
       "require": "./dist/gridster.umd.cjs"
     },
-    "./style": "./dist/style.css"
+    "./style": "./dist/gridster.css"
   },
   "module": "./dist/gridster.js",
   "types": "./dist/@types/index.d.ts",

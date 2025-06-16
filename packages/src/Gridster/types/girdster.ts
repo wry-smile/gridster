@@ -8,7 +8,7 @@ import type { GridsterRenderer } from '../hooks/useGridsterRenderer'
 import type { Gridster$OptionsType } from './options'
 import type { GridsterPropsType } from './props'
 
-export interface GridsterComponentInterface {
+export interface GridsterComponentBase {
   $options: UnwrapNestedRefs<Gridster$OptionsType>
   grids: ShallowRef<GridsterItemComponentInterface[]>
   checkCollision: (
@@ -39,15 +39,13 @@ export interface GridsterComponentInterface {
     item: GridsterItemType
   ) => GridsterItemComponentInterface | undefined
   gridsterElRef: ShallowRef<Nullable<HTMLDivElement>>
-  gridRenderer: Nullable<GridsterRenderer>
   options: GridsterPropsType
-
   calculateLayout: () => void
   calculateLayoutDebounce: Nullable<Fn>
   updateGrid: () => void
   movingItem: ShallowRef<GridsterItemType | null>
-  addItem: (item: GridsterItemComponentInterface) => void
-  removeItem: (item: GridsterItemComponentInterface) => void
+  addItem: (itemComponent: GridsterItemComponentInterface) => void
+  removeItem: (itemComponent: GridsterItemComponentInterface) => void
   previewStyle: (drag?: boolean) => void
   mobile: Ref<boolean>
   currentWidth: Ref<number>
@@ -59,9 +57,12 @@ export interface GridsterComponentInterface {
   windowResize: Nullable<Fn>
   setGridDimensions: () => void
   dragInProgress: Ref<boolean>
-  emptyCell: Nullable<GridsterEmptyCell>
-  compact: Nullable<GridsterCompact>
+  gridRows: Ref<number[]>
+  gridColumns: Ref<number[]>
+}
 
-  gridRows: Ref<Array<number>>
-  gridColumns: Ref<Array<number>>
+export interface GridsterComponentInterface extends GridsterComponentBase {
+  gridRenderer: GridsterRenderer
+  compact: GridsterCompact
+  emptyCell: GridsterEmptyCell
 }

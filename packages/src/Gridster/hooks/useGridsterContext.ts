@@ -1,12 +1,16 @@
 import type { GridsterComponentInterface } from '../types/girdster'
-import { inject, provide } from 'vue'
+import { inject, type InjectionKey, provide } from 'vue'
 
-const GRIDSTER_CONTEXT = Symbol('gridster-context')
+export const GridsterContextKey: InjectionKey<GridsterComponentInterface> = Symbol('GridsterContext')
 
-export function createGridsterContext(params: GridsterComponentInterface) {
-  provide(GRIDSTER_CONTEXT, params)
+export function createGridsterContext(gridster: GridsterComponentInterface) {
+  provide(GridsterContextKey, gridster)
 }
 
 export function useGridsterContext() {
-  return inject<GridsterComponentInterface>(GRIDSTER_CONTEXT)! || {}
+  const gridster = inject(GridsterContextKey)
+  if (!gridster) {
+    throw new Error('useGridsterContext() must be used within a Gridster component')
+  }
+  return gridster
 }

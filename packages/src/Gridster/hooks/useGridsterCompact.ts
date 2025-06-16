@@ -1,19 +1,14 @@
-import type { ShallowRef, UnwrapNestedRefs } from 'vue'
-import type { Gridster$OptionsType } from '../types/options'
-import type { GridsterItemComponentInterface } from '@/GridsterItem/types/gridsterItem'
+import type { GridsterComponentBase } from '../types/girdster'
 import type { GridsterItemType } from '@/GridsterItem/types/props'
 import { unref } from 'vue'
 import { CompactTypeEnum } from '@/enums'
 
-interface UseGridsterCompactParamsType {
-  $options: UnwrapNestedRefs<Gridster$OptionsType>
-  grids: ShallowRef<GridsterItemComponentInterface[]>
-  checkCollision: (item: GridsterItemType) => GridsterItemComponentInterface | boolean
+export interface GridsterCompact {
+  checkCompact: () => void
+  checkCompactItem: (_item: GridsterItemType) => void
 }
 
-export type GridsterCompact = ReturnType<typeof useGridsterCompact>
-
-export function useGridsterCompact({ $options, grids, checkCollision }: UseGridsterCompactParamsType) {
+export function useGridsterCompact({ $options, grids, checkCollision }: GridsterComponentBase): GridsterCompact {
   function checkCompact() {
     const { compactType } = $options
     if (compactType !== CompactTypeEnum.None) {

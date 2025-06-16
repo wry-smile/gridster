@@ -1,11 +1,8 @@
 import type { Fn, Nullable } from '@wry-smile/utils'
 import type { CSSProperties } from 'vue'
-import type { GridsterComponentInterface } from '../types/girdster'
+import type { GridsterComponentBase, GridsterComponentInterface } from '../types/girdster'
 import type { Gridster$OptionsType } from '../types/options'
 import type { GridsterPropsType } from '../types/props'
-import type { GridsterCompact } from './useGridsterCompact'
-import type { GridsterEmptyCell } from './useGridsterEmptyCell'
-import type { GridsterRenderer } from './useGridsterRenderer'
 import type { GridsterItemComponentInterface } from '@/GridsterItem/types/gridsterItem'
 import type { GridsterItemType } from '@/GridsterItem/types/props'
 import type GridsterPreview from '@/GridsterPreview/index.vue'
@@ -48,13 +45,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   const $options = reactive<Gridster$OptionsType>(getDefaultGridsterProps())
 
-  let gridRenderer: Nullable<GridsterRenderer>
-
-  let compact: Nullable<GridsterCompact>
-
-  let emptyCell: Nullable<GridsterEmptyCell>
-
-  const instance: GridsterComponentInterface = {
+  // Create a base instance without dependent properties
+  const baseInstance: GridsterComponentBase = {
     $options,
     grids,
     checkCollision,
@@ -70,7 +62,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     getItemComponent,
     gridsterElRef,
     options: props.options,
-    gridRenderer,
     calculateLayout,
     calculateLayoutDebounce,
     updateGrid,
@@ -88,17 +79,29 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     windowResize,
     setGridDimensions,
     dragInProgress,
-    emptyCell,
-    compact,
     gridRows,
     gridColumns,
   }
 
-  gridRenderer = instance.gridRenderer = useGridsterRenderer(instance)
+  // Create a factory function to safely create the instance
+  const createInstance = (base: GridsterComponentBase): GridsterComponentInterface => {
+    const gridRenderer = useGridsterRenderer(base)
+    const baseWithRenderer = {
+      ...base,
+      gridRenderer,
+    }
+    const compact = useGridsterCompact(baseWithRenderer)
+    const emptyCell = useGridsterEmptyCell(baseWithRenderer as GridsterComponentInterface)
 
-  compact = instance.compact = useGridsterCompact(instance)
+    return {
+      ...baseWithRenderer,
+      compact,
+      emptyCell,
+    }
+  }
 
-  emptyCell = instance.emptyCell = useGridsterEmptyCell(instance)
+  // Initialize the instance using the factory
+  const gridster = createInstance(baseInstance)
 
   function checkCollisionTwoItemsForSwapping(item: GridsterItemType, item2: GridsterItemType) {
     const horizontalBoundaryItem1 = item.cols === 1 ? 0 : 1
@@ -160,7 +163,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       windowResize = null
     }
 
-    emptyCell?.updateOptions()
+    gridster.emptyCell.updateOptions()
   }
 
   function optionsChanged() {
@@ -276,7 +279,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       rows.value = minRows
 
       if (props.options.gridSizeChangedCallback)
-        props.options.gridSizeChangedCallback(instance)
+        props.options.gridSizeChangedCallback(gridster)
     }
   }
 
@@ -284,8 +287,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     if (!unref(gridsterElRef))
       return
 
-    if (compact)
-      compact.checkCompact()
+    if (unref(gridster.compact))
+      unref(gridster.compact).checkCompact()
 
     setGridDimensions()
 
@@ -341,7 +344,7 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
       setGridsterElStyle('padding-bottom', '0px')
     }
 
-    gridRenderer?.updateGridster()
+    unref(gridster.gridRenderer)?.updateGridster()
 
     if ($options.setGridSize) {
       addClassByEl(gridsterElRef, 'gridSize')
@@ -646,8 +649,8 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   function previewStyle(drag = false) {
     if (unref(movingItem)) {
-      if (compact && drag)
-        compact.checkCompactItem(unref(movingItem)!)
+      if (unref(gridster.compact) && drag)
+        unref(gridster.compact).checkCompactItem(unref(movingItem)!)
 
       unref(previewStyleElRef)?.previewStyle(unref(movingItem))
     }
@@ -683,23 +686,23 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
 
   function initial() {
     if (props.options.initCallback) {
-      props.options.initCallback(instance)
+      props.options.initCallback(gridster)
     }
 
     calculateLayoutDebounce = useDebounceFn(calculateLayout, 0)
     resizeDebounce = useDebounceFn(resize, 100)
-    instance.calculateLayoutDebounce = calculateLayoutDebounce
+    gridster.calculateLayoutDebounce = calculateLayoutDebounce
     setGridSize()
     calculateLayoutDebounce()
   }
 
   function destory() {
     if (props.options && props.options.destroyCallback)
-      props.options.destroyCallback(instance)
+      props.options.destroyCallback(gridster)
 
     window.removeEventListener('resize', onResize)
     unref(windowResize)?.()
-    emptyCell?.destroy()
+    gridster.emptyCell.destroy()
   }
 
   onMounted(() => {
@@ -715,6 +718,6 @@ export function useGridsterInstance(props: { options: GridsterPropsType }) {
     previewStyleElRef,
     gridColumns,
     gridRows,
-    gridster: instance,
+    gridster,
   }
 }
