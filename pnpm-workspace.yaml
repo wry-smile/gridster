@@ -1,3 +1,31 @@
+shellEmulator: true
 packages:
-  - 'packages/**'
-  - 'playground/**'
+  - packages/*
+  - playground
+
+allowBuilds:
+  esbuild: false
+  unrs-resolver: false
+
+catalog:
+  '@antfu/eslint-config': ^9.1.0 
+  '@microsoft/api-extractor': ^7.58.9
+  '@tailwindcss/vite': ^4.1.7
+  '@types/node': ^24.13.2
+  '@vitejs/plugin-vue': ^6.0.7
+  '@vue/tsconfig': ^0.9.1
+  '@vueuse/core': ^13.0.0
+  eslint: ^10.6.0
+  eslint-plugin-format: ^2.0.1
+  jsdom: ^26.1.0
+  lucide-vue-next: ^0.460.0
+  playwright: ^1.61.1
+  tailwindcss: ^4.1.7
+  tdesign-vue-next: ^1.13.0
+  typescript: ~6.0.2
+  unplugin-dts: ^1.0.3
+  vite: ^8.1.1
+  vitest: ^3.0.5
+  vue: ^3.5.39
+  vue-router: ^4.5.0
+  vue-tsc: ^3.3.5

@@ -1,0 +1,17 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.lib.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "types": [],
+    "allowArbitraryExtensions": true,
+    "strict": false,
+    "strictNullChecks": false,
+    "strictPropertyInitialization": false,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitAny": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "erasableSyntaxOnly": false
+  },
+  "include": ["src/lib/**/*.ts", "src/lib/**/*.tsx", "src/lib/**/*.vue", "src/lib/tests/**/*.ts"]
+}

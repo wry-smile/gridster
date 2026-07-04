@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gridster e2e host</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; }
+      #app { width: 100vw; height: 100vh; padding: 0; box-sizing: border-box; }
+      /* Fixed container so layout has known geometry regardless of scenario. */
+      .e2e-stage {
+        position: relative;
+        width: 1000px;
+        height: 600px;
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        margin: 0 auto;
+      }
+      /* Test labels render inside items so playwright can read state from
+       * the rendered DOM (avoids relying on `__vueParentComponent` access
+         * which is dev-build-only and brittle). */
+      .e2e-item-label {
+        width: 100%; height: 100%;
+        display: flex; align-items: center; justify-content: center;
+        font-family: ui-monospace, monospace;
+        font-size: 14px; color: #0f172a;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

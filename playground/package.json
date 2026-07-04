@@ -1,25 +1,29 @@
 {
-  "name": "-playground",
+  "name": "playground",
   "type": "module",
   "version": "0.0.0",
   "private": true,
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc && vite build",
-    "preview": "vite preview"
+    "build": "vue-tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc -b"
   },
   "dependencies": {
-    "vue": "^3.5.12"
+    "@vueuse/core": "catalog:",
+    "@wry-smile/gridster": "workspace:*",
+    "lucide-vue-next": "catalog:",
+    "tdesign-vue-next": "catalog:",
+    "vue": "catalog:",
+    "vue-router": "catalog:"
   },
   "devDependencies": {
-    "@arco-design/web-vue": "^2.56.3",
-    "@vitejs/plugin-vue": "^5.1.4",
-    "@wry-smile/gridster": "file:../packages/dist",
-    "typescript": "^5.6.3",
-    "unocss": "^0.63.6",
-    "unplugin-auto-import": "^0.18.3",
-    "unplugin-vue-components": "^0.27.4",
-    "vite": "^5.4.10",
-    "vue-tsc": "^2.1.8"
+    "@tailwindcss/vite": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vue/tsconfig": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vue-tsc": "catalog:"
   }
 }

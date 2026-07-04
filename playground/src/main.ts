@@ -1,7 +1,8 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import './style.css'
-import 'uno.css'
-import 'virtual:uno.css'
+import { router } from './router'
+import './assets/main.css'
 
-createApp(App).mount('#app')
+const app = createApp(App)
+app.use(router)
+app.mount('#app')
