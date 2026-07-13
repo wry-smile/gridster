@@ -133,3 +133,4 @@ dist
 .codexignore
 skills-lock.json
 test-results
+.pnpm-store

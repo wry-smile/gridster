@@ -12,6 +12,7 @@
   "dependencies": {
     "@vueuse/core": "catalog:",
     "@wry-smile/gridster": "workspace:*",
+    "@wry-smile/gridster-next": "workspace:*",
     "lucide-vue-next": "catalog:",
     "tdesign-vue-next": "catalog:",
     "vue": "catalog:",

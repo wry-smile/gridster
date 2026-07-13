@@ -35,6 +35,7 @@ interface NavItem {
 
 const items: NavItem[] = [
   { name: 'home', label: 'Home', icon: Home },
+  { name: 'gridster-next', label: 'Gridster Next', icon: LayoutGrid },
   { name: 'api', label: 'API', icon: BookOpen },
   { name: 'compact', label: 'Compact', icon: LayoutGrid },
   { name: 'display-grid', label: 'Display Grid', icon: Eye },
@@ -93,7 +94,7 @@ const title = computed(() => {
         </RouterLink>
       </nav>
       <footer class="px-4 py-3 border-t border-slate-200 text-xs text-slate-500">
-        <p>17 sections · Vue3 + vite + TS</p>
+        <p>18 sections · Vue3 + vite + TS</p>
       </footer>
     </aside>
 

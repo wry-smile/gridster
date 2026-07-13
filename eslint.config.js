@@ -1,7 +1,11 @@
 import antfu from '@antfu/eslint-config'
 
 export default antfu({
-  vue: true,
+  vue: {
+    overrides: {
+      'vue/custom-event-name-casing': ['error', 'kebab-case'],
+    },
+  },
   typescript: true,
   formatters: true,
   markdown: true,
