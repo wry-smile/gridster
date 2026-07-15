@@ -1,6 +1,34 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GridsterDraggable } from '../core/gridsterDraggable'
-import { DirTypes } from '../core/gridsterConfig'
+import { createGridsterRender } from '../adapters/vueRenderer'
+import { useGridsterDraggable } from '../composables/interaction/useGridsterDraggable'
+import { DirTypes } from '../config/gridsterConfig'
+
+function targetName(target: unknown): string {
+  return target === window ? 'window' : target === document ? 'document' : String(target)
+}
+
+function createInteractionHooksStub() {
+  return {
+    dragStart: { trigger: vi.fn() },
+    dragStop: { trigger: vi.fn() },
+    dropOverItems: { trigger: vi.fn() },
+  }
+}
+
+function watchListenerCleanups(cleanupByEvent: Record<string, ReturnType<typeof vi.fn>>): void {
+  vi.spyOn(document, 'addEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`document:${eventName}`] = vi.fn()
+  })
+  vi.spyOn(document, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`document:${eventName}`]?.()
+  })
+  vi.spyOn(window, 'addEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`window:${eventName}`] = vi.fn()
+  })
+  vi.spyOn(window, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`window:${eventName}`]?.()
+  })
+}
 
 afterEach(() => {
   vi.useRealTimers()
@@ -26,6 +54,7 @@ function createDragHarness(options: {
   const gridster = {
     dragInProgress: false,
     movingItem: null as typeof $item | null,
+    events: { hooks: createInteractionHooksStub() },
     el: {
       offsetLeft: 0,
       offsetTop: 0,
@@ -72,7 +101,7 @@ function createDragHarness(options: {
     })),
     previewStyle: vi.fn(),
     updateGrid: vi.fn(),
-    onGridChange: vi.fn(),
+    notifyGridChange: vi.fn(),
     checkGridCollision: vi.fn(() => options.gridCollision ?? false),
     checkCollision: vi.fn(() => options.collision ?? false),
     checkCollisionForSwaping: vi.fn(() => false),
@@ -80,15 +109,19 @@ function createDragHarness(options: {
     pixelsToPositionX: vi.fn((value: number, round: (value: number) => number) => round(value / 100)),
     pixelsToPositionY: vi.fn((value: number, round: (value: number) => number) => round(value / 100)),
     gridRenderer: {
+      getCellPositionStyle: vi.fn(() => ({ transform: 'translate3d(0px, 0px, 0)' })),
       setCellPosition: vi.fn(),
     },
     renderer,
   }
+  ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
+  ;(gridster as any).modules = { gridRenderer: gridster.gridRenderer }
   const el = document.createElement('div')
   el.getBoundingClientRect = vi.fn(() => ({ left: 100, top: 100, right: 200, bottom: 200 } as DOMRect))
   const gridsterItem = {
     gridster,
     renderer,
+    render: createGridsterRender(),
     el,
     left: 100,
     top: 100,
@@ -98,11 +131,17 @@ function createDragHarness(options: {
     item: vi.fn(() => item),
     $item: vi.fn(() => $item),
     setSize: vi.fn(),
+    setCellPosition: vi.fn(),
+    setStyle: vi.fn(),
     checkItemChanges: vi.fn(),
-    onStateChange: vi.fn(),
+    events: { stateChange: { trigger: vi.fn() } },
     canBeDragged: vi.fn(() => true),
+    setMoving(value: boolean) {
+      this.isMoving = value
+      this.events.stateChange.trigger()
+    },
   }
-  const draggable = new GridsterDraggable(gridsterItem as never)
+  const draggable = useGridsterDraggable(gridsterItem as never)
   const push = {
     fromWest: 'fromWest',
     fromEast: 'fromEast',
@@ -126,17 +165,32 @@ function createDragHarness(options: {
   return { draggable, gridster, gridsterItem, item, $item, push, swap, renderer, dropOverItemsCallback }
 }
 
-describe('GridsterDraggable', () => {
+describe('gridster draggable', () => {
   it('stops an active drag on contextmenu without suppressing the menu event', () => {
     const cleanupByEvent: Record<string, ReturnType<typeof vi.fn>> = {}
     let contextMenuCallback: ((event: MouseEvent) => void) | undefined
+    vi.spyOn(document, 'addEventListener').mockImplementation((eventName: string, callback: EventListenerOrEventListenerObject) => {
+      cleanupByEvent[eventName] = vi.fn()
+      if (eventName === 'contextmenu') {
+        contextMenuCallback = callback as (event: MouseEvent) => void
+      }
+    })
+    vi.spyOn(document, 'removeEventListener').mockImplementation((eventName: string) => {
+      cleanupByEvent[eventName]?.()
+    })
+    vi.spyOn(window, 'addEventListener').mockImplementation((eventName: string) => {
+      cleanupByEvent[eventName] = vi.fn()
+    })
+    vi.spyOn(window, 'removeEventListener').mockImplementation((eventName: string) => {
+      cleanupByEvent[eventName]?.()
+    })
 
     const renderer = {
       addClass: vi.fn(),
       removeClass: vi.fn(),
       setStyle: vi.fn(),
       listen: vi.fn((target: unknown, eventName: string, callback: (event: MouseEvent) => void) => {
-        if (target === 'document' && eventName === 'contextmenu') {
+        if (target === document && eventName === 'contextmenu') {
           contextMenuCallback = callback
         }
         const cleanup = vi.fn()
@@ -149,6 +203,8 @@ describe('GridsterDraggable', () => {
     const gridster = {
       dragInProgress: false,
       movingItem: null,
+      events: { hooks: createInteractionHooksStub() },
+      notifyGridChange: vi.fn(),
       el: {
         offsetLeft: 0,
         offsetTop: 0,
@@ -158,6 +214,12 @@ describe('GridsterDraggable', () => {
         scrollTop: 0,
         scrollWidth: 500,
         scrollHeight: 500,
+        addEventListener: vi.fn((eventName: string) => {
+          cleanupByEvent[eventName] = vi.fn()
+        }),
+        removeEventListener: vi.fn((eventName: string) => {
+          cleanupByEvent[eventName]?.()
+        }),
       },
       options: vi.fn(() => ({
         draggable: {
@@ -196,9 +258,12 @@ describe('GridsterDraggable', () => {
       },
       renderer,
     }
+    ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
+    ;(gridster as any).modules = { gridRenderer: gridster.gridRenderer }
     const gridsterItem = {
       gridster,
       renderer,
+      render: createGridsterRender(),
       el: document.createElement('div'),
       left: 0,
       top: 0,
@@ -209,9 +274,13 @@ describe('GridsterDraggable', () => {
       $item: vi.fn(() => $item),
       setSize: vi.fn(),
       checkItemChanges: vi.fn(),
-      onStateChange: vi.fn(),
+      events: { stateChange: { trigger: vi.fn() } },
+      setMoving(value: boolean) {
+        this.isMoving = value
+        this.events.stateChange.trigger()
+      },
     }
-    const draggable = new GridsterDraggable(gridsterItem as never)
+    const draggable = useGridsterDraggable(gridsterItem as never)
     const dragStartEvent = {
       which: 1,
       clientX: 10,
@@ -234,20 +303,28 @@ describe('GridsterDraggable', () => {
     expect(cleanupByEvent.contextmenu).toHaveBeenCalledOnce()
     expect(cleanupByEvent.mousemove).toHaveBeenCalledOnce()
     expect(cleanupByEvent.mouseup).toHaveBeenCalledOnce()
-    expect(renderer.removeClass).toHaveBeenCalledWith(gridsterItem.el, 'gridster-item-moving')
+    expect(gridsterItem.isMoving).toBe(false)
+    expect(gridsterItem.events.stateChange.trigger).toHaveBeenCalled()
     expect(gridsterItem.checkItemChanges).toHaveBeenCalledWith($item, item)
   })
 
   it('delays drag start until delayStart elapses and cancels when the pointer moves too far first', () => {
     vi.useFakeTimers()
-    const cleanup = vi.fn()
+    let cancelMove: ((event: MouseEvent) => void) | undefined
+    const removeDocumentListener = vi.spyOn(document, 'removeEventListener')
+    vi.spyOn(document, 'addEventListener').mockImplementation((eventName: string, callback: EventListenerOrEventListenerObject) => {
+      if (eventName === 'touchmove') {
+        cancelMove = callback as (event: MouseEvent) => void
+      }
+    })
+    vi.spyOn(window, 'addEventListener').mockImplementation(() => {})
     const renderer = {
       addClass: vi.fn(),
       removeClass: vi.fn(),
       setStyle: vi.fn(),
-      listen: vi.fn(() => cleanup),
     }
     const gridster = {
+      options: vi.fn(() => ({})),
       $options: vi.fn(() => ({
         draggable: {
           delayStart: 200,
@@ -256,16 +333,18 @@ describe('GridsterDraggable', () => {
           dragHandleClass: 'drag-handler',
         },
       })),
-      onGridChange: vi.fn(),
+      notifyGridChange: vi.fn(),
       el: document.createElement('div'),
       renderer,
     }
+    ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
     const gridsterItem = {
       gridster,
       renderer,
+      render: createGridsterRender(),
       el: document.createElement('div'),
     }
-    const draggable = new GridsterDraggable(gridsterItem as never)
+    const draggable = useGridsterDraggable(gridsterItem as never)
     const dragStart = vi.spyOn(draggable, 'dragStart').mockImplementation(() => {})
     const target = document.createElement('div')
     const start = new MouseEvent('mousedown', { clientX: 10, clientY: 10 })
@@ -279,16 +358,11 @@ describe('GridsterDraggable', () => {
     vi.advanceTimersByTime(1)
 
     expect(dragStart).toHaveBeenCalledOnce()
-    expect(cleanup).toHaveBeenCalled()
+    expect(removeDocumentListener).toHaveBeenCalled()
 
     dragStart.mockClear()
     draggable.dragStartDelay(start)
-    const cancelMove = ([...renderer.listen.mock.calls].reverse().find(call => (call as unknown[])[1] === 'touchmove') as unknown as [
-      unknown,
-      string,
-      (event: MouseEvent) => void,
-    ])[2]
-    cancelMove(new MouseEvent('mousemove', { clientX: 40, clientY: 10 }))
+    cancelMove?.(new MouseEvent('mousemove', { clientX: 40, clientY: 10 }))
     vi.advanceTimersByTime(200)
 
     expect(dragStart).not.toHaveBeenCalled()
@@ -296,13 +370,14 @@ describe('GridsterDraggable', () => {
 
   it('cleans active drag listeners and moving state on destroy', () => {
     const cleanupByEvent: Record<string, ReturnType<typeof vi.fn>> = {}
+    watchListenerCleanups(cleanupByEvent)
     const renderer = {
       addClass: vi.fn(),
       removeClass: vi.fn(),
       setStyle: vi.fn(),
       listen: vi.fn((target: unknown, eventName: string) => {
         const cleanup = vi.fn()
-        cleanupByEvent[`${String(target)}:${eventName}`] = cleanup
+        cleanupByEvent[`${targetName(target)}:${eventName}`] = cleanup
         return cleanup
       }),
     }
@@ -311,6 +386,8 @@ describe('GridsterDraggable', () => {
     const gridster = {
       dragInProgress: false,
       movingItem: null as typeof $item | null,
+      events: { hooks: createInteractionHooksStub() },
+      notifyGridChange: vi.fn(),
       el: {
         offsetLeft: 0,
         offsetTop: 0,
@@ -320,6 +397,12 @@ describe('GridsterDraggable', () => {
         scrollTop: 0,
         scrollWidth: 500,
         scrollHeight: 500,
+        addEventListener: vi.fn((eventName: string) => {
+          cleanupByEvent[`${targetName(gridster.el)}:${eventName}`] = vi.fn()
+        }),
+        removeEventListener: vi.fn((eventName: string) => {
+          cleanupByEvent[`${targetName(gridster.el)}:${eventName}`]?.()
+        }),
       },
       options: vi.fn(() => ({ draggable: { enabled: true } })),
       $options: vi.fn(() => ({
@@ -347,12 +430,18 @@ describe('GridsterDraggable', () => {
       checkCollision: vi.fn(() => false),
       checkCollisionForSwaping: vi.fn(() => false),
       findItemsWithItem: vi.fn(() => []),
-      gridRenderer: { setCellPosition: vi.fn() },
+      gridRenderer: {
+        getCellPositionStyle: vi.fn(() => ({ transform: 'translate3d(0px, 0px, 0)' })),
+        setCellPosition: vi.fn(),
+      },
       renderer,
     }
+    ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
+    ;(gridster as any).modules = { gridRenderer: gridster.gridRenderer }
     const gridsterItem = {
       gridster,
       renderer,
+      render: createGridsterRender(),
       el: document.createElement('div'),
       left: 0,
       top: 0,
@@ -362,10 +451,16 @@ describe('GridsterDraggable', () => {
       item: vi.fn(() => item),
       $item: vi.fn(() => $item),
       setSize: vi.fn(),
+      setCellPosition: vi.fn(),
+      setStyle: vi.fn(),
       checkItemChanges: vi.fn(),
-      onStateChange: vi.fn(),
+      events: { stateChange: { trigger: vi.fn() } },
+      setMoving(value: boolean) {
+        this.isMoving = value
+        this.events.stateChange.trigger()
+      },
     }
-    const draggable = new GridsterDraggable(gridsterItem as never)
+    const draggable = useGridsterDraggable(gridsterItem as never)
     const event = {
       which: 1,
       clientX: 10,
@@ -385,7 +480,6 @@ describe('GridsterDraggable', () => {
     expect(cleanupByEvent['[object Object]:touchmove']).toHaveBeenCalledOnce()
     expect(cleanupByEvent['document:touchend']).toHaveBeenCalledOnce()
     expect(cleanupByEvent['document:touchcancel']).toHaveBeenCalledOnce()
-    expect(renderer.removeClass).toHaveBeenCalledWith(gridsterItem.el, 'gridster-item-moving')
     expect(gridsterItem.isMoving).toBe(false)
     expect(gridster.dragInProgress).toBe(false)
     expect(gridster.movingItem).toBeNull()
@@ -413,7 +507,7 @@ describe('GridsterDraggable', () => {
 
     const rtl = createDragHarness()
     rtl.gridster.$options.mockReturnValue({
-      ...rtl.gridster.$options(),
+      ...(rtl.gridster as any).config.$options(),
       dirType: DirTypes.RTL,
     })
     rtl.draggable.diffLeft = 10
@@ -508,25 +602,22 @@ describe('GridsterDraggable', () => {
   })
 
   it('toggles mouse/touch listeners as draggability changes', () => {
-    const { draggable, gridsterItem, renderer } = createDragHarness()
-    const mouseCleanup = vi.fn()
-    const touchCleanup = vi.fn()
-    renderer.listen
-      .mockReturnValueOnce(mouseCleanup)
-      .mockReturnValueOnce(touchCleanup)
+    const { draggable, gridsterItem } = createDragHarness()
+    const addListener = vi.spyOn(gridsterItem.el, 'addEventListener')
+    const removeListener = vi.spyOn(gridsterItem.el, 'removeEventListener')
 
     draggable.toggle()
 
     expect(draggable.enabled).toBe(true)
-    expect(renderer.listen).toHaveBeenCalledWith(gridsterItem.el, 'mousedown', draggable.dragStartDelay)
-    expect(renderer.listen).toHaveBeenCalledWith(gridsterItem.el, 'touchstart', draggable.dragStartDelay)
+    expect(addListener).toHaveBeenCalledWith('mousedown', draggable.dragStartDelay)
+    expect(addListener).toHaveBeenCalledWith('touchstart', draggable.dragStartDelay)
 
     gridsterItem.canBeDragged.mockReturnValue(false)
     draggable.toggle()
 
     expect(draggable.enabled).toBe(false)
-    expect(mouseCleanup).toHaveBeenCalledOnce()
-    expect(touchCleanup).toHaveBeenCalledOnce()
+    expect(removeListener).toHaveBeenCalledWith('mousedown', draggable.dragStartDelay)
+    expect(removeListener).toHaveBeenCalledWith('touchstart', draggable.dragStartDelay)
   })
 
   it('short-circuits dragStartDelay for resize handles and starts immediately without delay', () => {

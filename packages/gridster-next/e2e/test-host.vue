@@ -36,6 +36,8 @@ const currentItems = computed(() => {
   }
 })
 
+const currentItemsJson = computed(() => JSON.stringify(currentItems.value))
+
 const currentOptions = computed<GridsterConfig>(() => {
   switch (scenario.value) {
     case 'rtl-ltr':
@@ -64,6 +66,20 @@ const currentOptions = computed<GridsterConfig>(() => {
         draggable: { enabled: true },
         resizable: { enabled: true },
       }
+    case 'resize':
+      return {
+        gridType: GridType.Fit,
+        displayGrid: DisplayGrid.OnDragAndResize,
+        margin: 10,
+        minCols: 6,
+        maxCols: 6,
+        minRows: 4,
+        maxRows: 4,
+        pushItems: false,
+        swap: false,
+        draggable: { enabled: false },
+        resizable: { enabled: true },
+      }
     default:
       return {
         gridType: GridType.Fit,
@@ -88,6 +104,18 @@ function setScenario(next: string) {
 function setDirection(next: DirTypes) {
   dirType.value = next
   scenario.value = 'rtl-ltr'
+}
+
+function updateCurrentItem(id: number, item: GridsterItemConfig) {
+  const list = currentItems.value
+  const index = list.findIndex(currentItem => currentItem.id === id)
+  if (index === -1) {
+    return
+  }
+  list[index] = {
+    ...item,
+    id,
+  }
 }
 
 function syncBodyDirection() {
@@ -115,7 +143,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="e2e-stage" :data-scenario="scenario">
+  <div class="e2e-stage" :data-scenario="scenario" :data-items="currentItemsJson">
     <button type="button" data-testid="set-ltr" @click="setDirection(DirTypes.LTR)">
       LTR
     </button>
@@ -128,6 +156,7 @@ defineExpose({
         :key="`${scenario}-${item.id}`"
         :item="item"
         :data-item-id="item.id"
+        @update:item="updateCurrentItem(item.id, $event)"
       >
         <div class="e2e-item-label">
           #{{ item.id }}

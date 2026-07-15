@@ -1,15 +1,15 @@
+import type { Gridster } from '../composables/store/createGridster'
+import type { GridsterConfig } from '../config/gridsterConfig'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { describe, expect, it, vi } from 'vitest'
-import { domRenderer } from '../adapters/domRenderer'
-import { Gridster } from '../core/gridster'
-import { GridsterItem } from '../core/gridsterItem'
-import { DirTypes, GridType } from '../core/gridsterConfig'
-import type { GridsterConfig } from '../core/gridsterConfig'
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
+import { createGridsterItem } from '../composables/items/createGridsterItem'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
+import { DirTypes, GridType } from '../config/gridsterConfig'
 
 function createGridster(options = {}) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  return new Gridster(
+  return createGridsterStore(
     {
       maxCols: 3,
       maxRows: 2,
@@ -22,11 +22,10 @@ function createGridster(options = {}) {
 function createItem(gridster: Gridster, item: GridsterItemConfig) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  return new GridsterItem({
+  return createGridsterItem({
     item,
     gridster,
     el,
-    renderer: domRenderer,
   })
 }
 
@@ -69,7 +68,7 @@ describe('gridster position helpers', () => {
     }
     const el = document.createElement('div')
     document.body.appendChild(el)
-    const gridster = new Gridster(() => options, el)
+    const gridster = createGridsterStore(() => options, el)
     const layoutSpy = vi.spyOn(gridster, 'calculateLayout')
 
     gridster.applyOptionsEffect()
@@ -99,7 +98,7 @@ describe('gridster position helpers', () => {
     gridster.columns = 3
     gridster.rows = 2
     let changes = 0
-    gridster.onGridChange = () => {
+    gridster.runtime.onGridChange = () => {
       changes++
     }
 
@@ -117,7 +116,7 @@ describe('gridster position helpers', () => {
     const original = { x: 0, y: 0, cols: 1, rows: 1 }
     const item = createItem(gridster, original)
     let layoutRequests = 0
-    gridster.calculateLayout$ = {
+    gridster.runtime.calculateLayout$ = {
       next: () => {
         layoutRequests++
       },
@@ -139,8 +138,8 @@ describe('gridster position helpers', () => {
     const itemA = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const itemB = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
 
-    gridster.addItem(itemA)
-    gridster.addItem(itemB)
+    gridster.addItemComponent(itemA)
+    gridster.addItemComponent(itemB)
 
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('{"cols":1,"rows":1,"x":0,"y":0}'),
@@ -156,12 +155,12 @@ describe('gridster position helpers', () => {
     }
     const el = document.createElement('div')
     document.body.appendChild(el)
-    const gridster = new Gridster(() => options, el)
+    const gridster = createGridsterStore(() => options, el)
     gridster.curColWidth = 100
     gridster.curRowHeight = 100
     gridster.gridRows.length = 1
 
-    expect(gridster.gridRenderer.getGridColumnStyle(1)).toMatchObject({
+    expect(gridster.modules.gridRenderer.getGridColumnStyle(1)).toMatchObject({
       transform: 'translateX(-100px)',
     })
 
@@ -170,7 +169,7 @@ describe('gridster position helpers', () => {
       dirType: DirTypes.LTR,
     }
 
-    expect(gridster.gridRenderer.getGridColumnStyle(1)).toMatchObject({
+    expect(gridster.modules.gridRenderer.getGridColumnStyle(1)).toMatchObject({
       transform: 'translateX(100px)',
     })
   })
@@ -178,7 +177,7 @@ describe('gridster position helpers', () => {
   it('calls grid lifecycle callbacks with the gridster instance and API in order', () => {
     const events: string[] = []
     const initCallback = vi.fn((gridster: Gridster, api: unknown) => {
-      events.push(`init:${api === gridster.api}`)
+      events.push(`init:${api === gridster.runtime.api}`)
     })
     const gridSizeChangedCallback = vi.fn((gridster: Gridster) => {
       events.push(`gridSize:${gridster.columns}x${gridster.rows}`)
@@ -189,23 +188,23 @@ describe('gridster position helpers', () => {
     const el = document.createElement('div')
     document.body.appendChild(el)
     sizeElement(el, 300, 200)
-    let options: GridsterConfig = {
+    const options: GridsterConfig = {
       minCols: 1,
       minRows: 1,
       initCallback,
       gridSizeChangedCallback,
       destroyCallback,
     }
-    const gridster = new Gridster(() => options, el)
+    const gridster = createGridsterStore(() => options, el)
 
     gridster.init()
-    gridster.grid = [
+    gridster.runtime.grid = [
       createItem(gridster, { x: 2, y: 1, cols: 1, rows: 2 }),
     ]
     gridster.calculateLayout()
     gridster.destroy()
 
-    expect(initCallback).toHaveBeenCalledWith(gridster, gridster.api)
+    expect(initCallback).toHaveBeenCalledWith(gridster, gridster.runtime.api)
     expect(gridSizeChangedCallback).toHaveBeenCalledWith(gridster)
     expect(destroyCallback).toHaveBeenCalledWith(gridster)
     expect(events).toEqual([
@@ -235,7 +234,7 @@ describe('gridster position helpers', () => {
     const itemConfig = { x: 0, y: 0, cols: 1, rows: 1, id: 1, initCallback: itemLevelInitCallback }
     const item = createItem(gridster, itemConfig)
 
-    gridster.addItem(item)
+    gridster.addItemComponent(item)
     await Promise.resolve()
 
     expect(itemLevelInitCallback).toHaveBeenCalledWith(itemConfig, item)
@@ -247,7 +246,7 @@ describe('gridster position helpers', () => {
 
     expect(itemChangeCallback).toHaveBeenCalledWith(item.item(), item)
 
-    gridster.removeItem(item)
+    gridster.removeItemComponent(item)
 
     expect(itemRemovedCallback).toHaveBeenCalledWith(item.item(), item)
   })
@@ -308,7 +307,7 @@ describe('gridster position helpers', () => {
     const bottom = createItem(gridster, { x: 0, y: 0, cols: 2, rows: 2, layerIndex: 0 })
     const top = createItem(gridster, { x: 0, y: 0, cols: 2, rows: 2, layerIndex: 1 })
     const sameLayer = createItem(gridster, { x: 0, y: 0, cols: 2, rows: 2, layerIndex: 0 })
-    gridster.grid = [bottom]
+    gridster.runtime.grid = [bottom]
 
     expect(gridster.checkCollision(top.$item())).toBe(false)
     expect(gridster.checkCollision(sameLayer.$item())).toBe(bottom)
@@ -316,7 +315,7 @@ describe('gridster position helpers', () => {
     const singleLayerGridster = createGridster({ allowMultiLayer: false })
     const first = createItem(singleLayerGridster, { x: 0, y: 0, cols: 2, rows: 2, layerIndex: 0 })
     const second = createItem(singleLayerGridster, { x: 0, y: 0, cols: 2, rows: 2, layerIndex: 1 })
-    singleLayerGridster.grid = [first]
+    singleLayerGridster.runtime.grid = [first]
 
     expect(singleLayerGridster.checkCollision(second.$item())).toBe(first)
   })
@@ -326,7 +325,7 @@ describe('gridster position helpers', () => {
     const defaultLayer = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const sameAsDefault = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1, layerIndex: 2 })
     const differentLayer = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1, layerIndex: 1 })
-    gridster.grid = [defaultLayer]
+    gridster.runtime.grid = [defaultLayer]
 
     expect(gridster.checkCollision(sameAsDefault.$item())).toBe(defaultLayer)
     expect(gridster.checkCollision(differentLayer.$item())).toBe(false)
@@ -338,7 +337,7 @@ describe('gridster position helpers', () => {
     const sameLayerB = createItem(gridster, { x: 1, y: 1, cols: 2, rows: 2, layerIndex: 1 })
     const otherLayer = createItem(gridster, { x: 1, y: 1, cols: 2, rows: 2, layerIndex: 2 })
     const probe = createItem(gridster, { x: 1, y: 1, cols: 1, rows: 1, layerIndex: 1 })
-    gridster.grid = [sameLayerA, sameLayerB, otherLayer]
+    gridster.runtime.grid = [sameLayerA, sameLayerB, otherLayer]
 
     expect(gridster.findItemsWithItem(probe.$item())).toEqual([sameLayerA, sameLayerB])
   })
@@ -353,7 +352,7 @@ describe('gridster position helpers', () => {
     const stateChange = vi.fn()
     const defaultItem = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const layered = createItem(gridster, { x: 1, y: 0, cols: 1, rows: 1, layerIndex: 1 })
-    layered.onStateChange = stateChange
+    layered.events.stateChange.on(stateChange)
 
     expect(defaultItem.getLayerIndex()).toBe(1)
     expect(defaultItem.getZIndex()).toBe(11)
@@ -380,27 +379,21 @@ describe('gridster position helpers', () => {
   })
 
   it('sets the host element and toggles window resize listener from options', () => {
-    const cleanups: string[] = []
-    const renderer = {
-      ...domRenderer,
-      listen: vi.fn((target: unknown, eventName: string) => {
-        const cleanup = vi.fn(() => cleanups.push(`${String(target)}:${eventName}`))
-        return cleanup
-      }),
-    }
+    const addListener = vi.spyOn(window, 'addEventListener')
+    const removeListener = vi.spyOn(window, 'removeEventListener')
     let options: GridsterConfig = {
       disableWarnings: true,
       disableWindowResize: false,
     }
     const el = document.createElement('div')
-    const gridster = new Gridster(() => options, el, renderer)
+    const gridster = createGridsterStore(() => options, el)
     const nextEl = document.createElement('section')
 
     gridster.setEl(nextEl)
     gridster.applyOptionsEffect()
 
     expect(gridster.el).toBe(nextEl)
-    expect(renderer.listen).toHaveBeenCalledWith('window', 'resize', gridster.onResize)
+    expect(addListener).toHaveBeenCalledWith('resize', gridster.onResize)
 
     options = {
       ...options,
@@ -408,7 +401,7 @@ describe('gridster position helpers', () => {
     }
     gridster.applyOptionsEffect()
 
-    expect(cleanups).toEqual(['window:resize'])
+    expect(removeListener).toHaveBeenCalledWith('resize', gridster.onResize)
   })
 
   it('skips option effects and scheduled layouts after destroy', async () => {
@@ -430,7 +423,7 @@ describe('gridster position helpers', () => {
     const item = { x: 2, y: 2, cols: 1, rows: 1 }
     gridster.movingItem = item
     gridster.setPreviewBridge(preview)
-    const compactItem = vi.spyOn(gridster.compact, 'checkCompactItem').mockImplementation(() => {})
+    const compactItem = vi.spyOn(gridster.modules.compact, 'checkCompactItem').mockImplementation(() => {})
 
     gridster.previewStyle(true)
     gridster.scheduleLayout()
@@ -448,21 +441,17 @@ describe('gridster position helpers', () => {
   })
 
   it('resizes only when the host has width and clears explicit grid size styles', () => {
-    const renderer = {
-      ...domRenderer,
-      setStyle: vi.fn(),
-    }
     const el = document.createElement('div')
     document.body.appendChild(el)
     sizeElement(el, 300, 200)
-    const gridster = new Gridster({ setGridSize: true, gridType: GridType.Fit, disableWarnings: true }, el, renderer)
+    const gridster = createGridsterStore({ setGridSize: true, gridType: GridType.Fit, disableWarnings: true }, el)
     const calculateLayout = vi.spyOn(gridster, 'calculateLayout')
     const setGridSize = vi.spyOn(gridster, 'setGridSize')
 
     gridster.onResize()
 
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'width', '')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'height', '')
+    expect(gridster.render.state.value.style.width).toBe('')
+    expect(gridster.render.state.value.style.height).toBe('')
     expect(setGridSize).toHaveBeenCalled()
     expect(calculateLayout).toHaveBeenCalled()
 
@@ -474,28 +463,23 @@ describe('gridster position helpers', () => {
   })
 
   it('detects mobile breakpoints and toggles the mobile class in both directions', () => {
-    const renderer = {
-      ...domRenderer,
-      addClass: vi.fn(),
-      removeClass: vi.fn(),
-    }
     const el = document.createElement('div')
     document.body.appendChild(el)
     sizeElement(el, 300, 200)
-    const gridster = new Gridster({ mobileBreakpoint: 400, useBodyForBreakpoint: false, disableWarnings: true }, el, renderer)
+    const gridster = createGridsterStore({ mobileBreakpoint: 400, useBodyForBreakpoint: false, disableWarnings: true }, el)
     gridster.curWidth = 300
 
     gridster.setGridDimensions()
 
     expect(gridster.mobile).toBe(true)
-    expect(renderer.addClass).toHaveBeenCalledWith(el, 'mobile')
+    expect(gridster.render.state.value.classMap.mobile).toBe(true)
 
     gridster.curWidth = 500
     Object.defineProperty(el, 'clientWidth', { configurable: true, value: 500 })
     gridster.setGridDimensions()
 
     expect(gridster.mobile).toBe(false)
-    expect(renderer.removeClass).toHaveBeenCalledWith(el, 'mobile')
+    expect(gridster.render.state.value.classMap.mobile).toBe(false)
 
     Object.defineProperty(document.body, 'clientWidth', { configurable: true, value: 350 })
     const bodyGridster = createGridster({ mobileBreakpoint: 400, useBodyForBreakpoint: true })
@@ -516,7 +500,7 @@ describe('gridster position helpers', () => {
     })
     const item = createItem(gridster, { x: -1, y: -1, cols: undefined as never, rows: undefined as never })
 
-    gridster.addItem(item)
+    gridster.addItemComponent(item)
 
     expect(item.item()).toMatchObject({ x: 0, y: 0, cols: 2, rows: 2 })
     expect(item.notPlaced).toBe(false)
@@ -534,13 +518,13 @@ describe('gridster position helpers', () => {
     })
     gridster.columns = 1
     gridster.rows = 1
-    gridster.grid = [createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })]
+    gridster.runtime.grid = [createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })]
     const item = createItem(gridster, { x: -1, y: -1, cols: 1, rows: 1 })
 
     gridster.autoPositionItem(item)
 
     expect(item.notPlaced).toBe(true)
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining("Can't be placed in the bounds"))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Can\'t be placed in the bounds'))
     warn.mockRestore()
   })
 
@@ -549,7 +533,7 @@ describe('gridster position helpers', () => {
     const gridster = createGridster({ itemValidateCallback, maxCols: 4, maxRows: 4 })
     const first = createItem(gridster, { x: 0, y: 0, cols: 2, rows: 2 })
     const second = createItem(gridster, { x: 2, y: 0, cols: 2, rows: 2 })
-    gridster.grid = [first, second]
+    gridster.runtime.grid = [first, second]
 
     expect(gridster.checkCollision({ x: 2, y: 2, cols: 1, rows: 1 })).toBe(true)
     expect(gridster.checkCollisionForSwaping({ x: 2, y: 2, cols: 1, rows: 1 })).toBe(true)
@@ -562,7 +546,7 @@ describe('gridster position helpers', () => {
     const gridster = createGridster({ minCols: 2, minRows: 2, maxCols: 4, maxRows: 4 })
     gridster.columns = 2
     gridster.rows = 2
-    gridster.grid = [
+    gridster.runtime.grid = [
       createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 }),
       createItem(gridster, { x: 1, y: 1, cols: 1, rows: 1 }),
     ]

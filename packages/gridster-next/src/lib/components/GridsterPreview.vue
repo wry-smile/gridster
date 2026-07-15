@@ -1,28 +1,23 @@
 <script setup lang="ts">
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
-import { inject, onMounted, ref } from 'vue'
-import { domRenderer } from '../adapters/domRenderer'
-import { GridsterKey } from './injection-keys'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
+import { computed } from 'vue'
+import { createGridsterRender } from '../adapters/vueRenderer'
+import { useGridsterStore } from '../composables/store/useGridsterStore'
 
-const gridster = inject(GridsterKey)
-const rootRef = ref<HTMLElement | null>(null)
+const gridster = useGridsterStore()
+const render = createGridsterRender({ style: { display: '' }, classMap: {} })
 
 function previewStyle(item: GridsterItemConfig | null): void {
-  if (!gridster || !rootRef.value) {
-    return
-  }
   if (item) {
-    domRenderer.setStyle(rootRef.value, 'display', 'block')
-    gridster.gridRenderer.updateItem(rootRef.value, item, domRenderer)
+    render.setStyle('display', 'block')
+    gridster.modules.gridRenderer.updateItem(render, item)
   }
   else {
-    domRenderer.setStyle(rootRef.value, 'display', '')
+    render.setStyle('display', '')
   }
 }
 
-onMounted(() => {
-  previewStyle(null)
-})
+const previewStyles = computed(() => render.style.value)
 
 defineExpose({
   previewStyle,
@@ -30,5 +25,5 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="rootRef" class="gridster-preview" />
+  <div class="gridster-preview" :style="previewStyles" />
 </template>

@@ -1,94 +1,89 @@
 <script setup lang="ts">
-import type { GridsterConfig } from '../core/gridsterConfig'
-import { computed, onBeforeUnmount, onMounted, provide, ref, toRef, watch } from 'vue'
-import { domRenderer } from '../adapters/domRenderer'
-import { Gridster as GridsterCore } from '../core/gridster'
-import { GridType } from '../core/gridsterConfig'
+import type { GridsterEventEmitters } from '../composables/events/useGridsterEvents'
+import type {
+  GridsterDragEventPayload,
+  GridsterDropOverItemsEventPayload,
+  GridsterEmptyCellDropEventPayload,
+  GridsterEmptyCellEventPayload,
+  GridsterEventPayload,
+  GridsterInitEventPayload,
+  GridsterItemValidateEventPayload,
+} from '../composables/events/useGridsterHooks'
+import type { GridsterItemEventPayload } from '../composables/items/createGridsterItem'
+import type { GridsterConfig } from '../config/gridsterConfig'
+import { computed, toRef, useTemplateRef } from 'vue'
+import { useGridsterEventEmitters } from '../composables/events/useGridsterEvents'
+import { useGridster } from '../composables/store/useGridster'
+import { provideGridsterStore } from '../composables/store/useGridsterStore'
 import GridsterPreview from './GridsterPreview.vue'
-import { GridsterKey } from './injection-keys'
 
 const props = defineProps<{
-  options: GridsterConfig
+  options?: GridsterConfig
 }>()
 
-const rootRef = ref<HTMLElement | null>(null)
-const previewRef = ref<InstanceType<typeof GridsterPreview> | null>(null)
-const layoutVersion = ref(0)
+const emit = defineEmits<{
+  'init': [payload: GridsterInitEventPayload]
+  'destroy': [payload: GridsterEventPayload]
+  'grid-size-changed': [payload: GridsterEventPayload]
+  'item-init': [payload: GridsterItemEventPayload]
+  'item-change': [payload: GridsterItemEventPayload]
+  'item-resize': [payload: GridsterItemEventPayload]
+  'item-removed': [payload: GridsterItemEventPayload]
+  'item-validate': [payload: GridsterItemValidateEventPayload]
+  'drag-start': [payload: GridsterDragEventPayload]
+  'drag-stop': [payload: GridsterDragEventPayload]
+  'resize-start': [payload: GridsterDragEventPayload]
+  'resize-stop': [payload: GridsterDragEventPayload]
+  'drop-over-items': [payload: GridsterDropOverItemsEventPayload]
+  'empty-cell-click': [payload: GridsterEmptyCellEventPayload]
+  'empty-cell-context-menu': [payload: GridsterEmptyCellEventPayload]
+  'empty-cell-drop': [payload: GridsterEmptyCellDropEventPayload]
+  'empty-cell-drag': [payload: GridsterEmptyCellEventPayload]
+}>()
+
+const rootRef = useTemplateRef<HTMLElement>('rootRef')
+const previewRef = useTemplateRef<InstanceType<typeof GridsterPreview>>('previewRef')
 const optionsRef = toRef(props, 'options')
-const placeholder = typeof document === 'undefined' ? ({} as HTMLElement) : document.createElement('div')
-const gridster = new GridsterCore(() => optionsRef.value, placeholder, domRenderer)
+const gridster = useGridster(optionsRef, rootRef, previewRef)
+useGridsterEventEmitters(emit as GridsterEventEmitters, gridster.events)
+const { layoutState, render } = gridster
+const { style: renderStyle, classMap: renderClassMap } = render
 
-gridster.onGridChange = () => {
-  layoutVersion.value++
-}
-
-provide(GridsterKey, gridster)
-
-watch(
-  optionsRef,
-  () => {
-    if (rootRef.value) {
-      gridster.applyOptionsEffect()
-    }
-  },
-  { deep: true },
-)
-
-onMounted(() => {
-  if (!rootRef.value) {
-    return
-  }
-  gridster.setEl(rootRef.value)
-  gridster.setPreviewBridge(previewRef.value)
-  gridster.init()
-})
-
-onBeforeUnmount(() => {
-  gridster.onGridChange = null
-  gridster.setPreviewBridge(null)
-  gridster.destroy()
-})
+provideGridsterStore(gridster)
 
 defineExpose({
   $gridster: gridster,
-  api: gridster.api,
+  api: gridster.runtime.api,
 })
 
+const columnsLength = computed(() => layoutState.value.columnsLength)
+const rowsLength = computed(() => layoutState.value.rowsLength)
+
 const columnsArray = computed(() => {
-  void layoutVersion.value
-  return new Array(gridster.gridColumns.length)
+  return Array.from({ length: columnsLength.value })
 })
 
 const rowsArray = computed(() => {
-  void layoutVersion.value
-  return new Array(gridster.gridRows.length)
+  return Array.from({ length: rowsLength.value })
 })
 
 const rootClasses = computed(() => {
-  void layoutVersion.value
-  const $options = gridster.$options()
-  const classes: Record<string, boolean> = {
+  return {
     gridster: true,
-    mobile: gridster.mobile,
-    'display-grid':
-      ($options.displayGrid === 'always' && !gridster.mobile)
-      || ($options.displayGrid === 'onDrag&Resize' && gridster.dragInProgress),
-    gridSize: $options.setGridSize,
+    ...renderClassMap.value,
   }
-
-  if (!gridster.mobile && !($options.setGridSize && $options.gridType !== GridType.Fit)) {
-    classes[$options.gridType] = true
-  }
-
-  return classes
 })
 
-const columnStyleAt = (i: number) => gridster.gridRenderer.getGridColumnStyle(i)
-const rowStyleAt = (i: number) => gridster.gridRenderer.getGridRowStyle(i)
+const rootStyle = computed(() => {
+  return renderStyle.value
+})
+
+const columnStyleAt = (i: number) => gridster.modules.gridRenderer.getGridColumnStyle(i)
+const rowStyleAt = (i: number) => gridster.modules.gridRenderer.getGridRowStyle(i)
 </script>
 
 <template>
-  <div ref="rootRef" :class="rootClasses">
+  <div ref="rootRef" :class="rootClasses" :style="rootStyle">
     <div
       v-for="(_, i) in columnsArray"
       :key="`col-${i}`"

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { DirTypes } from '../core/gridsterConfig'
-import { cancelScroll, scroll } from '../core/gridsterScroll'
+import { cancelScroll, scroll } from '../composables/layout/useGridsterScroll'
+import { DirTypes } from '../config/gridsterConfig'
 
 afterEach(() => {
   cancelScroll()
@@ -18,7 +18,7 @@ function makeGridster(options = {}) {
   el.scrollLeft = 0
   el.scrollTop = 0
 
-  return {
+  const gridster = {
     el,
     curColWidth: 100,
     curRowHeight: 100,
@@ -34,6 +34,8 @@ function makeGridster(options = {}) {
       ...options,
     })),
   }
+  ;(gridster as any).config = { $options: gridster.$options }
+  return gridster
 }
 
 describe('gridsterScroll service', () => {

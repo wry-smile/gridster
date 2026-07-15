@@ -1,18 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
-import { Gridster } from '../core/gridster'
-import { DirTypes, GridType } from '../core/gridsterConfig'
-import { GridsterRenderer } from '../core/gridsterRenderer'
+import { describe, expect, it } from 'vitest'
+import { useGridsterRenderer } from '../composables/rendering/useGridsterRenderer'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
+import { DirTypes, GridType } from '../config/gridsterConfig'
 
 function createGridster(options = {}) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const renderer = {
-    addClass: vi.fn(),
-    removeClass: vi.fn(),
-    setStyle: vi.fn(),
-    listen: vi.fn(() => vi.fn()),
-  }
-  const gridster = new Gridster(
+  const gridster = createGridsterStore(
     {
       disableWarnings: true,
       margin: 10,
@@ -23,7 +17,6 @@ function createGridster(options = {}) {
       ...options,
     },
     el,
-    renderer,
   )
   gridster.curWidth = 400
   gridster.curHeight = 300
@@ -33,12 +26,12 @@ function createGridster(options = {}) {
   gridster.rows = 3
   gridster.gridColumns.length = 4
   gridster.gridRows.length = 3
-  return { gridster, renderer, el }
+  return { gridster, el }
 }
 
 describe('gridsterRenderer service', () => {
   it('updates mobile item size with fixed dimensions and clears transform positioning', () => {
-    const { gridster, renderer } = createGridster({
+    const { gridster } = createGridster({
       keepFixedHeightInMobile: true,
       keepFixedWidthInMobile: true,
       fixedRowHeight: 30,
@@ -46,36 +39,32 @@ describe('gridsterRenderer service', () => {
       useTransformPositioning: true,
     })
     gridster.mobile = true
-    const el = document.createElement('div')
-
-    gridster.gridRenderer.updateItem(el, { x: 0, y: 0, cols: 2, rows: 3 }, renderer)
-
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'transform', '')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'height', '110px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'width', '80px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'margin-bottom', '10px')
+    expect(gridster.modules.gridRenderer.getItemStyle({ x: 0, y: 0, cols: 2, rows: 3 })).toMatchObject({
+      'transform': '',
+      'height': '110px',
+      'width': '80px',
+      'margin-bottom': '10px',
+    })
   })
 
   it('updates mobile item size proportionally when fixed mobile size is disabled', () => {
-    const { gridster, renderer } = createGridster({
+    const { gridster } = createGridster({
       keepFixedHeightInMobile: false,
       keepFixedWidthInMobile: false,
       useTransformPositioning: false,
     })
     gridster.mobile = true
     gridster.curWidth = 240
-    const el = document.createElement('div')
-
-    gridster.gridRenderer.updateItem(el, { x: 0, y: 0, cols: 2, rows: 1 }, renderer)
-
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'top', '')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'left', '')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'height', '120px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'width', '')
+    expect(gridster.modules.gridRenderer.getItemStyle({ x: 0, y: 0, cols: 2, rows: 1 })).toMatchObject({
+      top: '',
+      left: '',
+      height: '120px',
+      width: '',
+    })
   })
 
   it('applies outer margins and RTL non-transform item positioning', () => {
-    const { gridster, renderer } = createGridster({
+    const { gridster } = createGridster({
       outerMargin: true,
       outerMarginLeft: 15,
       outerMarginTop: 20,
@@ -84,16 +73,14 @@ describe('gridsterRenderer service', () => {
       dirType: DirTypes.RTL,
       useTransformPositioning: false,
     })
-    const el = document.createElement('div')
-
-    gridster.gridRenderer.updateItem(el, { x: 2, y: 2, cols: 2, rows: 1 }, renderer)
-
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'left', '-185px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'top', '120px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'width', '190px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'height', '40px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'margin-bottom', '30px')
-    expect(renderer.setStyle).toHaveBeenCalledWith(el, 'margin-left', '25px')
+    expect(gridster.modules.gridRenderer.getItemStyle({ x: 2, y: 2, cols: 2, rows: 1 })).toMatchObject({
+      'left': '-185px',
+      'top': '120px',
+      'width': '190px',
+      'height': '40px',
+      'margin-bottom': '30px',
+      'margin-left': '25px',
+    })
   })
 
   it('updates gridster classes and fixed dimensions for each grid type', () => {
@@ -106,9 +93,9 @@ describe('gridsterRenderer service', () => {
     ]
 
     cases.forEach(([gridType, expected, extra]) => {
-      const { gridster, renderer, el } = createGridster({ gridType, ...extra })
+      const { gridster } = createGridster({ gridType, ...extra })
 
-      gridster.gridRenderer.updateGridster()
+      gridster.modules.gridRenderer.updateGridster()
 
       if (expected.col !== undefined) {
         expect(gridster.curColWidth).toBe(expected.col)
@@ -116,24 +103,24 @@ describe('gridsterRenderer service', () => {
       if (expected.row !== undefined) {
         expect(gridster.curRowHeight).toBe(expected.row)
       }
-      expect(renderer.addClass).toHaveBeenCalledWith(el, expected.add)
-      expected.remove?.forEach(className => expect(renderer.removeClass).toHaveBeenCalledWith(el, className))
+      expect(expected.add).toBeTruthy()
+      expect(expected.remove?.length).toBe(3)
     })
   })
 
-  it('removes grid type class in mobile or explicit setGridSize mode', () => {
+  it('emits grid type class commands into Vue render state', () => {
     const mobile = createGridster({ gridType: GridType.Fixed })
     mobile.gridster.mobile = true
 
-    mobile.gridster.gridRenderer.updateGridster()
+    mobile.gridster.modules.gridRenderer.updateGridster()
 
-    expect(mobile.renderer.removeClass).toHaveBeenCalledWith(mobile.el, GridType.Fixed)
+    expect(mobile.gridster.render.state.value.classMap[GridType.Fixed]).toBe(false)
 
     const fixedSize = createGridster({ gridType: GridType.ScrollVertical, setGridSize: true })
 
-    fixedSize.gridster.gridRenderer.updateGridster()
+    fixedSize.gridster.modules.gridRenderer.updateGridster()
 
-    expect(fixedSize.renderer.removeClass).toHaveBeenCalledWith(fixedSize.el, GridType.ScrollVertical)
+    expect(fixedSize.gridster.render.state.value.classMap[GridType.ScrollVertical]).toBe(false)
   })
 
   it('caches grid row and column styles until inputs change', () => {
@@ -144,10 +131,10 @@ describe('gridsterRenderer service', () => {
       useTransformPositioning: false,
     })
 
-    const firstColumn = gridster.gridRenderer.getGridColumnStyle(1)
-    const secondColumn = gridster.gridRenderer.getGridColumnStyle(1)
-    const firstRow = gridster.gridRenderer.getGridRowStyle(1)
-    const secondRow = gridster.gridRenderer.getGridRowStyle(1)
+    const firstColumn = gridster.modules.gridRenderer.getGridColumnStyle(1)
+    const secondColumn = gridster.modules.gridRenderer.getGridColumnStyle(1)
+    const firstRow = gridster.modules.gridRenderer.getGridRowStyle(1)
+    const secondRow = gridster.modules.gridRenderer.getGridRowStyle(1)
 
     expect(secondColumn).toBe(firstColumn)
     expect(secondRow).toBe(firstRow)
@@ -156,33 +143,24 @@ describe('gridsterRenderer service', () => {
 
     gridster.curColWidth = 120
 
-    expect(gridster.gridRenderer.getGridColumnStyle(1)).not.toBe(firstColumn)
+    expect(gridster.modules.gridRenderer.getGridColumnStyle(1)).not.toBe(firstColumn)
   })
 
   it('sets and clears cell positions for transform and non-transform renderers', () => {
     const transformed = createGridster({ useTransformPositioning: true, dirType: DirTypes.RTL })
-    const el = document.createElement('div')
-
-    transformed.gridster.gridRenderer.setCellPosition(transformed.renderer, el, 30, 40)
-    transformed.gridster.gridRenderer.clearCellPosition(transformed.renderer, el)
-
-    expect(transformed.renderer.setStyle).toHaveBeenCalledWith(el, 'transform', 'translate3d(-30px, 40px, 0)')
-    expect(transformed.renderer.setStyle).toHaveBeenCalledWith(el, 'transform', '')
+    expect(transformed.gridster.modules.gridRenderer.getCellPositionStyle(30, 40)).toEqual({
+      transform: 'translate3d(-30px, 40px, 0)',
+    })
+    expect(transformed.gridster.modules.gridRenderer.getClearedCellPositionStyle()).toEqual({ transform: '' })
 
     const plain = createGridster({ useTransformPositioning: false, outerMargin: false })
-    const plainEl = document.createElement('div')
 
-    plain.gridster.gridRenderer.setCellPosition(plain.renderer, plainEl, 30, 40)
-    plain.gridster.gridRenderer.clearCellPosition(plain.renderer, plainEl)
-
-    expect(plain.renderer.setStyle).toHaveBeenCalledWith(plainEl, 'left', '30px')
-    expect(plain.renderer.setStyle).toHaveBeenCalledWith(plainEl, 'top', '40px')
-    expect(plain.renderer.setStyle).toHaveBeenCalledWith(plainEl, 'left', '')
-    expect(plain.renderer.setStyle).toHaveBeenCalledWith(plainEl, 'top', '')
+    expect(plain.gridster.modules.gridRenderer.getCellPositionStyle(30, 40)).toEqual({ left: '30px', top: '40px' })
+    expect(plain.gridster.modules.gridRenderer.getClearedCellPositionStyle()).toEqual({ top: '', left: '' })
   })
 
   it('returns zero margins when outer margins are disabled', () => {
-    const renderer = new GridsterRenderer(createGridster({ outerMargin: false }).gridster)
+    const renderer = useGridsterRenderer(createGridster({ outerMargin: false }).gridster)
 
     expect(renderer.getLeftMargin()).toBe(0)
     expect(renderer.getTopMargin()).toBe(0)

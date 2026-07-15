@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { Plus, RotateCcw } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import GridsterItemHolder from '@/components/GridsterItemHolder.vue'
@@ -30,6 +30,18 @@ const events = reactive({
   removed: 0,
   empty: 0,
 })
+const componentEvents = reactive({
+  init: 0,
+  change: 0,
+  resize: 0,
+  removed: 0,
+  dragStart: 0,
+  dragStop: 0,
+  resizeStart: 0,
+  resizeStop: 0,
+  emptyClick: 0,
+  modelUpdate: 0,
+})
 const lastEvent = ref('ready')
 
 const options = reactive<GridsterConfig>({
@@ -52,7 +64,7 @@ const options = reactive<GridsterConfig>({
   emptyCellClickCallback(_event, item) {
     events.empty++
     const id = (dashboard.value.at(-1)?.id ?? 0) + 1
-    dashboard.value.push({ ...item, id, label: `Empty cell #${id}` })
+    addGridsterItem({ ...item, id, label: `Empty cell #${id}` })
     lastEvent.value = `empty-cell: ${item.x},${item.y}`
   },
   itemInitCallback(item) {
@@ -73,21 +85,68 @@ const options = reactive<GridsterConfig>({
   },
 })
 
-const optionsForGridster = computed(() => options)
+const dashboardSnapshot = computed(() => {
+  return dashboard.value.map(item => ({
+    id: item.id,
+    x: item.x,
+    y: item.y,
+    cols: item.cols,
+    rows: item.rows,
+  }))
+})
+const {
+  onInit,
+  onItemChange,
+  onItemResize,
+  onItemRemoved,
+  onDragStart,
+  onDragStop,
+  onResizeStart,
+  onResizeStop,
+  onEmptyCellClick,
+  addItem: addGridsterItem,
+  removeItem: removeGridsterItem,
+  updateItem,
+  setItems,
+} = useGridster(options, dashboard)
+
+function itemId(item: GridsterItemConfig) {
+  return (item as NextItem).id ?? '?'
+}
+
+function recordGridsterEvent(name: keyof typeof componentEvents, label: string, item?: GridsterItemConfig) {
+  componentEvents[name]++
+  lastEvent.value = item ? `${label}: #${itemId(item)}` : label
+}
+
+function recordItemModelUpdate(item: GridsterItemConfig) {
+  componentEvents.modelUpdate++
+  lastEvent.value = `update:item: #${itemId(item)} (${item.x},${item.y})`
+}
+
+onInit(() => recordGridsterEvent('init', 'hook:onInit'))
+onItemChange(({ item }) => recordGridsterEvent('change', 'hook:onItemChange', item))
+onItemResize(({ item }) => recordGridsterEvent('resize', 'hook:onItemResize', item))
+onItemRemoved(({ item }) => recordGridsterEvent('removed', 'hook:onItemRemoved', item))
+onDragStart(({ item }) => recordGridsterEvent('dragStart', 'hook:onDragStart', item))
+onDragStop(({ item }) => recordGridsterEvent('dragStop', 'hook:onDragStop', item))
+onResizeStart(({ item }) => recordGridsterEvent('resizeStart', 'hook:onResizeStart', item))
+onResizeStop(({ item }) => recordGridsterEvent('resizeStop', 'hook:onResizeStop', item))
+onEmptyCellClick(({ item }) => recordGridsterEvent('emptyClick', 'hook:onEmptyCellClick', item))
 
 function addItem() {
   const id = (dashboard.value.at(-1)?.id ?? 0) + 1
-  dashboard.value.push({ id, x: -1, y: -1, cols: 1, rows: 1, label: `Auto #${id}` })
+  addGridsterItem({ id, x: -1, y: -1, cols: 1, rows: 1, label: `Auto #${id}` })
 }
 
 function removeItem(event: MouseEvent | TouchEvent, item: NextItem) {
   event.preventDefault()
   event.stopPropagation()
-  dashboard.value.splice(dashboard.value.indexOf(item), 1)
+  removeGridsterItem(item)
 }
 
 function reset() {
-  dashboard.value = structuredClone(initialDashboard)
+  setItems(structuredClone(initialDashboard))
   options.disableAutoPositionOnConflict = false
   events.init = 0
   events.change = 0
@@ -101,24 +160,26 @@ function moveFirstItem() {
   const item = dashboard.value[0]
   if (!item)
     return
-  item.x = 3
-  item.y = 2
-  item.cols = 2
-  item.rows = 1
+  updateItem(item, {
+    x: 3,
+    y: 2,
+    cols: 2,
+    rows: 1,
+  })
   lastEvent.value = `external-move: #${item.id}`
 }
 
 function replaceDashboard() {
-  dashboard.value = [
+  setItems([
     { id: 101, x: 0, y: 0, cols: 1, rows: 1, label: 'Replacement #101' },
     { id: 102, x: 1, y: 0, cols: 2, rows: 1, label: 'Replacement #102' },
-  ]
+  ])
   lastEvent.value = 'replace-dashboard'
 }
 
 function insertConflictItem() {
   options.disableAutoPositionOnConflict = true
-  dashboard.value.push({ id: 201, x: 0, y: 0, cols: 2, rows: 1, label: 'Conflict #201' })
+  addGridsterItem({ id: 201, x: 0, y: 0, cols: 2, rows: 1, label: 'Conflict #201' })
   lastEvent.value = 'conflict-insert'
 }
 
@@ -128,7 +189,7 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
   const first = dashboard.value[0]
   if (!first)
     return
-  dashboard.value.splice(0, 1)
+  removeGridsterItem(first)
   lastEvent.value = `external-remove: #${first.id}`
 }
 </script>
@@ -197,26 +258,78 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
   </div>
 
   <div class="px-6 pt-4 grid grid-cols-5 gap-2 text-xs text-slate-600">
-    <div class="rounded border border-slate-200 px-2 py-1">init {{ events.init }}</div>
-    <div class="rounded border border-slate-200 px-2 py-1">change {{ events.change }}</div>
-    <div class="rounded border border-slate-200 px-2 py-1">resize {{ events.resize }}</div>
-    <div class="rounded border border-slate-200 px-2 py-1">removed {{ events.removed }}</div>
-    <div class="rounded border border-slate-200 px-2 py-1">empty {{ events.empty }}</div>
+    <div class="rounded border border-slate-200 px-2 py-1">
+      init {{ events.init }}
+    </div>
+    <div class="rounded border border-slate-200 px-2 py-1">
+      change {{ events.change }}
+    </div>
+    <div class="rounded border border-slate-200 px-2 py-1">
+      resize {{ events.resize }}
+    </div>
+    <div class="rounded border border-slate-200 px-2 py-1">
+      removed {{ events.removed }}
+    </div>
+    <div class="rounded border border-slate-200 px-2 py-1">
+      empty {{ events.empty }}
+    </div>
   </div>
 
-  <GridsterStage height="560px">
-    <Gridster :options="optionsForGridster">
-      <GridsterItem
-        v-for="item in dashboard"
-        :key="item.id"
-        :item="item"
-      >
-        <GridsterItemHolder
-          :item="item"
-          show-drag-handle
-          @remove="removeItem"
-        />
-      </GridsterItem>
-    </Gridster>
-  </GridsterStage>
+  <div class="grid grid-cols-[minmax(0,1fr)_280px] gap-4 px-6 py-4">
+    <GridsterStage height="560px" :padded="false">
+      <Gridster>
+        <GridsterItem
+          v-for="(item, index) in dashboard"
+          :key="item.id"
+          v-model:item="dashboard[index]"
+          @update:item="recordItemModelUpdate"
+        >
+          <GridsterItemHolder
+            :item="item"
+            show-drag-handle
+            @remove="removeItem"
+          />
+        </GridsterItem>
+      </Gridster>
+    </GridsterStage>
+
+    <aside class="border border-slate-200 rounded-md bg-white overflow-hidden">
+      <div class="px-3 py-2 border-b border-slate-200 text-sm font-medium text-slate-700">
+        useGridster hooks
+      </div>
+      <div class="p-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
+        <div class="rounded border border-slate-200 px-2 py-1">
+          emit init {{ componentEvents.init }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          update:item {{ componentEvents.modelUpdate }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          change {{ componentEvents.change }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          resize {{ componentEvents.resize }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          drag start {{ componentEvents.dragStart }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          drag stop {{ componentEvents.dragStop }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          resize start {{ componentEvents.resizeStart }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          resize stop {{ componentEvents.resizeStop }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          removed {{ componentEvents.removed }}
+        </div>
+        <div class="rounded border border-slate-200 px-2 py-1">
+          empty click {{ componentEvents.emptyClick }}
+        </div>
+      </div>
+      <pre class="m-3 p-3 rounded bg-slate-950 text-slate-100 text-xs overflow-auto max-h-[330px]">{{ dashboardSnapshot }}</pre>
+    </aside>
+  </div>
 </template>

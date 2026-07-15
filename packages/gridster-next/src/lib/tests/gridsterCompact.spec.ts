@@ -1,15 +1,15 @@
+import type { Gridster } from '../composables/store/createGridster'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { domRenderer } from '../adapters/domRenderer'
-import { Gridster } from '../core/gridster'
-import { GridsterCompact } from '../core/gridsterCompact'
-import { CompactType } from '../core/gridsterConfig'
-import { GridsterItem } from '../core/gridsterItem'
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
+import { createGridsterItem } from '../composables/items/createGridsterItem'
+import { useGridsterCompact } from '../composables/layout/useGridsterCompact'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
+import { CompactType } from '../config/gridsterConfig'
 
 function createGridster(compactType = CompactType.None) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  const gridster = new Gridster(
+  const gridster = createGridsterStore(
     {
       compactType,
       disableWarnings: true,
@@ -17,7 +17,6 @@ function createGridster(compactType = CompactType.None) {
       maxRows: 10,
     },
     el,
-    domRenderer,
   )
   gridster.columns = 10
   gridster.rows = 10
@@ -27,11 +26,10 @@ function createGridster(compactType = CompactType.None) {
 function createItem(gridster: Gridster, item: GridsterItemConfig) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  return new GridsterItem({
+  return createGridsterItem({
     item,
     gridster,
     el,
-    renderer: domRenderer,
   })
 }
 
@@ -40,27 +38,41 @@ afterEach(() => {
 })
 
 describe('gridsterCompact service', () => {
-  it('exposes GridsterCompact from the public core module', () => {
-    expect(GridsterCompact).toBeTruthy()
+  it('exposes useGridsterCompact from the public core module', () => {
+    expect(useGridsterCompact).toBeTruthy()
   })
 
   it('compacts an item upward until it reaches a collision boundary', () => {
     const gridster = createGridster(CompactType.CompactUp)
     const top = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const bottom = createItem(gridster, { x: 0, y: 3, cols: 1, rows: 1 })
-    gridster.grid = [top, bottom]
+    gridster.runtime.grid = [top, bottom]
 
-    gridster.compact.checkCompact()
+    gridster.modules.compact.checkCompact()
 
     expect(bottom.item().y).toBe(1)
+  })
+
+  it('notifies controlled item bridges when compact moves an item', () => {
+    const gridster = createGridster(CompactType.CompactUp)
+    const top = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const bottom = createItem(gridster, { x: 0, y: 3, cols: 1, rows: 1, id: 'compact' })
+    const bottomChange = vi.fn()
+    bottom.events.itemChange.on(bottomChange)
+    gridster.runtime.grid = [top, bottom]
+
+    gridster.modules.compact.checkCompact()
+
+    expect(bottomChange).toHaveBeenCalledWith({ item: bottom.item(), itemComponent: bottom })
+    expect(bottom.item()).toMatchObject({ id: 'compact', y: 1 })
   })
 
   it('compacts an item left until it reaches the grid boundary', () => {
     const gridster = createGridster(CompactType.CompactLeft)
     const item = createItem(gridster, { x: 4, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
 
-    gridster.compact.checkCompact()
+    gridster.modules.compact.checkCompact()
 
     expect(item.item().x).toBe(0)
   })
@@ -68,9 +80,9 @@ describe('gridsterCompact service', () => {
   it('keeps compactDisabled items in place', () => {
     const gridster = createGridster(CompactType.CompactLeft)
     const item = createItem(gridster, { x: 4, y: 0, cols: 1, rows: 1, compactEnabled: false })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
 
-    gridster.compact.checkCompact()
+    gridster.modules.compact.checkCompact()
 
     expect(item.item().x).toBe(4)
   })
@@ -82,9 +94,9 @@ describe('gridsterCompact service', () => {
     const wide = createItem(gridster, { x: 2, y: 2, cols: 2, rows: 1 })
     const first = createItem(gridster, { x: 1, y: 4, cols: 1, rows: 1 })
     const second = createItem(gridster, { x: 0, y: 5, cols: 2, rows: 2 })
-    gridster.grid = [fixed, wide, first, second]
+    gridster.runtime.grid = [fixed, wide, first, second]
 
-    gridster.compact.checkCompact()
+    gridster.modules.compact.checkCompact()
 
     expect(wide.item()).toMatchObject({ x: 0, y: 0 })
     expect(first.item()).toMatchObject({ x: 2, y: 0 })
@@ -96,18 +108,18 @@ describe('gridsterCompact service', () => {
     const rightGridster = createGridster(CompactType.CompactRight)
     rightGridster.columns = 6
     const rightItem = createItem(rightGridster, { x: 1, y: 0, cols: 2, rows: 1 })
-    rightGridster.grid = [rightItem]
+    rightGridster.runtime.grid = [rightItem]
 
-    rightGridster.compact.checkCompact()
+    rightGridster.modules.compact.checkCompact()
 
     expect(rightItem.item().x).toBe(8)
 
     const downGridster = createGridster(CompactType.CompactDown)
     downGridster.rows = 6
     const downItem = createItem(downGridster, { x: 0, y: 1, cols: 1, rows: 2 })
-    downGridster.grid = [downItem]
+    downGridster.runtime.grid = [downItem]
 
-    downGridster.compact.checkCompact()
+    downGridster.modules.compact.checkCompact()
 
     expect(downItem.item().y).toBe(8)
   })
@@ -116,18 +128,18 @@ describe('gridsterCompact service', () => {
     const leftThenUp = createGridster(CompactType.CompactLeftAndUp)
     const blockerA = createItem(leftThenUp, { x: 0, y: 0, cols: 1, rows: 1 })
     const movedA = createItem(leftThenUp, { x: 1, y: 1, cols: 1, rows: 1 })
-    leftThenUp.grid = [blockerA, movedA]
+    leftThenUp.runtime.grid = [blockerA, movedA]
 
-    leftThenUp.compact.checkCompact()
+    leftThenUp.modules.compact.checkCompact()
 
     expect(movedA.item()).toMatchObject({ x: 0, y: 1 })
 
     const upThenLeft = createGridster(CompactType.CompactUpAndLeft)
     const blockerB = createItem(upThenLeft, { x: 0, y: 0, cols: 1, rows: 1 })
     const movedB = createItem(upThenLeft, { x: 1, y: 1, cols: 1, rows: 1 })
-    upThenLeft.grid = [blockerB, movedB]
+    upThenLeft.runtime.grid = [blockerB, movedB]
 
-    upThenLeft.compact.checkCompact()
+    upThenLeft.modules.compact.checkCompact()
 
     expect(movedB.item()).toMatchObject({ x: 1, y: 0 })
   })
@@ -144,15 +156,22 @@ describe('gridsterCompact service', () => {
 
     cases.forEach(([compactType, expectedCalls]) => {
       const gridster = createGridster(compactType)
-      const compact = gridster.compact as unknown as {
-        checkCompact: () => void
-        checkCompactMovement: (direction: 'x' | 'y', delta: number) => void
-      }
-      const movement = vi.spyOn(compact, 'checkCompactMovement').mockImplementation(() => {})
+      const item = createItem(gridster, { x: 1, y: 1, cols: 1, rows: 1 })
+      gridster.runtime.grid = [item]
+      const attemptedMoves: Array<['x' | 'y', number]> = []
+      vi.spyOn(gridster, 'checkCollision').mockImplementation((attemptedItem: GridsterItemConfig) => {
+        if (attemptedItem.x !== 1) {
+          attemptedMoves.push(['x', attemptedItem.x - 1])
+        }
+        if (attemptedItem.y !== 1) {
+          attemptedMoves.push(['y', attemptedItem.y - 1])
+        }
+        return true
+      })
 
-      compact.checkCompact()
+      gridster.modules.compact.checkCompact()
 
-      expect(movement.mock.calls).toEqual(expectedCalls)
+      expect(attemptedMoves).toEqual(expectedCalls)
     })
   })
 
@@ -173,15 +192,20 @@ describe('gridsterCompact service', () => {
 
     cases.forEach(([compactType, expectedCalls]) => {
       const gridster = createGridster(compactType)
-      const compact = gridster.compact as unknown as {
-        checkCompactItem: (item: GridsterItemConfig) => void
-        moveTillCollision: (item: GridsterItemConfig, direction: 'x' | 'y', delta: number) => boolean
-      }
-      const move = vi.spyOn(compact, 'moveTillCollision').mockImplementation(() => false)
+      const attemptedMoves: Array<['x' | 'y', number]> = []
+      vi.spyOn(gridster, 'checkCollision').mockImplementation((attemptedItem: GridsterItemConfig) => {
+        if (attemptedItem.x !== 1) {
+          attemptedMoves.push(['x', attemptedItem.x - 1])
+        }
+        if (attemptedItem.y !== 1) {
+          attemptedMoves.push(['y', attemptedItem.y - 1])
+        }
+        return true
+      })
 
-      compact.checkCompactItem(item)
+      gridster.modules.compact.checkCompactItem({ ...item })
 
-      expect(move.mock.calls.map(([, direction, delta]) => [direction, delta])).toEqual(expectedCalls)
+      expect(attemptedMoves).toEqual(expectedCalls)
     })
   })
 
@@ -191,9 +215,9 @@ describe('gridsterCompact service', () => {
     const first = createItem(gridster, { x: 0, y: 0, cols: 2, rows: 1 })
     const second = createItem(gridster, { x: 2, y: 0, cols: 1, rows: 2 })
     const moving: GridsterItemConfig = { x: 5, y: 5, cols: 1, rows: 1 }
-    gridster.grid = [first, second]
+    gridster.runtime.grid = [first, second]
 
-    gridster.compact.checkCompactItem(moving)
+    gridster.modules.compact.checkCompactItem(moving)
 
     expect(moving).toMatchObject({ x: 0, y: 2 })
   })

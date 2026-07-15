@@ -1,12 +1,12 @@
+import type { Gridster } from '../composables/store/createGridster'
+import type { GridsterConfig } from '../config/gridsterConfig'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { describe, expect, it, vi } from 'vitest'
-import { domRenderer } from '../adapters/domRenderer'
-import { DirTypes, GridType } from '../core/gridsterConfig'
-import { Gridster } from '../core/gridster'
-import { GridsterItem } from '../core/gridsterItem'
-import { GridsterPush } from '../core/gridsterPush'
-import { GridsterPushResize } from '../core/gridsterPushResize'
-import type { GridsterConfig } from '../core/gridsterConfig'
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
+import { createGridsterPush } from '../composables/interaction/createGridsterPush'
+import { createGridsterPushResize } from '../composables/interaction/createGridsterPushResize'
+import { createGridsterItem } from '../composables/items/createGridsterItem'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
+import { DirTypes, GridType } from '../config/gridsterConfig'
 
 function createGridster(options: GridsterConfig = {}) {
   const el = document.createElement('div')
@@ -34,7 +34,7 @@ function createGridster(options: GridsterConfig = {}) {
     height: 400,
     toJSON: () => ({}),
   })
-  const gridster = new Gridster(
+  const gridster = createGridsterStore(
     {
       disableWarnings: true,
       maxCols: 10,
@@ -45,14 +45,13 @@ function createGridster(options: GridsterConfig = {}) {
       ...options,
     },
     el,
-    domRenderer,
   )
   gridster.curColWidth = 100
   gridster.curRowHeight = 80
   gridster.columns = 5
   gridster.rows = 4
-  gridster.gridColumns = new Array(5)
-  gridster.gridRows = new Array(4)
+  gridster.gridColumns = Array.from({ length: 5 })
+  gridster.gridRows = Array.from({ length: 4 })
   return gridster
 }
 
@@ -70,11 +69,10 @@ function createItem(gridster: Gridster, item: GridsterItemConfig) {
     height: 80,
     toJSON: () => ({}),
   })
-  return new GridsterItem({
+  return createGridsterItem({
     item,
     gridster,
     el,
-    renderer: domRenderer,
   })
 }
 
@@ -103,12 +101,14 @@ describe('coordinate conversion matrix', () => {
 
     item.setSize()
 
-    expect(gridster.gridRenderer.getGridColumnStyle(2)).toMatchObject({ left: '224px', width: '90px' })
-    expect(gridster.gridRenderer.getGridRowStyle(1)).toMatchObject({ top: '98px', height: '70px' })
-    expect(item.el.style.left).toBe('224px')
-    expect(item.el.style.top).toBe('98px')
-    expect(item.el.style.width).toBe('190px')
-    expect(item.el.style.height).toBe('70px')
+    expect(gridster.modules.gridRenderer.getGridColumnStyle(2)).toMatchObject({ left: '224px', width: '90px' })
+    expect(gridster.modules.gridRenderer.getGridRowStyle(1)).toMatchObject({ top: '98px', height: '70px' })
+    expect(item.style).toMatchObject({
+      left: '224px',
+      top: '98px',
+      width: '190px',
+      height: '70px',
+    })
   })
 
   it('removes outer-margin offsets from empty-cell pointer coordinates', () => {
@@ -121,7 +121,7 @@ describe('coordinate conversion matrix', () => {
       defaultItemRows: 1,
     })
 
-    const item = gridster.emptyCell.getValidItemFromEvent(mouseEvent('click', 50 + 20 + 2 * 100 + 40, 20 + 12 + 1 * 80 + 30))
+    const item = gridster.modules.emptyCell.getValidItemFromEvent(mouseEvent('click', 50 + 20 + 2 * 100 + 40, 20 + 12 + 1 * 80 + 30))
 
     expect(item).toMatchObject({ x: 2, y: 1, cols: 1, rows: 1 })
   })
@@ -134,7 +134,7 @@ describe('coordinate conversion matrix', () => {
       defaultItemRows: 1,
     })
 
-    const item = gridster.emptyCell.getValidItemFromEvent(mouseEvent('click', 50 + 2 * 2 * 100 + 20, 20 + 2 * 1 * 80 + 20))
+    const item = gridster.modules.emptyCell.getValidItemFromEvent(mouseEvent('click', 50 + 2 * 2 * 100 + 20, 20 + 2 * 1 * 80 + 20))
 
     expect(item).toMatchObject({ x: 2, y: 1, cols: 1, rows: 1 })
   })
@@ -145,9 +145,9 @@ describe('coordinate conversion matrix', () => {
 
     item.setSize()
 
-    expect(gridster.gridRenderer.getGridColumnStyle(2)).toMatchObject({ transform: 'translateX(-200px)' })
-    expect(gridster.gridRenderer.getGridRowStyle(1)).toMatchObject({ transform: 'translateY(80px)' })
-    expect(item.el.style.transform).toBe('translate3d(-200px, 80px, 0)')
+    expect(gridster.modules.gridRenderer.getGridColumnStyle(2)).toMatchObject({ transform: 'translateX(-200px)' })
+    expect(gridster.modules.gridRenderer.getGridRowStyle(1)).toMatchObject({ transform: 'translateY(80px)' })
+    expect(item.style.transform).toBe('translate3d(-200px, 80px, 0)')
   })
 
   it('uses scale for draggable movement in LTR and RTL coordinate paths', () => {
@@ -192,10 +192,10 @@ describe('coordinate conversion matrix', () => {
       maxRows: 10,
     })
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     gridster.dragInProgress = true
-    item.resize.push = new GridsterPush(item)
-    item.resize.pushResize = new GridsterPushResize(item)
+    item.resize.push = createGridsterPush(item)
+    item.resize.pushResize = createGridsterPushResize(item)
     ;(item.resize as any).directionFunction = (event: MouseEvent) => {
       item.resize.right = event.clientX
       item.$item().cols = gridster.pixelsToPositionX(event.clientX, Math.ceil)
@@ -217,7 +217,7 @@ describe('coordinate conversion matrix', () => {
       margin: 8,
       ignoreMarginInRow: false,
     })
-    withMargin.gridRenderer.updateGridster()
+    withMargin.modules.gridRenderer.updateGridster()
 
     expect(withMargin.curColWidth).toBe(78)
     expect(withMargin.curRowHeight).toBe(38)
@@ -229,7 +229,7 @@ describe('coordinate conversion matrix', () => {
       margin: 8,
       ignoreMarginInRow: true,
     })
-    ignoredMargin.gridRenderer.updateGridster()
+    ignoredMargin.modules.gridRenderer.updateGridster()
 
     expect(ignoredMargin.curColWidth).toBe(70)
     expect(ignoredMargin.curRowHeight).toBe(30)

@@ -1,14 +1,48 @@
+import type { GridsterItem } from '../composables/items/createGridsterItem'
+import type { Gridster } from '../composables/store/createGridster'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { domRenderer } from '../adapters/domRenderer'
-import { Gridster } from '../core/gridster'
-import { GridsterItem } from '../core/gridsterItem'
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
-import { DirTypes } from '../core/gridsterConfig'
-import { GridsterPush } from '../core/gridsterPush'
-import { GridsterPushResize } from '../core/gridsterPushResize'
+import { createGridsterPush } from '../composables/interaction/createGridsterPush'
+import { createGridsterPushResize } from '../composables/interaction/createGridsterPushResize'
+import { createGridsterItem } from '../composables/items/createGridsterItem'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
+import { DirTypes } from '../config/gridsterConfig'
+
+function targetName(target: unknown): string {
+  return target === window ? 'window' : target === document ? 'document' : String(target)
+}
+
+function createInteractionHooksStub() {
+  return {
+    resizeStart: { trigger: vi.fn() },
+    resizeStop: { trigger: vi.fn() },
+  }
+}
+
+function watchListenerCleanups(cleanupByEvent: Record<string, ReturnType<typeof vi.fn>>): void {
+  vi.spyOn(document, 'addEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`document:${eventName}`] = vi.fn()
+  })
+  vi.spyOn(document, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`document:${eventName}`]?.()
+  })
+  vi.spyOn(window, 'addEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`window:${eventName}`] = vi.fn()
+  })
+  vi.spyOn(window, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanupByEvent[`window:${eventName}`]?.()
+  })
+  vi.spyOn(HTMLElement.prototype, 'addEventListener').mockImplementation(function (eventName: string) {
+    cleanupByEvent[`${targetName(this)}:${eventName}`] = vi.fn()
+  })
+  vi.spyOn(HTMLElement.prototype, 'removeEventListener').mockImplementation(function (eventName: string) {
+    cleanupByEvent[`${targetName(this)}:${eventName}`]?.()
+  })
+}
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 function createGridster(options = {}) {
@@ -25,7 +59,7 @@ function createGridster(options = {}) {
     height: 1000,
     toJSON: () => ({}),
   })
-  const gridster = new Gridster(
+  const gridster = createGridsterStore(
     {
       margin: 0,
       resizable: { enabled: true },
@@ -35,7 +69,6 @@ function createGridster(options = {}) {
       ...options,
     },
     el,
-    domRenderer,
   )
   gridster.curColWidth = 100
   gridster.curRowHeight = 100
@@ -47,11 +80,10 @@ function createGridster(options = {}) {
 function createItem(gridster: Gridster, item: GridsterItemConfig) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  return new GridsterItem({
+  return createGridsterItem({
     item,
     gridster,
     el,
-    renderer: domRenderer,
   })
 }
 
@@ -73,8 +105,8 @@ function prepareResize(item: GridsterItem) {
   item.resize.offsetTop = 0
   item.resize.diffRight = 0
   item.resize.diffBottom = 0
-  item.resize.push = new GridsterPush(item)
-  item.resize.pushResize = new GridsterPushResize(item)
+  item.resize.push = createGridsterPush(item)
+  item.resize.pushResize = createGridsterPushResize(item)
 }
 
 function handleEvent(handle: string, clientX = 0, clientY = 0) {
@@ -155,24 +187,32 @@ describe('gridsterResizable service', () => {
 
   it('delays resize start and cancels when pointer moves before the delay expires', () => {
     vi.useFakeTimers()
-    const cleanup = vi.fn()
+    let cancelMove: ((event: MouseEvent) => void) | undefined
+    const removeDocumentListener = vi.spyOn(document, 'removeEventListener')
+    vi.spyOn(document, 'addEventListener').mockImplementation((eventName: string, callback: EventListenerOrEventListenerObject) => {
+      if (eventName === 'touchmove') {
+        cancelMove = callback as (event: MouseEvent) => void
+      }
+    })
+    vi.spyOn(window, 'addEventListener').mockImplementation(() => {})
     const renderer = {
       addClass: vi.fn(),
       removeClass: vi.fn(),
       setStyle: vi.fn(),
-      listen: vi.fn(() => cleanup),
     }
     const gridster = {
+      options: vi.fn(() => ({})),
       $options: vi.fn(() => ({ resizable: { delayStart: 200 } })),
       el: document.createElement('div'),
+      events: { hooks: createInteractionHooksStub() },
       renderer,
     }
+    ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
     const item = { gridster, renderer, el: document.createElement('div') }
-    const resizable = new GridsterItem({
+    const resizable = createGridsterItem({
       item: { x: 0, y: 0, cols: 1, rows: 1 },
       gridster: gridster as never,
       el: document.createElement('div'),
-      renderer: renderer as never,
     }).resize
     ;(resizable as any).gridsterItem = item
     const dragStart = vi.spyOn(resizable, 'dragStart').mockImplementation(() => {})
@@ -186,27 +226,22 @@ describe('gridsterResizable service', () => {
     vi.advanceTimersByTime(1)
 
     expect(dragStart).toHaveBeenCalledOnce()
-    expect(cleanup).toHaveBeenCalled()
+    expect(removeDocumentListener).toHaveBeenCalled()
 
     dragStart.mockClear()
-    cleanup.mockClear()
+    removeDocumentListener.mockClear()
     resizable.dragStartDelay(start)
-    const cancelMove = ([...renderer.listen.mock.calls].reverse().find(call => (call as unknown[])[1] === 'touchmove') as unknown as [
-      unknown,
-      string,
-      (event: MouseEvent) => void,
-    ])[2]
-    cancelMove(new MouseEvent('mousemove', { clientX: 30, clientY: 10 }))
+    cancelMove?.(new MouseEvent('mousemove', { clientX: 30, clientY: 10 }))
     vi.advanceTimersByTime(200)
 
     expect(dragStart).not.toHaveBeenCalled()
-    expect(cleanup).toHaveBeenCalled()
+    expect(removeDocumentListener).toHaveBeenCalled()
   })
 
   it('updates item cols when resizing east', () => {
     const gridster = createGridster()
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
 
     ;(item.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 250, clientY: 0 }))
@@ -217,7 +252,7 @@ describe('gridsterResizable service', () => {
   it('updates item rows when resizing south', () => {
     const gridster = createGridster()
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
 
     ;(item.resize as any).handleSouth(new MouseEvent('mousemove', { clientX: 0, clientY: 250 }))
@@ -228,7 +263,7 @@ describe('gridsterResizable service', () => {
   it('updates north and west edges including item position and dimensions', () => {
     const gridster = createGridster()
     const item = createItem(gridster, { x: 2, y: 2, cols: 2, rows: 2 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
     item.resize.left = 200
     item.resize.top = 200
@@ -251,7 +286,7 @@ describe('gridsterResizable service', () => {
   it('updates diagonal handles across north-east and south-west paths', () => {
     const gridster = createGridster()
     const northEast = createItem(gridster, { x: 1, y: 2, cols: 2, rows: 2 })
-    gridster.grid = [northEast]
+    gridster.runtime.grid = [northEast]
     prepareResize(northEast)
     northEast.resize.top = 200
     northEast.resize.bottom = 400
@@ -264,7 +299,7 @@ describe('gridsterResizable service', () => {
 
     const gridster2 = createGridster()
     const southWest = createItem(gridster2, { x: 2, y: 1, cols: 2, rows: 2 })
-    gridster2.grid = [southWest]
+    gridster2.runtime.grid = [southWest]
     prepareResize(southWest)
     southWest.resize.top = 100
     southWest.resize.bottom = 300
@@ -285,7 +320,7 @@ describe('gridsterResizable service', () => {
   it('clamps resize to grid boundaries when boundary control is enabled', () => {
     const gridster = createGridster({ enableBoundaryControl: true, margin: 10, outerMarginRight: 20, outerMarginBottom: 30 })
     const item = createItem(gridster, { x: 7, y: 7, cols: 2, rows: 2 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
     item.resize.margin = 10
     item.resize.outerMarginRight = 20
@@ -316,7 +351,7 @@ describe('gridsterResizable service', () => {
       minItemRows: 1,
     })
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
     item.resize.width = 100
     item.resize.height = 100
@@ -341,7 +376,7 @@ describe('gridsterResizable service', () => {
     })
     const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const target = createItem(gridster, { x: 1, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [source, target]
+    gridster.runtime.grid = [source, target]
     prepareResize(source)
 
     ;(source.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 150, clientY: 0 }))
@@ -354,7 +389,7 @@ describe('gridsterResizable service', () => {
     const gridster = createGridster({ pushItems: true, disablePushOnResize: true })
     const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const target = createItem(gridster, { x: 1, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [source, target]
+    gridster.runtime.grid = [source, target]
     prepareResize(source)
 
     ;(source.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 150, clientY: 0 }))
@@ -371,7 +406,7 @@ describe('gridsterResizable service', () => {
     })
     const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
     const target = createItem(gridster, { x: 1, y: 0, cols: 2, rows: 1 })
-    gridster.grid = [source, target]
+    gridster.runtime.grid = [source, target]
     prepareResize(source)
 
     ;(source.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 150, clientY: 0 }))
@@ -383,7 +418,7 @@ describe('gridsterResizable service', () => {
   it('maps RTL east handle movement through the west resize path', () => {
     const gridster = createGridster({ dirType: DirTypes.RTL })
     const item = createItem(gridster, { x: 2, y: 0, cols: 2, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
     item.resize.left = 200
     item.resize.right = 400
@@ -399,7 +434,7 @@ describe('gridsterResizable service', () => {
   it('maps RTL west handle movement through the east resize path', () => {
     const gridster = createGridster({ dirType: DirTypes.RTL })
     const item = createItem(gridster, { x: 2, y: 0, cols: 2, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     prepareResize(item)
     item.resize.left = 200
     item.resize.right = 400
@@ -420,9 +455,9 @@ describe('gridsterResizable service', () => {
     const event = new MouseEvent('mousedown', { clientX: 0, clientY: 0 })
     Object.defineProperty(event, 'target', { value: handle })
     let stateChanges = 0
-    item.onStateChange = () => {
+    item.events.stateChange.on(() => {
       stateChanges++
-    }
+    })
 
     item.resize.dragStart(event)
 
@@ -447,7 +482,7 @@ describe('gridsterResizable service', () => {
     const stop = vi.fn()
     const gridster = createGridster({ resizable: { enabled: true, stop } })
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
-    gridster.grid = [item]
+    gridster.runtime.grid = [item]
     item.left = 0
     item.top = 0
     item.width = 100
@@ -479,13 +514,14 @@ describe('gridsterResizable service', () => {
 
   it('cleans active resize listeners and resizing state on destroy', () => {
     const cleanupByEvent: Record<string, ReturnType<typeof vi.fn>> = {}
+    watchListenerCleanups(cleanupByEvent)
     const renderer = {
       addClass: vi.fn(),
       removeClass: vi.fn(),
       setStyle: vi.fn(),
       listen: vi.fn((target: unknown, eventName: string) => {
         const cleanup = vi.fn()
-        cleanupByEvent[`${String(target)}:${eventName}`] = cleanup
+        cleanupByEvent[`${targetName(target)}:${eventName}`] = cleanup
         return cleanup
       }),
     }
@@ -495,6 +531,7 @@ describe('gridsterResizable service', () => {
       dragInProgress: false,
       movingItem: null as GridsterItemConfig | null,
       el: gridsterEl,
+      events: { hooks: createInteractionHooksStub() },
       renderer,
       options: vi.fn(() => ({ resizable: { enabled: true } })),
       $options: vi.fn(() => ({
@@ -527,19 +564,19 @@ describe('gridsterResizable service', () => {
       pixelsToPositionY: vi.fn((value: number, method: (value: number) => number) => method(value / 100)),
       pixelsToPositionX: vi.fn((value: number, method: (value: number) => number) => method(value / 100)),
       checkCollision: vi.fn(() => false),
-      gridRenderer: { setCellPosition: vi.fn() },
+      gridRenderer: { getCellPositionStyle: vi.fn(() => ({ transform: 'translate3d(0px, 0px, 0)' })) },
     }
+    ;(gridster as any).config = { options: gridster.options, $options: gridster.$options }
     Object.defineProperties(gridsterEl, {
       offsetLeft: { configurable: true, value: 0 },
       offsetTop: { configurable: true, value: 0 },
       scrollLeft: { configurable: true, value: 0 },
       scrollTop: { configurable: true, value: 0 },
     })
-    const gridsterItem = new GridsterItem({
+    const gridsterItem = createGridsterItem({
       item: itemConfig,
       gridster: gridster as never,
       el: document.createElement('div'),
-      renderer: renderer as never,
     })
     gridsterItem.left = 0
     gridsterItem.top = 0
@@ -560,7 +597,6 @@ describe('gridsterResizable service', () => {
     expect(cleanupByEvent['[object HTMLDivElement]:touchmove']).toHaveBeenCalledOnce()
     expect(cleanupByEvent['document:touchend']).toHaveBeenCalledOnce()
     expect(cleanupByEvent['document:touchcancel']).toHaveBeenCalledOnce()
-    expect(renderer.removeClass).toHaveBeenCalledWith(gridsterItem.el, 'gridster-item-resizing')
     expect(gridsterItem.isResizing).toBe(false)
     expect(gridster.dragInProgress).toBe(false)
     expect(gridster.movingItem).toBeNull()

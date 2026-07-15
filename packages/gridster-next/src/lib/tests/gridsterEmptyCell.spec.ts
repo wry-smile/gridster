@@ -1,9 +1,8 @@
+import type { Gridster } from '../composables/store/createGridster'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { domRenderer } from '../adapters/domRenderer'
-import { Gridster } from '../core/gridster'
-import { GridsterItem } from '../core/gridsterItem'
-import type { GridsterDomRenderer, GridsterRenderTarget } from '../adapters/domRenderer'
-import type { GridsterItemConfig } from '../core/gridsterItemConfig'
+import { createGridsterItem } from '../composables/items/createGridsterItem'
+import { createGridster as createGridsterStore } from '../composables/store/createGridster'
 
 function createGridster(options = {}) {
   const el = document.createElement('div')
@@ -19,7 +18,7 @@ function createGridster(options = {}) {
     height: 500,
     toJSON: () => ({}),
   })
-  const gridster = new Gridster(
+  const gridster = createGridsterStore(
     {
       disableWarnings: true,
       maxCols: 10,
@@ -27,7 +26,6 @@ function createGridster(options = {}) {
       ...options,
     },
     el,
-    domRenderer,
   )
   gridster.curColWidth = 100
   gridster.curRowHeight = 50
@@ -39,28 +37,28 @@ function createGridster(options = {}) {
 function createItem(gridster: Gridster, item: GridsterItemConfig) {
   const el = document.createElement('div')
   document.body.appendChild(el)
-  return new GridsterItem({
+  return createGridsterItem({
     item,
     gridster,
     el,
-    renderer: domRenderer,
   })
 }
 
-function createRendererWithCleanupLog(cleanups: string[]): GridsterDomRenderer {
-  return {
-    ...domRenderer,
-    listen(target: GridsterRenderTarget, eventName: string) {
-      const targetName = target === 'window' || target === 'document'
-        ? target
-        : 'element'
-      return () => cleanups.push(`${targetName}:${eventName}`)
-    },
-  }
+function watchCleanupLog(cleanups: string[]): void {
+  vi.spyOn(window, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanups.push(`window:${eventName}`)
+  })
+  vi.spyOn(document, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanups.push(`document:${eventName}`)
+  })
+  vi.spyOn(HTMLElement.prototype, 'removeEventListener').mockImplementation((eventName: string) => {
+    cleanups.push(`element:${eventName}`)
+  })
 }
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
 
 describe('gridsterEmptyCell service', () => {
@@ -68,7 +66,7 @@ describe('gridsterEmptyCell service', () => {
     const gridster = createGridster()
     const event = new MouseEvent('click', { clientX: 110, clientY: 60 })
 
-    const item = gridster.emptyCell.getValidItemFromEvent(event)
+    const item = gridster.modules.emptyCell.getValidItemFromEvent(event)
 
     expect(item).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
   })
@@ -80,7 +78,7 @@ describe('gridsterEmptyCell service', () => {
     })
     const event = new MouseEvent('mousemove', { clientX: 410, clientY: 260 })
 
-    const item = gridster.emptyCell.getValidItemFromEvent(event, { x: 0, y: 0, cols: 1, rows: 1 })
+    const item = gridster.modules.emptyCell.getValidItemFromEvent(event, { x: 0, y: 0, cols: 1, rows: 1 })
 
     expect(item).toMatchObject({ x: 0, y: 0, cols: 2, rows: 3 })
   })
@@ -93,7 +91,7 @@ describe('gridsterEmptyCell service', () => {
     gridster.movingItem = { x: 4, y: 3, cols: 2, rows: 2 }
     const event = new MouseEvent('mousemove', { clientX: 50, clientY: 20 })
 
-    const item = gridster.emptyCell.getValidItemFromEvent(event, { x: 5, y: 4, cols: 1, rows: 1 })
+    const item = gridster.modules.emptyCell.getValidItemFromEvent(event, { x: 5, y: 4, cols: 1, rows: 1 })
 
     expect(item).toMatchObject({ x: 4, y: 3, cols: 2, rows: 2 })
   })
@@ -101,26 +99,26 @@ describe('gridsterEmptyCell service', () => {
   it('rejects occupied empty-cell targets unless occupied drop is enabled', () => {
     const blockedGridster = createGridster({ enableOccupiedCellDrop: false })
     const existing = createItem(blockedGridster, { x: 1, y: 1, cols: 1, rows: 1 })
-    blockedGridster.grid = [existing]
+    blockedGridster.runtime.grid = [existing]
     const event = new MouseEvent('drop', { clientX: 110, clientY: 60 })
 
-    expect(blockedGridster.emptyCell.getValidItemFromEvent(event)).toBeUndefined()
+    expect(blockedGridster.modules.emptyCell.getValidItemFromEvent(event)).toBeUndefined()
 
     const allowedGridster = createGridster({ enableOccupiedCellDrop: true })
     const allowedExisting = createItem(allowedGridster, { x: 1, y: 1, cols: 1, rows: 1 })
-    allowedGridster.grid = [allowedExisting]
+    allowedGridster.runtime.grid = [allowedExisting]
 
-    expect(allowedGridster.emptyCell.getValidItemFromEvent(event)).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
+    expect(allowedGridster.modules.emptyCell.getValidItemFromEvent(event)).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
   })
 
   it('updates HTML5 drop preview effect for valid and occupied targets', () => {
     const gridster = createGridster({ enableOccupiedCellDrop: false })
-    gridster.grid = [createItem(gridster, { x: 1, y: 1, cols: 1, rows: 1 })]
+    gridster.runtime.grid = [createItem(gridster, { x: 1, y: 1, cols: 1, rows: 1 })]
     const previewStyle = vi.spyOn(gridster, 'previewStyle')
     const validTransfer = { dropEffect: 'none' }
     const occupiedTransfer = { dropEffect: 'move' }
 
-    gridster.emptyCell.emptyCellDragOver({
+    gridster.modules.emptyCell.emptyCellDragOver({
       clientX: 310,
       clientY: 60,
       dataTransfer: validTransfer,
@@ -131,7 +129,7 @@ describe('gridsterEmptyCell service', () => {
     expect(validTransfer.dropEffect).toBe('move')
     expect(gridster.movingItem).toMatchObject({ x: 3, y: 1, cols: 1, rows: 1 })
 
-    gridster.emptyCell.emptyCellDragOver({
+    gridster.modules.emptyCell.emptyCellDragOver({
       clientX: 110,
       clientY: 60,
       dataTransfer: occupiedTransfer,
@@ -151,11 +149,11 @@ describe('gridsterEmptyCell service', () => {
       enableEmptyCellClick: true,
     })
     let changes = 0
-    gridster.onGridChange = () => {
+    gridster.runtime.onGridChange = () => {
       changes++
     }
 
-    gridster.emptyCell.emptyCellClickCb(new MouseEvent('click', { clientX: 110, clientY: 60 }))
+    gridster.modules.emptyCell.emptyCellClickCb(new MouseEvent('click', { clientX: 110, clientY: 60 }))
 
     expect(emptyCellClickCallback).toHaveBeenCalledWith(
       expect.any(MouseEvent),
@@ -181,15 +179,16 @@ describe('gridsterEmptyCell service', () => {
       emptyCellDropCallback: vi.fn(),
       emptyCellDragCallback: vi.fn(),
     }
-    const gridster = new Gridster(() => options, el, createRendererWithCleanupLog(cleanups))
+    watchCleanupLog(cleanups)
+    const gridster = createGridsterStore(() => options, el)
 
-    gridster.emptyCell.updateOptions()
+    gridster.modules.emptyCell.updateOptions()
 
     options.enableEmptyCellClick = false
     options.enableEmptyCellContextMenu = false
     options.enableEmptyCellDrop = false
     options.enableEmptyCellDrag = false
-    gridster.emptyCell.updateOptions()
+    gridster.modules.emptyCell.updateOptions()
 
     expect(cleanups).toEqual(expect.arrayContaining([
       'element:click',
@@ -214,15 +213,15 @@ describe('gridsterEmptyCell service', () => {
       emptyCellDropCallback,
     })
     let changes = 0
-    gridster.onGridChange = () => {
+    gridster.runtime.onGridChange = () => {
       changes++
     }
     const contextMenu = new MouseEvent('contextmenu', { clientX: 110, clientY: 60 })
     const preventDefault = vi.spyOn(contextMenu, 'preventDefault')
     const stopPropagation = vi.spyOn(contextMenu, 'stopPropagation')
 
-    gridster.emptyCell.emptyCellContextMenuCb(contextMenu)
-    gridster.emptyCell.emptyCellDragDrop(new MouseEvent('drop', { clientX: 210, clientY: 110 }) as DragEvent)
+    gridster.modules.emptyCell.emptyCellContextMenuCb(contextMenu)
+    gridster.modules.emptyCell.emptyCellDragDrop(new MouseEvent('drop', { clientX: 210, clientY: 110 }) as DragEvent)
 
     expect(preventDefault).toHaveBeenCalled()
     expect(stopPropagation).toHaveBeenCalled()
@@ -248,20 +247,20 @@ describe('gridsterEmptyCell service', () => {
     })
     const previewStyle = vi.spyOn(gridster, 'previewStyle')
     let changes = 0
-    gridster.onGridChange = () => {
+    gridster.runtime.onGridChange = () => {
       changes++
     }
 
-    gridster.emptyCell.emptyCellMouseDown(new MouseEvent('mousedown', { clientX: 110, clientY: 60, buttons: 1 }))
+    gridster.modules.emptyCell.emptyCellMouseDown(new MouseEvent('mousedown', { clientX: 110, clientY: 60, buttons: 1 }))
 
-    expect(gridster.emptyCell.initialItem).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
+    expect(gridster.modules.emptyCell.initialItem).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
     expect(gridster.movingItem).toMatchObject({ x: 1, y: 1, cols: 1, rows: 1 })
 
-    gridster.emptyCell.emptyCellMouseMove(new MouseEvent('mousemove', { clientX: 310, clientY: 160 }))
+    gridster.modules.emptyCell.emptyCellMouseMove(new MouseEvent('mousemove', { clientX: 310, clientY: 160 }))
 
     expect(gridster.movingItem).toMatchObject({ x: 1, y: 1, cols: 3, rows: 3 })
 
-    gridster.emptyCell.emptyCellMouseUp(new MouseEvent('mouseup', { clientX: 310, clientY: 160 }))
+    gridster.modules.emptyCell.emptyCellMouseUp(new MouseEvent('mouseup', { clientX: 310, clientY: 160 }))
 
     expect(emptyCellDragCallback).toHaveBeenCalledWith(
       expect.any(MouseEvent),
@@ -271,7 +270,7 @@ describe('gridsterEmptyCell service', () => {
 
     vi.runOnlyPendingTimers()
 
-    expect(gridster.emptyCell.initialItem).toBeNull()
+    expect(gridster.modules.emptyCell.initialItem).toBeNull()
     expect(gridster.movingItem).toBeNull()
     expect(previewStyle).toHaveBeenCalled()
   })
@@ -291,7 +290,7 @@ describe('gridsterEmptyCell service', () => {
       height: 500,
       toJSON: () => ({}),
     })
-    const gridster = new Gridster(
+    const gridster = createGridsterStore(
       {
         disableWarnings: true,
         maxCols: 10,
@@ -306,16 +305,16 @@ describe('gridsterEmptyCell service', () => {
         emptyCellDragCallback: vi.fn(),
       },
       el,
-      createRendererWithCleanupLog(cleanups),
     )
     gridster.curColWidth = 100
     gridster.curRowHeight = 50
     gridster.columns = 10
     gridster.rows = 10
-    gridster.emptyCell.updateOptions()
-    gridster.emptyCell.emptyCellMouseDown(new MouseEvent('mousedown', { clientX: 310, clientY: 60, buttons: 1 }))
+    watchCleanupLog(cleanups)
+    gridster.modules.emptyCell.updateOptions()
+    gridster.modules.emptyCell.emptyCellMouseDown(new MouseEvent('mousedown', { clientX: 310, clientY: 60, buttons: 1 }))
 
-    gridster.emptyCell.destroy()
+    gridster.modules.emptyCell.destroy()
 
     expect(cleanups).toEqual(expect.arrayContaining([
       'element:click',
