@@ -53,7 +53,7 @@ export function useGridsterRenderer(gridster: GridsterRendererState) {
         marginBottom = `${$options.outerMarginBottom !== null ? $options.outerMarginBottom : $options.margin}px`
       }
       if (gridster.columns === item.cols + item.x) {
-        marginRight = `${$options.outerMarginBottom !== null ? $options.outerMarginRight : $options.margin}px`
+        marginRight = `${$options.outerMarginRight !== null ? $options.outerMarginRight : $options.margin}px`
       }
     }
 
@@ -200,11 +200,12 @@ export function useGridsterRenderer(gridster: GridsterRendererState) {
     return newPos.style
   }
 
-  function getLeftPosition(d: number): { left: string } | { transform: string } {
+  function getLeftPosition(d: number): { left: string } | { left: string, transform: string } {
     const $options = gridster.config.$options()
     const dPosition = $options.dirType === DirTypes.RTL ? -d : d
     if ($options.useTransformPositioning) {
       return {
+        left: `${getLeftMargin()}px`,
         transform: `translateX(${dPosition}px)`,
       }
     }
@@ -215,9 +216,10 @@ export function useGridsterRenderer(gridster: GridsterRendererState) {
     }
   }
 
-  function getTopPosition(d: number): { top: string } | { transform: string } {
+  function getTopPosition(d: number): { top: string } | { top: string, transform: string } {
     if (gridster.config.$options().useTransformPositioning) {
       return {
+        top: `${getTopMargin()}px`,
         transform: `translateY(${d}px)`,
       }
     }
@@ -230,7 +232,7 @@ export function useGridsterRenderer(gridster: GridsterRendererState) {
 
   function getClearedCellPositionStyle(): CommonGridStyle {
     if (gridster.config.$options().useTransformPositioning) {
-      return { transform: '' }
+      return { top: '', left: '', transform: '' }
     }
     else {
       return { top: '', left: '' }
@@ -245,7 +247,11 @@ export function useGridsterRenderer(gridster: GridsterRendererState) {
     const $options = gridster.config.$options()
     const xPosition = $options.dirType === DirTypes.RTL ? -x : x
     if ($options.useTransformPositioning) {
-      return { transform: `translate3d(${xPosition}px, ${y}px, 0)` }
+      return {
+        left: `${getLeftMargin()}px`,
+        top: `${getTopMargin()}px`,
+        transform: `translate3d(${xPosition}px, ${y}px, 0)`,
+      }
     }
     else {
       return {

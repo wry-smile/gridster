@@ -83,6 +83,18 @@ describe('gridsterRenderer service', () => {
     })
   })
 
+  it('uses outerMarginRight for right edge item margin independently from bottom margin', () => {
+    const { gridster } = createGridster({
+      outerMargin: true,
+      outerMarginRight: 24,
+      outerMarginBottom: null,
+    })
+
+    expect(gridster.modules.gridRenderer.getItemStyle({ x: 3, y: 0, cols: 1, rows: 1 })).toMatchObject({
+      'margin-right': '24px',
+    })
+  })
+
   it('updates gridster classes and fixed dimensions for each grid type', () => {
     const cases: Array<[GridType, Partial<{ col: number, row: number, add: string, remove: string[] }>, object]> = [
       [GridType.ScrollVertical, { row: 150, add: GridType.ScrollVertical, remove: [GridType.Fit, GridType.ScrollHorizontal, GridType.Fixed] }, { rowHeightRatio: 1.5 }],
@@ -149,9 +161,11 @@ describe('gridsterRenderer service', () => {
   it('sets and clears cell positions for transform and non-transform renderers', () => {
     const transformed = createGridster({ useTransformPositioning: true, dirType: DirTypes.RTL })
     expect(transformed.gridster.modules.gridRenderer.getCellPositionStyle(30, 40)).toEqual({
+      left: '10px',
+      top: '10px',
       transform: 'translate3d(-30px, 40px, 0)',
     })
-    expect(transformed.gridster.modules.gridRenderer.getClearedCellPositionStyle()).toEqual({ transform: '' })
+    expect(transformed.gridster.modules.gridRenderer.getClearedCellPositionStyle()).toEqual({ top: '', left: '', transform: '' })
 
     const plain = createGridster({ useTransformPositioning: false, outerMargin: false })
 

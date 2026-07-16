@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { Draggable, GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { ExternalLink, Github, Plus } from 'lucide-vue-next'
 /**
  * DragView — mirrors angular sections/drag. Focuses on draggable config
  * callbacks: start / stop / dropOverItemsCallback, plus delayStart +
  * ignoreContent + boundary control + scroll disabling.
  */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterItemHolder from '@/components/GridsterItemHolder.vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
@@ -48,7 +48,7 @@ function overlapEvent(source: GridsterItemConfig, target: GridsterItemConfig, _g
   lastEvent.value = `overlap: ${(source as any).id} -> ${(target as any).id}`
 }
 
-const options = reactive<GridsterConfig & { draggable: Draggable }>({
+const options: GridsterConfig & { draggable: Draggable } = {
   gridType: GridType.Fit,
   displayGrid: DisplayGrid.Always,
   pushItems: true,
@@ -67,31 +67,21 @@ const options = reactive<GridsterConfig & { draggable: Draggable }>({
   resizable: {
     enabled: true,
   },
-})
+}
 
-const tick = ref(0)
+const { addItem: addGridsterItem, removeItem: removeGridsterItem, updateOptions } = useGridster()
 function changedOptions() {
-  tick.value++
+  updateOptions(options)
 }
 
 function addItem() {
   const lastId = dashboard.value.at(-1)?.id ?? 0
-  dashboard.value.push({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
+  addGridsterItem({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
 }
 function removeItem(_e: MouseEvent | TouchEvent, item: ItemExtras) {
-  dashboard.value.splice(dashboard.value.indexOf(item), 1)
+  removeGridsterItem(item)
 }
 
-const optionsForGridster = computed<GridsterConfig>(() => {
-  void tick.value
-  return {
-    ...options,
-    draggable: {
-      ...options.draggable,
-    },
-    resizable: options.resizable ? { ...options.resizable } : undefined,
-  }
-})
 </script>
 
 <template>
@@ -223,11 +213,11 @@ const optionsForGridster = computed<GridsterConfig>(() => {
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <GridsterItemHolder
           :item="item"

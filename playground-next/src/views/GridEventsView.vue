@@ -3,7 +3,7 @@ import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-nex
 import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
 import { ExternalLink, Github } from 'lucide-vue-next'
 /** GridEventsView — 9 lifecycle callbacks in a single dashboard. */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster-next/styles.css'
@@ -24,7 +24,7 @@ function record(s: string) {
     log.value.length = 12
 }
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   initCallback(_g: unknown, _a: unknown) { record('initCallback') },
   destroyCallback(_g: unknown) { record('destroyCallback') },
@@ -35,9 +35,8 @@ const options = reactive<GridsterConfig>({
   itemRemovedCallback(item: GridsterItemConfig, _comp: unknown) { record(`itemRemovedCallback id=${(item as any).id}`) },
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
-const optionsForGridster = computed(() => options)
 function clearLog() {
   log.value = []
 }
@@ -73,11 +72,11 @@ function clearLog() {
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm">
           #{{ item.id }}

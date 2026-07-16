@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { ExternalLink, Github, Plus } from 'lucide-vue-next'
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 /**
@@ -29,7 +29,7 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 1, rows: 1, y: 0, x: 6, id: 11 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   displayGrid: DisplayGrid.Always,
   pushItems: true,
@@ -38,30 +38,21 @@ const options = reactive<GridsterConfig>({
   swap: false,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
-const tick = ref(0)
+const { addItem: addGridsterItem, removeItem: removeGridsterItem, updateOptions } = useGridster()
 function changedOptions() {
-  tick.value++
+  updateOptions(options)
 }
 
 function addItem() {
   const lastId = dashboard.value.at(-1)?.id ?? 0
-  dashboard.value.push({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
+  addGridsterItem({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
 }
 function removeItem(_e: MouseEvent | TouchEvent, item: ItemExtras) {
-  dashboard.value.splice(dashboard.value.indexOf(item), 1)
+  removeGridsterItem(item)
 }
 
-const optionsForGridster = computed<GridsterConfig>(() => {
-  void tick.value
-  return {
-    ...options,
-    pushDirections: options.pushDirections ? { ...options.pushDirections } : undefined,
-    draggable: options.draggable ? { ...options.draggable } : undefined,
-    resizable: options.resizable ? { ...options.resizable } : undefined,
-  }
-})
 </script>
 
 <template>
@@ -151,11 +142,11 @@ const optionsForGridster = computed<GridsterConfig>(() => {
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center">
           <button

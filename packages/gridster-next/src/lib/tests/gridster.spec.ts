@@ -109,6 +109,122 @@ describe('gridster position helpers', () => {
     expect(changes).toBe(1)
   })
 
+  it('pushes collided items when an item is resized from external data changes', () => {
+    const gridster = createGridster({
+      draggable: { enabled: true },
+      pushItems: true,
+      maxCols: 6,
+      maxRows: 3,
+    })
+    const source = { x: 0, y: 0, cols: 1, rows: 1, id: 'source' }
+    const target = { x: 1, y: 0, cols: 1, rows: 1, id: 'target' }
+    const sourceComponent = createItem(gridster, source)
+    const targetComponent = createItem(gridster, target)
+    gridster.runtime.grid = [sourceComponent, targetComponent]
+    sourceComponent.init = true
+    targetComponent.init = true
+
+    const resizedSource = { ...source, cols: 2 }
+    sourceComponent.setItem(resizedSource)
+    sourceComponent.checkItemChanges(resizedSource, source)
+
+    expect(resizedSource).toMatchObject({ x: 0, y: 0, cols: 2, rows: 1 })
+    expect(target).toMatchObject({ x: 2, y: 0 })
+    expect(gridster.checkCollision(sourceComponent.$item())).toBe(false)
+  })
+
+  it('rolls back external item changes that collide when push is disabled', () => {
+    const gridster = createGridster({
+      pushItems: false,
+      maxCols: 6,
+      maxRows: 3,
+    })
+    const source = { x: 0, y: 0, cols: 1, rows: 1, id: 'source' }
+    const target = { x: 1, y: 0, cols: 1, rows: 1, id: 'target' }
+    const sourceComponent = createItem(gridster, source)
+    const targetComponent = createItem(gridster, target)
+    gridster.runtime.grid = [sourceComponent, targetComponent]
+    sourceComponent.init = true
+    targetComponent.init = true
+
+    const resizedSource = { ...source, cols: 2 }
+    sourceComponent.setItem(resizedSource)
+    sourceComponent.checkItemChanges(resizedSource, source)
+
+    expect(resizedSource).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+    expect(target).toMatchObject({ x: 1, y: 0 })
+    expect(gridster.checkCollision(sourceComponent.$item())).toBe(false)
+  })
+
+  it('keeps outer padding in render state when updateGrid grows columns', () => {
+    const gridster = createGridster({
+      displayGrid: 'always',
+      margin: 10,
+      outerMargin: true,
+      minCols: 6,
+      maxCols: 12,
+      minRows: 4,
+      maxRows: 4,
+    })
+    sizeElement(gridster.el, 800, 400)
+    gridster.curWidth = 800
+    gridster.curHeight = 400
+    gridster.curColWidth = 100
+    gridster.curRowHeight = 100
+    gridster.columns = 6
+    gridster.rows = 4
+    const item = createItem(gridster, { x: 7, y: 0, cols: 1, rows: 1 })
+    gridster.runtime.grid = [item]
+    gridster.render.setStyles({
+      'padding-left': '',
+      'padding-right': '',
+      'padding-top': '',
+      'padding-bottom': '',
+    })
+
+    gridster.updateGrid()
+
+    expect(gridster.columns).toBe(8)
+    expect(gridster.render.state.value.style).toMatchObject({
+      'padding-left': '10px',
+      'padding-right': '10px',
+      'padding-top': '10px',
+      'padding-bottom': '10px',
+    })
+  })
+
+  it('resets hidden fit scroll offsets after drag-driven column growth settles', () => {
+    const gridster = createGridster({
+      gridType: GridType.Fit,
+      displayGrid: 'always',
+      margin: 10,
+      outerMargin: true,
+      minCols: 6,
+      maxCols: 12,
+      minRows: 4,
+      maxRows: 4,
+    })
+    sizeElement(gridster.el, 800, 400)
+    gridster.curWidth = 800
+    gridster.curHeight = 400
+    gridster.curColWidth = 100
+    gridster.curRowHeight = 100
+    gridster.columns = 12
+    gridster.rows = 4
+    Object.defineProperties(gridster.el, {
+      scrollLeft: { configurable: true, writable: true, value: 10 },
+      scrollTop: { configurable: true, writable: true, value: 10 },
+    })
+    gridster.el.scrollLeft = 10
+    gridster.el.scrollTop = 10
+    gridster.dragInProgress = false
+
+    gridster.updateGrid()
+
+    expect(gridster.el.scrollLeft).toBe(0)
+    expect(gridster.el.scrollTop).toBe(0)
+  })
+
   it('refreshes merged item config when the Vue prop item changes', () => {
     const gridster = createGridster({ itemChangeCallback: vi.fn(), maxCols: 5, maxRows: 5 })
     gridster.curColWidth = 100
@@ -146,6 +262,60 @@ describe('gridster position helpers', () => {
     )
 
     warn.mockRestore()
+  })
+
+  it('handles colliding addItem paths when warnings or auto-position are disabled', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const warningGridster = createGridster({
+      disableWarnings: true,
+      disableAutoPositionOnConflict: true,
+    })
+    const warningFirst = createItem(warningGridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const warningSecond = createItem(warningGridster, { x: 0, y: 0, cols: 1, rows: 1 })
+
+    warningGridster.addItemComponent(warningFirst)
+    warningGridster.addItemComponent(warningSecond)
+
+    expect(warn).not.toHaveBeenCalled()
+    expect(warningSecond.notPlaced).toBe(true)
+
+    const autoGridster = createGridster({
+      disableWarnings: true,
+      disableAutoPositionOnConflict: false,
+      minCols: 3,
+      minRows: 1,
+      maxCols: 3,
+      maxRows: 1,
+    })
+    const autoFirst = createItem(autoGridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const autoSecond = createItem(autoGridster, { x: 0, y: 0, cols: 1, rows: 1 })
+
+    autoGridster.addItemComponent(autoFirst)
+    autoGridster.addItemComponent(autoSecond)
+
+    expect(autoSecond.notPlaced).toBe(false)
+    expect(autoSecond.$item()).toMatchObject({ x: 1, y: 0 })
+
+    warn.mockRestore()
+  })
+
+  it('clears preview state and emits callbacks when removing the moving item', () => {
+    const itemRemovedCallback = vi.fn()
+    const gridster = createGridster({ itemRemovedCallback })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const itemRemoved = vi.fn()
+    const previewStyle = vi.spyOn(gridster, 'previewStyle')
+    gridster.runtime.grid = [item]
+    gridster.movingItem = item.$item()
+    gridster.onItemRemoved(itemRemoved)
+
+    gridster.removeItemComponent(item)
+
+    expect(gridster.runtime.grid).toEqual([])
+    expect(gridster.movingItem).toBeNull()
+    expect(previewStyle).toHaveBeenCalled()
+    expect(itemRemovedCallback).toHaveBeenCalledWith(item.item(), item)
+    expect(itemRemoved).toHaveBeenCalledWith({ item: item.item(), itemComponent: item })
   })
 
   it('recomputes grid column style when direction changes', () => {
@@ -460,6 +630,62 @@ describe('gridster position helpers', () => {
     gridster.onResize()
 
     expect(calculateLayout).not.toHaveBeenCalled()
+  })
+
+  it('updates display-grid classes for drag, mobile, and none modes', () => {
+    const gridster = createGridster({ displayGrid: 'onDrag&Resize', minCols: 2, minRows: 2 })
+    gridster.curWidth = 200
+    gridster.curHeight = 200
+    gridster.curColWidth = 100
+    gridster.curRowHeight = 100
+    gridster.columns = 2
+    gridster.rows = 2
+
+    gridster.dragInProgress = true
+    gridster.updateGrid()
+    expect(gridster.render.state.value.classMap['display-grid']).toBe(true)
+
+    gridster.dragInProgress = false
+    gridster.updateGrid()
+    expect(gridster.render.state.value.classMap['display-grid']).toBe(false)
+
+    gridster.config.setOptionsSource({ ...gridster.config.options(), displayGrid: 'always' })
+    gridster.mobile = true
+    gridster.updateGrid()
+    expect(gridster.render.state.value.classMap['display-grid']).toBe(false)
+
+    gridster.mobile = false
+    gridster.config.setOptionsSource({ ...gridster.config.options(), displayGrid: 'none' })
+    gridster.updateGrid()
+    expect(gridster.render.state.value.classMap['display-grid']).toBe(false)
+  })
+
+  it('calculates layout with mobile grid size and without outer margins', () => {
+    const gridster = createGridster({
+      setGridSize: true,
+      outerMargin: false,
+      margin: 10,
+      minCols: 2,
+      minRows: 2,
+    })
+    sizeElement(gridster.el, 200, 200)
+    gridster.curWidth = 200
+    gridster.curHeight = 200
+    gridster.columns = 2
+    gridster.rows = 2
+    gridster.mobile = true
+
+    gridster.calculateLayout()
+
+    expect(gridster.render.state.value.classMap.gridSize).toBe(true)
+    expect(gridster.render.state.value.style).toMatchObject({
+      'padding-left': '0px',
+      'padding-right': '0px',
+      'padding-top': '0px',
+      'padding-bottom': '0px',
+    })
+    expect(gridster.render.state.value.style.width).toBeUndefined()
+    expect(gridster.render.state.value.style.height).toBeUndefined()
   })
 
   it('detects mobile breakpoints and toggles the mobile class in both directions', () => {

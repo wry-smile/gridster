@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '../src/lib'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { DirTypes, DisplayGrid, Gridster, GridsterItem, GridType } from '../src/lib'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { DirTypes, DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '../src/lib'
 
 interface ItemExtras extends GridsterItemConfig {
   id: number
@@ -28,12 +28,89 @@ const mobileItems = ref<ItemExtras[]>([
   { id: 3, cols: 1, rows: 1, x: 4, y: 0 },
 ])
 
-const currentItems = computed(() => {
-  switch (scenario.value) {
-    case 'rtl-ltr': return rtlItems.value
-    case 'mobile': return mobileItems.value
-    default: return dragItems.value
-  }
+const marginGrowItems = ref<ItemExtras[]>([
+  { id: 1, cols: 1, rows: 1, x: 3, y: 0 },
+  { id: 2, cols: 1, rows: 1, x: 0, y: 0 },
+])
+
+const publicApiItems = ref<ItemExtras[]>([
+  { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
+])
+
+const publicApiOptions: GridsterConfig = {
+  gridType: GridType.Fit,
+  displayGrid: DisplayGrid.Always,
+  margin: 10,
+  minCols: 4,
+  maxCols: 4,
+  minRows: 3,
+  maxRows: 3,
+  pushItems: true,
+  draggable: { enabled: true },
+  resizable: { enabled: true },
+}
+
+const PublicApiControls = defineComponent({
+  setup() {
+    const publicApi = useGridster()
+
+    function addPublicApiItem() {
+      publicApi.addItem({ id: 2, cols: 1, rows: 1, x: 1, y: 0 })
+    }
+
+    function growPublicApiItem() {
+      const item = publicApi.getItem(currentItem => currentItem.id === 1)
+      if (!item) {
+        return
+      }
+      publicApi.updateItem(item, { cols: 2, rows: 2 })
+    }
+
+    function removePublicApiItem() {
+      publicApi.removeItem(currentItem => currentItem.id === 2)
+    }
+
+    function hidePublicApiGrid() {
+      publicApi.updateOptions({ displayGrid: DisplayGrid.None })
+    }
+
+    return () => h('div', [
+      h('button', { 'type': 'button', 'data-testid': 'api-add', 'onClick': addPublicApiItem }, 'Add'),
+      h('button', { 'type': 'button', 'data-testid': 'api-grow', 'onClick': growPublicApiItem }, 'Grow'),
+      h('button', { 'type': 'button', 'data-testid': 'api-remove', 'onClick': removePublicApiItem }, 'Remove'),
+      h('button', { 'type': 'button', 'data-testid': 'api-hide-grid', 'onClick': hidePublicApiGrid }, 'Hide grid'),
+    ])
+  },
+})
+
+const currentItems = computed<ItemExtras[]>({
+  get: () => {
+    switch (scenario.value) {
+      case 'rtl-ltr': return rtlItems.value
+      case 'mobile': return mobileItems.value
+      case 'margin-grow': return marginGrowItems.value
+      case 'public-api': return publicApiItems.value
+      default: return dragItems.value
+    }
+  },
+  set: (items) => {
+    switch (scenario.value) {
+      case 'rtl-ltr':
+        rtlItems.value = items
+        break
+      case 'mobile':
+        mobileItems.value = items
+        break
+      case 'margin-grow':
+        marginGrowItems.value = items
+        break
+      case 'public-api':
+        publicApiItems.value = items
+        break
+      default:
+        dragItems.value = items
+    }
+  },
 })
 
 const currentItemsJson = computed(() => JSON.stringify(currentItems.value))
@@ -80,6 +157,23 @@ const currentOptions = computed<GridsterConfig>(() => {
         draggable: { enabled: false },
         resizable: { enabled: true },
       }
+    case 'margin-grow':
+      return {
+        gridType: GridType.Fit,
+        displayGrid: DisplayGrid.Always,
+        margin: 10,
+        outerMargin: true,
+        minCols: 4,
+        maxCols: 12,
+        minRows: 3,
+        maxRows: 3,
+        pushItems: false,
+        swap: false,
+        draggable: { enabled: true },
+        resizable: { enabled: false },
+      }
+    case 'public-api':
+      return publicApiOptions
     default:
       return {
         gridType: GridType.Fit,
@@ -150,11 +244,12 @@ defineExpose({
     <button type="button" data-testid="set-rtl" @click="setDirection(DirTypes.RTL)">
       RTL
     </button>
-    <Gridster :options="currentOptions">
+    <Gridster v-model:items="currentItems" :options="currentOptions">
+      <PublicApiControls v-if="scenario === 'public-api'" />
       <GridsterItem
-        v-for="item in currentItems"
+        v-for="(item, index) in currentItems"
         :key="`${scenario}-${item.id}`"
-        :item="item"
+        v-model:item="currentItems[index]"
         :data-item-id="item.id"
         @update:item="updateCurrentItem(item.id, $event)"
       >

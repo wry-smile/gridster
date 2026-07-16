@@ -2,7 +2,7 @@
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
 import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
 import { ExternalLink, Github, Search } from 'lucide-vue-next'
-import { computed, nextTick, reactive, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 import SectionHeader from '@/components/SectionHeader.vue'
 import GridsterStage from '@/components/GridsterStage.vue'
@@ -84,14 +84,14 @@ const apiDashboard = ref<Array<GridsterItemConfig & { id: number, label: string 
   { id: 2, label: 'API #2', x: 2, y: 0, cols: 1, rows: 1 },
 ])
 
-const apiOptions = reactive<GridsterConfig>({
+const apiOptions: GridsterConfig = {
   gridType: GridType.Fit,
   displayGrid: DisplayGrid.Always,
   minCols: 4,
   minRows: 3,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
 const filteredGridsterConfig = computed(() =>
   filterRows(gridsterConfigRows as unknown as Array<Record<string, string | undefined>>, query.value),
@@ -171,11 +171,11 @@ function runPositionApi() {
         <code class="text-xs text-slate-600">{{ apiStatus }}</code>
       </div>
       <GridsterStage height="260px">
-        <Gridster ref="gridsterRef" :options="apiOptions">
+        <Gridster ref="gridsterRef" v-model:items="apiDashboard" :options="apiOptions">
           <GridsterItem
-            v-for="item in apiDashboard"
+            v-for="(item, index) in apiDashboard"
             :key="item.id"
-            :item="item"
+            v-model:item="apiDashboard[index]"
           >
             <div class="w-full h-full flex items-center justify-center text-sm">
               {{ item.label }}

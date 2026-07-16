@@ -52,6 +52,7 @@
   display: none;
   transition: transform 0.3s;
   box-sizing: border-box;
+  pointer-events: none;
 }
 
 .gridster.display-grid .gridster-column,

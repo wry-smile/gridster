@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { ExternalLink, Github, Plus, Trash2 } from 'lucide-vue-next'
 /**
  * EmptyCellView — angular sections/emptyCell. enableEmptyCell{Click,
  * ContextMenu, Drop, Drag} + 4 callbacks.
  */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster-next/styles.css'
@@ -14,10 +14,11 @@ import '@wry-smile/gridster-next/styles.css'
 interface ItemExtras extends GridsterItemConfig { id: number }
 
 const lastEvent = ref('(no empty-cell event yet)')
+const { addItem: addGridsterItem, removeItem: removeGridsterItem, updateOptions } = useGridster()
 
 function addFromEmptyCell(type: string, item: GridsterItemConfig) {
   const nextId = (dashboard.value.at(-1)?.id ?? 0) + 1
-  dashboard.value.push({ ...item, id: nextId })
+  addGridsterItem({ ...item, id: nextId })
   lastEvent.value = `${type} (${(item as any).x ?? '?'},${(item as any).y ?? '?'})`
 }
 
@@ -39,7 +40,7 @@ const dashboard = ref<ItemExtras[]>([
   { id: 2, cols: 2, rows: 2, x: 2, y: 0 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   displayGrid: DisplayGrid.Always,
   minCols: 6,
@@ -58,23 +59,21 @@ const options = reactive<GridsterConfig>({
   ignoreMarginInRow: false,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
-
-const tick = ref(0)
-function changedOptions() {
-  tick.value++
 }
-const optionsForGridster = computed(() => options)
+
+function changedOptions() {
+  updateOptions(options)
+}
 
 function addItem() {
   const nextId = (dashboard.value.at(-1)?.id ?? 0) + 1
-  dashboard.value.push({ id: nextId, x: 0, y: 0, cols: 1, rows: 1 })
+  addGridsterItem({ id: nextId, x: 0, y: 0, cols: 1, rows: 1 })
 }
 
 function removeItem(event: MouseEvent | TouchEvent, item: ItemExtras) {
   event.preventDefault()
   event.stopPropagation()
-  dashboard.value.splice(dashboard.value.indexOf(item), 1)
+  removeGridsterItem(item)
 }
 
 function dragStartHandler(event: DragEvent) {
@@ -163,11 +162,11 @@ function dragStartHandler(event: DragEvent) {
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm relative">
           #{{ item.id }}

@@ -1,30 +1,29 @@
 import type { Ref } from 'vue'
 import type { GridsterConfig } from '../../config/gridsterConfig'
-import type { GridsterItemConfig } from '../../types/gridsterItemConfig'
+import type { GridsterInstance } from './createGridsterPublicApi'
 import type { GridsterPreviewBridge, GridsterStore } from './createGridsterStore'
-import { isReactive, isRef, onBeforeUnmount, onMounted, toValue, watch } from 'vue'
+import { onBeforeUnmount, onMounted, toValue, watch } from 'vue'
 import { GridsterConfigService } from '../../config/gridsterConfig.constant'
+import { createGridsterPublicApi } from './createGridsterPublicApi'
 import { createGridsterStore } from './createGridsterStore'
 import { provideGridsterStore, tryUseGridsterStore } from './useGridsterStore'
 
 export type GridsterUseOptions = GridsterConfig | Ref<GridsterConfig | undefined>
-export type GridsterUseItems<T extends GridsterItemConfig = GridsterItemConfig> = Ref<T[]>
 
 export function useGridster(
   optionsRef: Ref<GridsterConfig | undefined>,
   rootRef: Ref<HTMLElement | null>,
   previewRef: Ref<GridsterPreviewBridge | null>,
 ): GridsterStore
-export function useGridster<T extends GridsterItemConfig>(options: GridsterUseOptions, items: GridsterUseItems<T>): GridsterStore
-export function useGridster(options: GridsterUseOptions): GridsterStore
-export function useGridster(): GridsterStore
+export function useGridster(options: GridsterUseOptions): GridsterInstance
+export function useGridster(): GridsterInstance
 export function useGridster(
   optionsRef?: GridsterUseOptions,
-  rootRef?: Ref<HTMLElement | null> | GridsterUseItems,
+  rootRef?: Ref<HTMLElement | null>,
   previewRef?: Ref<GridsterPreviewBridge | null>,
-): GridsterStore {
+): GridsterStore | GridsterInstance {
   if (!optionsRef || !rootRef || !previewRef) {
-    return useConsumerGridster(optionsRef, isGridsterItemsRef(rootRef) ? rootRef : undefined)
+    return useConsumerGridster(optionsRef)
   }
 
   const componentRootRef = rootRef as Ref<HTMLElement | null>
@@ -64,62 +63,19 @@ export function useGridster(
   return gridster
 }
 
-function useConsumerGridster(options?: GridsterUseOptions, items?: GridsterUseItems): GridsterStore {
+function useConsumerGridster(options?: GridsterUseOptions): GridsterInstance {
   const existingStore = tryUseGridsterStore()
   const gridster = existingStore ?? provideGridsterStore(createGridsterStore(() => resolveOptions(options), createPlaceholderElement()))
 
   if (options) {
-    gridster.config.setOptionsSource(() => resolveOptions(options))
-    watchConsumerOptions(options, gridster)
-  }
-  if (items) {
-    bindItems(gridster, items)
+    gridster.config.setOptionsSource(resolveOptions(options))
   }
 
-  return gridster
-}
-
-function watchConsumerOptions(options: GridsterUseOptions, gridster: GridsterStore): void {
-  if (!isRef(options) && !isReactive(options)) {
-    return
-  }
-
-  if (!isRef(options)) {
-    watch(
-      options,
-      () => {
-        gridster.config.setOptionsSource(() => resolveOptions(options))
-        if (!gridster.modules.scheduler.isDestroyed()) {
-          gridster.applyOptionsEffect()
-        }
-      },
-      { deep: true },
-    )
-    return
-  }
-
-  watch(
-    options,
-    () => {
-      gridster.config.setOptionsSource(() => resolveOptions(options))
-      if (!gridster.modules.scheduler.isDestroyed()) {
-        gridster.applyOptionsEffect()
-      }
-    },
-    { deep: true },
-  )
-}
-
-function bindItems(gridster: GridsterStore, items: GridsterUseItems): void {
-  gridster.runtime.items = items as Ref<GridsterItemConfig[]>
+  return createGridsterPublicApi(gridster)
 }
 
 function resolveOptions(options?: GridsterUseOptions): GridsterConfig {
   return toValue(options) ?? GridsterConfigService
-}
-
-function isGridsterItemsRef(value: unknown): value is GridsterUseItems {
-  return isRef(value) && Array.isArray(value.value)
 }
 
 function createPlaceholderElement(): HTMLElement {

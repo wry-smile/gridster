@@ -415,6 +415,69 @@ describe('gridsterResizable service', () => {
     expect(target.$item()).toMatchObject({ x: 2, cols: 1 })
   })
 
+  it('shrinks collided items horizontally with pushResizeItems while aspect ratio and boundary control are enabled', () => {
+    const gridster = createGridster({
+      enableBoundaryControl: true,
+      itemAspectRatio: 1,
+      pushItems: true,
+      pushResizeItems: true,
+      disablePushOnResize: true,
+    })
+    const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const target = createItem(gridster, { x: 1, y: 0, cols: 3, rows: 3 })
+    gridster.runtime.grid = [source, target]
+    prepareResize(source)
+    source.resize.resizeEventScrollType.east = true
+    source.resize.hasRatio = true
+
+    ;(source.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 250, clientY: 0 }))
+
+    expect(source.$item()).toMatchObject({ x: 0, y: 0, cols: 3, rows: 3 })
+    expect(target.$item()).toMatchObject({ x: 3, y: 0, cols: 1, rows: 3 })
+  })
+
+  it('shrinks collided items vertically with pushResizeItems while aspect ratio and boundary control are enabled', () => {
+    const gridster = createGridster({
+      enableBoundaryControl: true,
+      itemAspectRatio: 1,
+      pushItems: true,
+      pushResizeItems: true,
+      disablePushOnResize: true,
+    })
+    const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const target = createItem(gridster, { x: 0, y: 1, cols: 3, rows: 3 })
+    gridster.runtime.grid = [source, target]
+    prepareResize(source)
+    source.resize.resizeEventScrollType.south = true
+    source.resize.hasRatio = true
+
+    ;(source.resize as any).handleSouth(new MouseEvent('mousemove', { clientX: 0, clientY: 250 }))
+
+    expect(source.$item()).toMatchObject({ x: 0, y: 0, cols: 3, rows: 3 })
+    expect(target.$item()).toMatchObject({ x: 0, y: 3, cols: 3, rows: 1 })
+  })
+
+  it('rolls back when pushResizeItems cannot shrink a collided item after aspect-ratio growth', () => {
+    const gridster = createGridster({
+      enableBoundaryControl: true,
+      itemAspectRatio: 1,
+      pushItems: true,
+      pushResizeItems: true,
+      disablePushOnResize: true,
+    })
+    const source = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const target = createItem(gridster, { x: 1, y: 0, cols: 1, rows: 1 })
+    gridster.runtime.grid = [source, target]
+    prepareResize(source)
+    source.resize.resizeEventScrollType.east = true
+    source.resize.hasRatio = true
+
+    ;(source.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 250, clientY: 0 }))
+
+    expect(source.$item()).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+    expect(target.$item()).toMatchObject({ x: 1, y: 0, cols: 1, rows: 1 })
+  })
+
   it('maps RTL east handle movement through the west resize path', () => {
     const gridster = createGridster({ dirType: DirTypes.RTL })
     const item = createItem(gridster, { x: 2, y: 0, cols: 2, rows: 1 })
@@ -466,6 +529,45 @@ describe('gridsterResizable service', () => {
     item.resize.dragStop(new MouseEvent('mouseup', { clientX: 0, clientY: 0 }))
   })
 
+  it('calls resize start callback and hook with the source item and component', () => {
+    const start = vi.fn()
+    const gridster = createGridster({ resizable: { enabled: true, start } })
+    const itemConfig = { x: 0, y: 0, cols: 1, rows: 1 }
+    const item = createItem(gridster, itemConfig)
+    const event = handleEvent('handle-e', 100, 50)
+    const resizeStart = vi.fn()
+    gridster.onResizeStart(resizeStart)
+
+    item.resize.dragStart(event)
+
+    expect(start).toHaveBeenCalledWith(itemConfig, item, event)
+    expect(resizeStart).toHaveBeenCalledWith({
+      item: itemConfig,
+      itemComponent: item,
+      event,
+    })
+
+    item.resize.dragStop(new MouseEvent('mouseup', { clientX: 100, clientY: 50 }))
+  })
+
+  it('applies configured scale while resizing from pointer movement', () => {
+    const gridster = createGridster({ scale: 2 })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    gridster.runtime.grid = [item]
+    item.left = 0
+    item.top = 0
+    item.width = 100
+    item.height = 100
+
+    item.resize.dragStart(handleEvent('handle-e', 100, 50))
+    item.resize.dragMove(new MouseEvent('mousemove', { clientX: 300, clientY: 50 }))
+
+    expect(item.$item().cols).toBe(2)
+    expect(item.resize.lastMouse).toMatchObject({ clientX: 300, clientY: 50 })
+
+    item.resize.dragStop(new MouseEvent('mouseup', { clientX: 300, clientY: 50 }))
+  })
+
   it('throws when dragMove is called without a selected resize direction', () => {
     const gridster = createGridster()
     const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
@@ -475,6 +577,226 @@ describe('gridsterResizable service', () => {
     expect(() => item.resize.dragMove(new MouseEvent('mousemove', { clientX: 10, clientY: 10 }))).toThrow(
       'The `directionFunction` has not been set before calling `dragMove`.',
     )
+  })
+
+  it('ignores drag move and stop when no resize interaction is active', () => {
+    const gridster = createGridster()
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const moveEvent = new MouseEvent('mousemove')
+    const stopEvent = new MouseEvent('mouseup')
+    const moveStopPropagation = vi.spyOn(moveEvent, 'stopPropagation')
+    const stopStopPropagation = vi.spyOn(stopEvent, 'stopPropagation')
+
+    item.resize.dragMove(moveEvent)
+    item.resize.dragStop(stopEvent)
+
+    expect(moveStopPropagation).not.toHaveBeenCalled()
+    expect(stopStopPropagation).not.toHaveBeenCalled()
+    expect(gridster.dragInProgress).toBe(false)
+  })
+
+  it('starts immediately when resize delay is disabled', () => {
+    const gridster = createGridster({ resizable: { enabled: true, delayStart: 0 } })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const dragStart = vi.spyOn(item.resize, 'dragStart').mockImplementation(() => {})
+    const event = handleEvent('handle-e', 10, 10)
+
+    item.resize.dragStartDelay(event)
+
+    expect(dragStart).toHaveBeenCalledWith(event)
+  })
+
+  it('clamps north and west resize edges at the grid boundary', () => {
+    const gridster = createGridster({ enableBoundaryControl: true })
+    const item = createItem(gridster, { x: 1, y: 1, cols: 2, rows: 2 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.left = 100
+    item.resize.top = 100
+    item.resize.right = 300
+    item.resize.bottom = 300
+    item.resize.width = 200
+    item.resize.height = 200
+    item.resize.diffLeft = 0
+    item.resize.diffTop = 0
+
+    ;(item.resize as any).handleNorth(new MouseEvent('mousemove', { clientX: 0, clientY: -500 }))
+    ;(item.resize as any).handleWest(new MouseEvent('mousemove', { clientX: -500, clientY: 0 }))
+
+    expect(item.resize.top).toBe(0)
+    expect(item.resize.left).toBe(0)
+    expect(item.$item()).toMatchObject({ x: 0, y: 0, cols: 3, rows: 3 })
+  })
+
+  it('rolls back item and render size when resize collision remains', () => {
+    const gridster = createGridster()
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    gridster.runtime.grid = [item]
+    vi.spyOn(gridster, 'checkCollision').mockReturnValue(true)
+    prepareResize(item)
+
+    ;(item.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 250, clientY: 0 }))
+
+    expect(item.$item()).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+    expect(item.render.state.value.style.width).toBe('100px')
+  })
+
+  it('preserves aspect ratio from vertical resize handles', () => {
+    const gridster = createGridster({
+      itemAspectRatio: 1,
+      maxItemCols: 3,
+      maxItemRows: 3,
+      minItemCols: 1,
+      minItemRows: 1,
+    })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.width = 100
+    item.resize.height = 100
+    item.resize.right = 100
+    item.resize.bottom = 100
+    item.resize.diffBottom = 0
+    item.resize.resizeEventScrollType.south = true
+    item.resize.hasRatio = true
+
+    ;(item.resize as any).handleSouth(new MouseEvent('mousemove', { clientX: 0, clientY: 500 }))
+
+    expect(item.resize.width).toBe(300)
+    expect(item.resize.height).toBe(300)
+    expect(item.$item()).toMatchObject({ cols: 3, rows: 3 })
+  })
+
+  it('adjusts north and west edges when aspect ratio is bounded by the grid', () => {
+    const gridster = createGridster({
+      enableBoundaryControl: true,
+      itemAspectRatio: 1,
+      maxItemCols: 10,
+      maxItemRows: 10,
+    })
+    const item = createItem(gridster, { x: 1, y: 1, cols: 2, rows: 2 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.left = 100
+    item.resize.top = 100
+    item.resize.right = 300
+    item.resize.bottom = 300
+    item.resize.width = 200
+    item.resize.height = 200
+    item.resize.diffLeft = 0
+    item.resize.diffTop = 0
+    item.resize.resizeEventScrollType.north = true
+    item.resize.resizeEventScrollType.west = true
+    item.resize.hasRatio = true
+
+    ;(item.resize as any).handleNorthWest(new MouseEvent('mousemove', { clientX: -500, clientY: -500 }))
+
+    expect(item.resize.left).toBe(0)
+    expect(item.resize.top).toBe(0)
+    expect(item.resize.width).toBe(300)
+    expect(item.resize.height).toBe(300)
+    expect(item.$item()).toMatchObject({ x: 0, y: 0, cols: 3, rows: 3 })
+  })
+
+  it('clamps south aspect-ratio growth to the grid boundary', () => {
+    const gridster = createGridster({
+      enableBoundaryControl: true,
+      itemAspectRatio: 1,
+      maxItemCols: 10,
+      maxItemRows: 10,
+    })
+    const item = createItem(gridster, { x: 0, y: 7, cols: 1, rows: 1 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.top = 700
+    item.resize.left = 0
+    item.resize.right = 100
+    item.resize.bottom = 800
+    item.resize.width = 100
+    item.resize.height = 100
+    item.resize.diffBottom = 0
+    item.resize.resizeEventScrollType.south = true
+    item.resize.hasRatio = true
+
+    ;(item.resize as any).handleSouth(new MouseEvent('mousemove', { clientX: 0, clientY: 1200 }))
+
+    expect(item.resize.height).toBe(300)
+    expect(item.resize.width).toBe(300)
+    expect(item.$item()).toMatchObject({ x: 0, y: 7, cols: 3, rows: 3 })
+  })
+
+  it('uses item aspect ratio and clamps horizontal resize to max rows', () => {
+    const gridster = createGridster({
+      maxItemCols: 10,
+      maxItemRows: 2,
+    })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1, itemAspectRatio: 1 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.width = 100
+    item.resize.height = 100
+    item.resize.right = 100
+    item.resize.bottom = 100
+    item.resize.diffRight = 0
+    item.resize.resizeEventScrollType.east = true
+    item.resize.hasRatio = true
+
+    ;(item.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 500, clientY: 0 }))
+
+    expect(item.resize.width).toBe(200)
+    expect(item.resize.height).toBe(200)
+    expect(item.$item()).toMatchObject({ cols: 2, rows: 2 })
+  })
+
+  it('uses item min rows to clamp horizontal aspect-ratio resize', () => {
+    const gridster = createGridster({
+      itemAspectRatio: 1,
+      minItemRows: 1,
+    })
+    const item = createItem(gridster, { x: 0, y: 0, cols: 4, rows: 4, minItemRows: 3 })
+    gridster.runtime.grid = [item]
+    prepareResize(item)
+    item.resize.width = 400
+    item.resize.height = 400
+    item.resize.right = 400
+    item.resize.bottom = 400
+    item.resize.diffRight = 0
+    item.resize.resizeEventScrollType.east = true
+    item.resize.hasRatio = true
+
+    ;(item.resize as any).handleEast(new MouseEvent('mousemove', { clientX: 50, clientY: 0 }))
+
+    expect(item.resize.width).toBe(300)
+    expect(item.resize.height).toBe(300)
+    expect(item.$item()).toMatchObject({ cols: 3, rows: 3 })
+  })
+
+  it('returns safely from resize commit/cancel helpers when push helpers are missing', () => {
+    const gridster = createGridster()
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+
+    item.resize.push = null!
+    item.resize.pushResize = null!
+
+    expect(() => item.resize.makeResize()).not.toThrow()
+    expect(() => item.resize.cancelResize()).not.toThrow()
+    expect(item.$item()).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+  })
+
+  it('clears pending resize completion timers on destroy', () => {
+    vi.useFakeTimers()
+    const gridster = createGridster()
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const setResizing = vi.spyOn(item, 'setResizing')
+
+    item.resize.dragStart(handleEvent('handle-e', 100, 50))
+    item.resize.dragStop(new MouseEvent('mouseup', { clientX: 100, clientY: 50 }))
+    item.resize.destroy()
+    vi.runOnlyPendingTimers()
+
+    expect(setResizing).toHaveBeenCalledTimes(2)
+    expect(setResizing).toHaveBeenNthCalledWith(1, true)
+    expect(setResizing).toHaveBeenNthCalledWith(2, false)
   })
 
   it('commits or cancels resize through async stop callback resolution', async () => {

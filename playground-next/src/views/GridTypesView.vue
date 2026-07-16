@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 /** GridTypesView — 6 GridType variants. */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster-next/styles.css'
@@ -16,25 +16,17 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 1, rows: 1, y: 1, x: 0, id: 4 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   fixedColWidth: 100,
   fixedRowHeight: 100,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
-const tick = ref(0)
-function changedOptions() {
-  tick.value++
 }
-const optionsForGridster = computed<GridsterConfig>(() => {
-  void tick.value
-  return {
-    ...options,
-    draggable: options.draggable ? { ...options.draggable } : undefined,
-    resizable: options.resizable ? { ...options.resizable } : undefined,
-  }
-})
+const { updateOptions } = useGridster()
+function changedOptions() {
+  updateOptions(options)
+}
 </script>
 
 <template>
@@ -57,11 +49,11 @@ const optionsForGridster = computed<GridsterConfig>(() => {
     </label>
   </div>
   <GridsterStage height="640px">
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm">
           #{{ item.id }}

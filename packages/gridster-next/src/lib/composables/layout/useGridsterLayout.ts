@@ -10,64 +10,14 @@ export function useGridsterLayout(gridster: Gridster) {
 
     gridster.setGridDimensions()
     const $options = gridster.config.$options()
-    const style: CommonGridStyle = {}
+    const { style, marginWidth, marginHeight } = getGridsterMarginStyle()
     if ($options.outerMargin) {
-      let marginWidth = -$options.margin
-      if ($options.outerMarginLeft !== null) {
-        marginWidth += $options.outerMarginLeft
-        style['padding-left'] = `${$options.outerMarginLeft}px`
-        gridster.render.setStyle('padding-left', `${$options.outerMarginLeft}px`)
-      }
-      else {
-        marginWidth += $options.margin
-        style['padding-left'] = `${$options.margin}px`
-        gridster.render.setStyle('padding-left', `${$options.margin}px`)
-      }
-      if ($options.outerMarginRight !== null) {
-        marginWidth += $options.outerMarginRight
-        style['padding-right'] = `${$options.outerMarginRight}px`
-        gridster.render.setStyle('padding-right', `${$options.outerMarginRight}px`)
-      }
-      else {
-        marginWidth += $options.margin
-        style['padding-right'] = `${$options.margin}px`
-        gridster.render.setStyle('padding-right', `${$options.margin}px`)
-      }
       gridster.curColWidth = (gridster.curWidth - marginWidth) / gridster.columns
-      let marginHeight = -$options.margin
-      if ($options.outerMarginTop !== null) {
-        marginHeight += $options.outerMarginTop
-        style['padding-top'] = `${$options.outerMarginTop}px`
-        gridster.render.setStyle('padding-top', `${$options.outerMarginTop}px`)
-      }
-      else {
-        marginHeight += $options.margin
-        style['padding-top'] = `${$options.margin}px`
-        gridster.render.setStyle('padding-top', `${$options.margin}px`)
-      }
-      if ($options.outerMarginBottom !== null) {
-        marginHeight += $options.outerMarginBottom
-        style['padding-bottom'] = `${$options.outerMarginBottom}px`
-        gridster.render.setStyle('padding-bottom', `${$options.outerMarginBottom}px`)
-      }
-      else {
-        marginHeight += $options.margin
-        style['padding-bottom'] = `${$options.margin}px`
-        gridster.render.setStyle('padding-bottom', `${$options.margin}px`)
-      }
       gridster.curRowHeight = ((gridster.curHeight - marginHeight) / gridster.rows) * $options.rowHeightRatio
     }
     else {
       gridster.curColWidth = (gridster.curWidth + $options.margin) / gridster.columns
       gridster.curRowHeight = ((gridster.curHeight + $options.margin) / gridster.rows) * $options.rowHeightRatio
-      style['padding-left'] = '0px'
-      style['padding-right'] = '0px'
-      style['padding-top'] = '0px'
-      style['padding-bottom'] = '0px'
-      gridster.render.setStyle('padding-left', '0px')
-      gridster.render.setStyle('padding-right', '0px')
-      gridster.render.setStyle('padding-top', '0px')
-      gridster.render.setStyle('padding-bottom', '0px')
     }
     gridster.modules.gridRenderer.updateGridster()
 
@@ -102,6 +52,7 @@ export function useGridsterLayout(gridster: Gridster) {
 
   function updateGrid(): void {
     const $options = gridster.config.$options()
+    gridster.render.setStyles(getGridsterMarginStyle().style)
     if ($options.displayGrid === 'always' && !gridster.mobile) {
       gridster.render.addClass('display-grid')
     }
@@ -115,13 +66,58 @@ export function useGridsterLayout(gridster: Gridster) {
     gridster.gridColumns.length = getNewArrayLength(gridster.columns, gridster.curWidth, gridster.curColWidth)
     gridster.gridRows.length = getNewArrayLength(gridster.rows, gridster.curHeight, gridster.curRowHeight)
     gridster.syncLayoutState()
+    resetHiddenFitScroll(gridster)
     gridster.notifyGridChange()
+  }
+
+  function getGridsterMarginStyle(): { style: CommonGridStyle, marginWidth: number, marginHeight: number } {
+    const $options = gridster.config.$options()
+    const style: CommonGridStyle = {}
+
+    if (!$options.outerMargin) {
+      style['padding-left'] = '0px'
+      style['padding-right'] = '0px'
+      style['padding-top'] = '0px'
+      style['padding-bottom'] = '0px'
+      return {
+        style,
+        marginWidth: 0,
+        marginHeight: 0,
+      }
+    }
+
+    const left = $options.outerMarginLeft !== null ? $options.outerMarginLeft : $options.margin
+    const right = $options.outerMarginRight !== null ? $options.outerMarginRight : $options.margin
+    const top = $options.outerMarginTop !== null ? $options.outerMarginTop : $options.margin
+    const bottom = $options.outerMarginBottom !== null ? $options.outerMarginBottom : $options.margin
+
+    style['padding-left'] = `${left}px`
+    style['padding-right'] = `${right}px`
+    style['padding-top'] = `${top}px`
+    style['padding-bottom'] = `${bottom}px`
+
+    return {
+      style,
+      marginWidth: -$options.margin + left + right,
+      marginHeight: -$options.margin + top + bottom,
+    }
   }
 
   return {
     calculateLayout,
     updateGrid,
+    getGridsterMarginStyle,
   }
 }
 
 export type GridsterLayout = ReturnType<typeof useGridsterLayout>
+
+export function resetHiddenFitScroll(gridster: Gridster): void {
+  const $options = gridster.config.$options()
+  if ($options.gridType !== 'fit' || gridster.mobile || gridster.dragInProgress) {
+    return
+  }
+
+  gridster.el.scrollLeft = 0
+  gridster.el.scrollTop = 0
+}

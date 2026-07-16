@@ -9,6 +9,7 @@ import type { GridsterItemEvents } from './useGridsterItemEvents'
 import { shallowRef } from 'vue'
 import { createGridsterRender } from '../../adapters/vueRenderer'
 import { merge } from '../../utils/gridsterUtils'
+import { createGridsterPush } from '../interaction/createGridsterPush'
 import { useGridsterDraggable } from '../interaction/useGridsterDraggable'
 import { useGridsterResizable } from '../interaction/useGridsterResizable'
 import { createGridsterItemEvents } from './useGridsterItemEvents'
@@ -194,21 +195,94 @@ export function createGridsterItem(options: GridsterItemOptions): GridsterItem {
     }
     const currentItem = $item()
     if (component.gridster.checkCollision(currentItem)) {
-      currentItem.x = oldValue.x || 0
-      currentItem.y = oldValue.y || 0
-      currentItem.cols = oldValue.cols || 1
-      currentItem.rows = oldValue.rows || 1
-      setSize()
+      if (pushItemChanges(newValue, oldValue)) {
+        commitItemChanges()
+      }
+      else {
+        rollbackItemChanges(oldValue)
+      }
     }
     else {
-      const source = item()
-      source.cols = currentItem.cols
-      source.rows = currentItem.rows
-      source.x = currentItem.x
-      source.y = currentItem.y
-      component.gridster.runtime.calculateLayout$.next()
-      itemChanged()
+      commitItemChanges()
     }
+  }
+
+  function commitItemChanges(): void {
+    const currentItem = $item()
+    const source = item()
+    source.cols = currentItem.cols
+    source.rows = currentItem.rows
+    source.x = currentItem.x
+    source.y = currentItem.y
+    component.gridster.runtime.calculateLayout$.next()
+    itemChanged()
+  }
+
+  function rollbackItemChanges(oldValue: GridsterItemConfig): void {
+    const currentItem = $item()
+    const source = item()
+    currentItem.x = oldValue.x || 0
+    currentItem.y = oldValue.y || 0
+    currentItem.cols = oldValue.cols || 1
+    currentItem.rows = oldValue.rows || 1
+    source.x = currentItem.x
+    source.y = currentItem.y
+    source.cols = currentItem.cols
+    source.rows = currentItem.rows
+    setSize()
+    component.gridster.runtime.calculateLayout$.next()
+    itemChanged()
+  }
+
+  function pushItemChanges(newValue: GridsterItemConfig, oldValue: GridsterItemConfig): boolean {
+    if (!config().$options().pushItems) {
+      return false
+    }
+
+    const push = createGridsterPush(component)
+    const directions = getPushDirections(newValue, oldValue, push)
+    for (const direction of directions) {
+      if (!push.pushItems(direction)) {
+        continue
+      }
+      if (!component.gridster.checkCollision($item(), true)) {
+        push.checkPushBack()
+        push.setPushedItems()
+        push.destroy()
+        return true
+      }
+      push.restoreItems()
+    }
+    push.destroy()
+    return false
+  }
+
+  function getPushDirections(newValue: GridsterItemConfig, oldValue: GridsterItemConfig, push: ReturnType<typeof createGridsterPush>): string[] {
+    const directions: string[] = []
+    const oldRight = oldValue.x + oldValue.cols
+    const newRight = newValue.x + newValue.cols
+    const oldBottom = oldValue.y + oldValue.rows
+    const newBottom = newValue.y + newValue.rows
+
+    if (newValue.x > oldValue.x || newRight > oldRight) {
+      directions.push(push.fromWest)
+    }
+    if (newValue.x < oldValue.x) {
+      directions.push(push.fromEast)
+    }
+    if (newValue.y > oldValue.y || newBottom > oldBottom) {
+      directions.push(push.fromNorth)
+    }
+    if (newValue.y < oldValue.y) {
+      directions.push(push.fromSouth)
+    }
+
+    for (const direction of [push.fromWest, push.fromNorth, push.fromEast, push.fromSouth]) {
+      if (!directions.includes(direction)) {
+        directions.push(direction)
+      }
+    }
+    return directions
   }
 
   function canBeDragged(): boolean {

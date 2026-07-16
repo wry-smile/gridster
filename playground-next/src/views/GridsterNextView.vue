@@ -3,6 +3,7 @@ import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-nex
 import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { Plus, RotateCcw } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
+import GridsterItemApiPanel from '@/components/GridsterItemApiPanel.vue'
 import GridsterItemHolder from '@/components/GridsterItemHolder.vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
@@ -18,7 +19,7 @@ const initialDashboard: NextItem[] = [
   { id: 1, x: 0, y: 0, cols: 2, rows: 1, label: 'Drag me' },
   { id: 2, x: 2, y: 0, cols: 2, rows: 2, label: 'Resize me' },
   { id: 3, x: 4, y: 0, cols: 1, rows: 1, label: 'Push target' },
-  { id: 4, x: 0, y: 1, cols: 1, rows: 1, hasContent: true },
+  { id: 4, x: 0, y: 1, cols: 2, rows: 1, label: 'Child API panel', hasContent: true },
   { id: 5, x: 1, y: 1, cols: 1, rows: 1, dragEnabled: false, resizeEnabled: false, label: 'Locked' },
 ]
 
@@ -44,7 +45,7 @@ const componentEvents = reactive({
 })
 const lastEvent = ref('ready')
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   displayGrid: DisplayGrid.Always,
   minCols: 6,
@@ -52,6 +53,7 @@ const options = reactive<GridsterConfig>({
   pushItems: true,
   pushResizeItems: true,
   swap: true,
+  allowMultiLayer: false,
   draggable: {
     enabled: true,
     ignoreContentClass: 'gridster-item-content',
@@ -83,7 +85,7 @@ const options = reactive<GridsterConfig>({
     events.removed++
     lastEvent.value = `removed: #${(item as NextItem).id}`
   },
-})
+}
 
 const dashboardSnapshot = computed(() => {
   return dashboard.value.map(item => ({
@@ -94,7 +96,10 @@ const dashboardSnapshot = computed(() => {
     rows: item.rows,
   }))
 })
+const gridster = useGridster(options)
+
 const {
+  updateOptions,
   onInit,
   onItemChange,
   onItemResize,
@@ -108,7 +113,42 @@ const {
   removeItem: removeGridsterItem,
   updateItem,
   setItems,
-} = useGridster(options, dashboard)
+} = gridster
+
+const dragEnabled = computed({
+  get: () => options.draggable?.enabled ?? false,
+  set: enabled => updateGridsterOptions({
+    draggable: {
+      ...options.draggable,
+      enabled,
+    },
+  }),
+})
+
+const resizeEnabled = computed({
+  get: () => options.resizable?.enabled ?? false,
+  set: enabled => updateGridsterOptions({
+    resizable: {
+      ...options.resizable,
+      enabled,
+    },
+  }),
+})
+
+const pushEnabled = computed({
+  get: () => options.pushItems ?? false,
+  set: pushItems => updateGridsterOptions({ pushItems }),
+})
+
+const swapEnabled = computed({
+  get: () => options.swap ?? false,
+  set: swap => updateGridsterOptions({ swap }),
+})
+
+function updateGridsterOptions(patch: GridsterConfig) {
+  Object.assign(options, patch)
+  updateOptions(options)
+}
 
 function itemId(item: GridsterItemConfig) {
   return (item as NextItem).id ?? '?'
@@ -122,6 +162,10 @@ function recordGridsterEvent(name: keyof typeof componentEvents, label: string, 
 function recordItemModelUpdate(item: GridsterItemConfig) {
   componentEvents.modelUpdate++
   lastEvent.value = `update:item: #${itemId(item)} (${item.x},${item.y})`
+}
+
+function recordChildApiAction(label: string) {
+  lastEvent.value = label
 }
 
 onInit(() => recordGridsterEvent('init', 'hook:onInit'))
@@ -147,7 +191,7 @@ function removeItem(event: MouseEvent | TouchEvent, item: NextItem) {
 
 function reset() {
   setItems(structuredClone(initialDashboard))
-  options.disableAutoPositionOnConflict = false
+  updateGridsterOptions({ disableAutoPositionOnConflict: false })
   events.init = 0
   events.change = 0
   events.resize = 0
@@ -178,7 +222,7 @@ function replaceDashboard() {
 }
 
 function insertConflictItem() {
-  options.disableAutoPositionOnConflict = true
+  updateGridsterOptions({ disableAutoPositionOnConflict: true })
   addGridsterItem({ id: 201, x: 0, y: 0, cols: 2, rows: 1, label: 'Conflict #201' })
   lastEvent.value = 'conflict-insert'
 }
@@ -239,19 +283,19 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
       Remove first
     </button>
     <label class="flex items-center gap-2 text-sm text-slate-700">
-      <input v-model="options.draggable!.enabled" type="checkbox" class="rounded">
+      <input v-model="dragEnabled" type="checkbox" class="rounded">
       Drag
     </label>
     <label class="flex items-center gap-2 text-sm text-slate-700">
-      <input v-model="options.resizable!.enabled" type="checkbox" class="rounded">
+      <input v-model="resizeEnabled" type="checkbox" class="rounded">
       Resize
     </label>
     <label class="flex items-center gap-2 text-sm text-slate-700">
-      <input v-model="options.pushItems" type="checkbox" class="rounded">
+      <input v-model="pushEnabled" type="checkbox" class="rounded">
       Push
     </label>
     <label class="flex items-center gap-2 text-sm text-slate-700">
-      <input v-model="options.swap" type="checkbox" class="rounded">
+      <input v-model="swapEnabled" type="checkbox" class="rounded">
       Swap
     </label>
     <span class="ml-auto text-xs font-mono text-slate-500">{{ lastEvent }}</span>
@@ -277,14 +321,20 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
 
   <div class="grid grid-cols-[minmax(0,1fr)_280px] gap-4 px-6 py-4">
     <GridsterStage height="560px" :padded="false">
-      <Gridster>
+      <Gridster v-model:items="dashboard">
         <GridsterItem
           v-for="(item, index) in dashboard"
           :key="item.id"
           v-model:item="dashboard[index]"
           @update:item="recordItemModelUpdate"
         >
+          <GridsterItemApiPanel
+            v-if="item.hasContent"
+            :item="item"
+            @action="recordChildApiAction"
+          />
           <GridsterItemHolder
+            v-else
             :item="item"
             show-drag-handle
             @remove="removeItem"

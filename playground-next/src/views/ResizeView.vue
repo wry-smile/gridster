@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster-next'
-import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster-next'
+import { Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster-next'
 import { ExternalLink, Github } from 'lucide-vue-next'
 /**
  * ResizeView — angular sections/resize. Toggle resizable handles + itemAspectRatio.
  */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster-next/styles.css'
@@ -20,7 +20,7 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 2, rows: 2, y: 4, x: 2, id: 5 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   itemAspectRatio: null,
   draggable: { enabled: true },
@@ -37,26 +37,12 @@ const options = reactive<GridsterConfig>({
       nw: true,
     },
   },
-})
-
-const tick = ref(0)
-function changedOptions() {
-  tick.value++
 }
 
-const optionsForGridster = computed<GridsterConfig>(() => {
-  void tick.value
-  return {
-    ...options,
-    draggable: options.draggable ? { ...options.draggable } : undefined,
-    resizable: options.resizable
-      ? {
-          ...options.resizable,
-          handles: { ...options.resizable.handles },
-        }
-      : undefined,
-  }
-})
+const { updateOptions } = useGridster()
+function changedOptions() {
+  updateOptions(options)
+}
 </script>
 
 <template>
@@ -129,11 +115,11 @@ const optionsForGridster = computed<GridsterConfig>(() => {
   </div>
 
   <GridsterStage height="640px">
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm text-slate-700">
           #{{ item.id }}

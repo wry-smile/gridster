@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, ExternalLink, Github } from 'lucide-vue-next'
  * TrackByView — reorders the dashboard, GridsterItem stabilises via `:key`
  * binding (vue equivalent of angular `trackBy`).
  */
-import { computed, reactive, ref, shallowRef, triggerRef } from 'vue'
+import { ref, shallowRef, triggerRef } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster-next/styles.css'
@@ -24,11 +24,11 @@ const dashboard = ref<ItemExtras[]>([
   { id: 44, cols: 1, rows: 1, x: 1, y: 1 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
 function swap(idxA: number, idxB: number) {
   const [a, b] = [dashboard.value[idxA], dashboard.value[idxB]]
@@ -59,7 +59,6 @@ function reload() {
   dashboard.value = next
 }
 
-const optionsForGridster = computed(() => options)
 const _trigger = importReactive
 </script>
 
@@ -83,11 +82,11 @@ const _trigger = importReactive
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
         v-for="(item, i) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[i]"
       >
         <div class="w-full h-full flex items-center justify-center gap-2">
           <span class="text-sm text-slate-700">id={{ item.id }}</span>

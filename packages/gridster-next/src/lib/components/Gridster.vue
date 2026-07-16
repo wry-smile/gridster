@@ -11,17 +11,21 @@ import type {
 } from '../composables/events/useGridsterHooks'
 import type { GridsterItemEventPayload } from '../composables/items/createGridsterItem'
 import type { GridsterConfig } from '../config/gridsterConfig'
-import { computed, toRef, useTemplateRef } from 'vue'
+import type { GridsterItemConfig } from '../types/gridsterItemConfig'
+import { computed, onBeforeUnmount, toRef, useTemplateRef, watch } from 'vue'
 import { useGridsterEventEmitters } from '../composables/events/useGridsterEvents'
+import { setGridsterItemsModel } from '../composables/store/createGridsterPublicApi'
 import { useGridster } from '../composables/store/useGridster'
 import { provideGridsterStore } from '../composables/store/useGridsterStore'
 import GridsterPreview from './GridsterPreview.vue'
 
 const props = defineProps<{
   options?: GridsterConfig
+  items?: GridsterItemConfig[]
 }>()
 
 const emit = defineEmits<{
+  'update:items': [items: GridsterItemConfig[]]
   'init': [payload: GridsterInitEventPayload]
   'destroy': [payload: GridsterEventPayload]
   'grid-size-changed': [payload: GridsterEventPayload]
@@ -44,12 +48,34 @@ const emit = defineEmits<{
 const rootRef = useTemplateRef<HTMLElement>('rootRef')
 const previewRef = useTemplateRef<InstanceType<typeof GridsterPreview>>('previewRef')
 const optionsRef = toRef(props, 'options')
+const itemsRef = toRef(props, 'items')
 const gridster = useGridster(optionsRef, rootRef, previewRef)
 useGridsterEventEmitters(emit as GridsterEventEmitters, gridster.events)
 const { layoutState, render } = gridster
 const { style: renderStyle, classMap: renderClassMap } = render
 
 provideGridsterStore(gridster)
+
+watch(
+  itemsRef,
+  (items) => {
+    if (!items) {
+      setGridsterItemsModel(gridster, null)
+      return
+    }
+
+    gridster.runtime.items.value = items
+    setGridsterItemsModel(gridster, {
+      get: () => itemsRef.value ?? [],
+      set: nextItems => emit('update:items', nextItems),
+    })
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  setGridsterItemsModel(gridster, null)
+})
 
 defineExpose({
   $gridster: gridster,

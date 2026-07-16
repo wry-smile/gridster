@@ -182,3 +182,99 @@ test('RTL to LTR keeps grid lines positive during the first real drag', async ({
   expect(gridster?.dragInProgress).toBe(true)
   await page.mouse.up()
 })
+
+test('outer margins stay balanced after dragging to grow columns', async ({ page }) => {
+  await page.goto('/?scenario=margin-grow')
+  await page.locator('[data-item-id="1"]').waitFor({ state: 'visible' })
+  await page.waitForTimeout(300)
+
+  const beforePadding = await page.locator('.gridster').evaluate((el) => {
+    const style = getComputedStyle(el)
+    return {
+      left: style.paddingLeft,
+      right: style.paddingRight,
+    }
+  })
+  expect(beforePadding).toEqual({ left: '10px', right: '10px' })
+
+  const itemsBefore = await getItems(page)
+  expect(itemsBefore.find(item => item.id === 1)?.x).toBe(3)
+
+  await dragItem(page, '[data-item-id="1"]', 260, 0)
+  await page.mouse.up()
+  await page.waitForTimeout(400)
+
+  const itemsAfter = await getItems(page)
+  const firstAfter = itemsAfter.find(item => item.id === 1)
+  expect(firstAfter?.x).toBeGreaterThan(3)
+
+  const after = await page.locator('.gridster').evaluate((el) => {
+    const style = getComputedStyle(el)
+    const gridRect = el.getBoundingClientRect()
+    const firstItem = el.querySelector<HTMLElement>('.gridster-item')
+    const firstColumn = el.querySelector<HTMLElement>('.gridster-column')
+    const rightMost = Array.from(el.querySelectorAll<HTMLElement>('.gridster-item')).reduce<HTMLElement | null>((current, item) => {
+      if (!current) {
+        return item
+      }
+      return item.getBoundingClientRect().right > current.getBoundingClientRect().right ? item : current
+    }, null)
+    const rightMostStyle = rightMost ? getComputedStyle(rightMost) : null
+    return {
+      scrollLeft: el.scrollLeft,
+      paddingLeft: style.paddingLeft,
+      paddingRight: style.paddingRight,
+      rightMostMarginRight: rightMostStyle?.marginRight,
+      leftEdge: gridRect.left,
+      firstItemLeft: firstItem ? firstItem.getBoundingClientRect().left - gridRect.left : null,
+      firstColumnLeft: firstColumn ? firstColumn.getBoundingClientRect().left - gridRect.left : null,
+      firstItemRight: rightMost?.getBoundingClientRect().right,
+      rightEdge: gridRect.right,
+    }
+  })
+
+  expect(after.scrollLeft).toBe(0)
+  expect(after.paddingLeft).toBe('10px')
+  expect(after.paddingRight).toBe('10px')
+  expect(after.rightMostMarginRight).toBe('10px')
+  expect(after.firstItemLeft ?? 0).toBeGreaterThanOrEqual(9)
+  expect(after.firstColumnLeft ?? 0).toBeGreaterThanOrEqual(9)
+  expect(after.firstItemRight ?? 0).toBeLessThanOrEqual((after.rightEdge ?? 0) - 9)
+})
+
+test('public API actions sync controlled items and object options in the browser', async ({ page }) => {
+  await page.goto('/?scenario=public-api')
+  await page.locator('[data-item-id="1"]').waitFor({ state: 'visible' })
+  await page.waitForTimeout(300)
+
+  expect(await getItems(page)).toEqual([
+    expect.objectContaining({ id: 1, x: 0, y: 0, cols: 1, rows: 1 }),
+  ])
+  await expect(page.locator('.gridster')).toHaveClass(/display-grid/)
+
+  await page.getByTestId('api-add').dispatchEvent('click')
+  await page.waitForTimeout(200)
+  expect(await getItems(page)).toEqual([
+    expect.objectContaining({ id: 1 }),
+    expect.objectContaining({ id: 2, x: 1, y: 0 }),
+  ])
+  await expect(page.locator('[data-item-id="2"]')).toBeVisible()
+
+  await page.getByTestId('api-grow').dispatchEvent('click')
+  await page.waitForTimeout(300)
+  const grownItems = await getItems(page)
+  expect(grownItems.find(item => item.id === 1)).toMatchObject({ cols: 2, rows: 2 })
+  expect(grownItems.find(item => item.id === 2)?.x).toBeGreaterThanOrEqual(2)
+
+  await page.getByTestId('api-hide-grid').dispatchEvent('click')
+  await page.waitForTimeout(100)
+  await expect(page.locator('.gridster')).not.toHaveClass(/display-grid/)
+  await expect(page.locator('.gridster-column').first()).not.toBeVisible()
+
+  await page.getByTestId('api-remove').dispatchEvent('click')
+  await page.waitForTimeout(200)
+  expect(await getItems(page)).toEqual([
+    expect.objectContaining({ id: 1 }),
+  ])
+  await expect(page.locator('[data-item-id="2"]')).toHaveCount(0)
+})
