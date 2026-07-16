@@ -2,6 +2,7 @@
 import type { GridsterItemConfig } from '../types/gridsterItemConfig'
 import { computed, toRef, useTemplateRef } from 'vue'
 import { useGridsterItem } from '../composables/items/useGridsterItem'
+import { provideGridsterItemContext } from '../composables/items/useGridsterItemContext'
 
 const props = defineProps<{
   item: GridsterItemConfig
@@ -13,6 +14,7 @@ const emit = defineEmits<{
 
 const rootRef = useTemplateRef<HTMLElement>('rootRef')
 const itemRef = toRef(props, 'item')
+provideGridsterItemContext({ item: itemRef })
 const {
   itemComponent,
   startResize,

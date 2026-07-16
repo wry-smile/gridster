@@ -1,0 +1,8 @@
+interface:
+  display_name: Gridster Usage
+  short_description: Use @wry-smile/gridster in Vue 3 apps
+  brand_color: '#2563EB'
+  default_prompt: Use $gridster-usage to build a Vue 3 dashboard with @wry-smile/gridster.
+
+policy:
+  allow_implicit_invocation: true

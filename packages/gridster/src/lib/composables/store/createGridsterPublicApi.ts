@@ -11,17 +11,15 @@ import type {
   GridsterInitEventPayload,
 } from '../events/useGridsterHooks'
 import type { GridsterItem, GridsterItemEventPayload } from '../items/createGridsterItem'
+import type { GridsterItemController } from '../items/createGridsterItemController'
 import type { GridsterStore } from './createGridsterStore'
 import { toRaw } from 'vue'
+import { createGridsterItemController } from '../items/createGridsterItemController'
 
 export type GridsterOptionsUpdater = GridsterConfig | ((options: GridsterConfig) => GridsterConfig)
 
-export interface GridsterItemsModel {
-  get: () => GridsterItemConfig[]
-  set: (items: GridsterItemConfig[]) => void
-}
-
 export interface GridsterInstance {
+  items: Readonly<Ref<GridsterItemConfig[]>>
   options: Readonly<Ref<GridsterConfig>>
   optionsStrict: Readonly<Ref<GridsterConfigStrict>>
   getOptions: () => GridsterConfig
@@ -32,6 +30,8 @@ export interface GridsterInstance {
   resize: () => void
   getItems: () => GridsterItemConfig[]
   getItem: (matcher: GridsterItemMatcher) => GridsterItemConfig | null
+  getItemController: (matcher: GridsterItemMatcher) => GridsterItemController | null
+  getItemControllers: () => GridsterItemController[]
   getItemComponent: (matcher: GridsterItemMatcher) => GridsterItem | undefined
   getItemComponents: () => GridsterItem[]
   addItem: <T extends GridsterItemConfig>(item: T) => T
@@ -58,7 +58,6 @@ export interface GridsterInstance {
 }
 
 const publicApiCache = new WeakMap<GridsterStore, GridsterInstance>()
-const itemsModelCache = new WeakMap<GridsterStore, GridsterItemsModel>()
 
 export function createGridsterPublicApi(gridster: GridsterStore): GridsterInstance {
   const cached = publicApiCache.get(gridster)
@@ -67,6 +66,7 @@ export function createGridsterPublicApi(gridster: GridsterStore): GridsterInstan
   }
 
   const api: GridsterInstance = {
+    items: gridster.runtime.items,
     options: gridster.config.optionsRef,
     optionsStrict: gridster.config.optionsStrictRef,
     getOptions: () => gridster.config.options(),
@@ -77,9 +77,9 @@ export function createGridsterPublicApi(gridster: GridsterStore): GridsterInstan
     resize: () => gridster.onResize(),
     getItems: () => getItems(gridster),
     getItem: matcher => getItem(gridster, matcher),
-    getItemComponent: (matcher) => {
-      return gridster.runtime.grid.find((itemComponent, index) => matchesItem(matcher, itemComponent.item(), index))
-    },
+    getItemController: matcher => getItemController(gridster, matcher),
+    getItemControllers: () => gridster.runtime.grid.map(itemComponent => createItemController(gridster, itemComponent)),
+    getItemComponent: matcher => getItemComponent(gridster, matcher),
     getItemComponents: () => [...gridster.runtime.grid],
     addItem: item => addItem(gridster, item),
     removeItem: matcher => removeItem(gridster, matcher),
@@ -108,17 +108,6 @@ export function createGridsterPublicApi(gridster: GridsterStore): GridsterInstan
   return api
 }
 
-export function setGridsterItemsModel(gridster: GridsterStore, model: GridsterItemsModel | null): void {
-  if (!model) {
-    itemsModelCache.delete(gridster)
-    gridster.runtime.items.value = []
-    return
-  }
-
-  itemsModelCache.set(gridster, model)
-  gridster.runtime.items.value = model.get()
-}
-
 function setOptions(gridster: GridsterStore, options: GridsterOptionsUpdater): void {
   const currentOptions = gridster.config.options()
   const nextOptions = typeof options === 'function' ? options(currentOptions) : options
@@ -137,9 +126,6 @@ function updateOptions(gridster: GridsterStore, options: GridsterOptionsUpdater)
 }
 
 function getItems(gridster: GridsterStore): GridsterItemConfig[] {
-  if (itemsModelCache.has(gridster)) {
-    return gridster.runtime.items.value
-  }
   if (gridster.runtime.items.value.length) {
     return gridster.runtime.items.value
   }
@@ -185,12 +171,28 @@ function setItems(gridster: GridsterStore, items: GridsterItemConfig[]): void {
   setItemsState(gridster, items)
 }
 
+function getItemController(gridster: GridsterStore, matcher: GridsterItemMatcher): GridsterItemController | null {
+  const component = getItemComponent(gridster, matcher)
+  if (!component) {
+    return null
+  }
+  return createItemController(gridster, component)
+}
+
+function createItemController(gridster: GridsterStore, itemComponent: GridsterItem): GridsterItemController {
+  return createGridsterItemController({
+    itemComponent,
+    updateItem: (matcher, updater) => updateItem(gridster, matcher, updater),
+    removeItem: matcher => removeItem(gridster, matcher),
+  })
+}
+
 function setItemsState(gridster: GridsterStore, items: GridsterItemConfig[]): void {
   gridster.runtime.items.value = items
-  const model = itemsModelCache.get(gridster)
-  if (model) {
-    model.set(items)
-  }
+}
+
+function getItemComponent(gridster: GridsterStore, matcher: GridsterItemMatcher): GridsterItem | undefined {
+  return gridster.runtime.grid.find((itemComponent, index) => matchesItem(matcher, itemComponent.item(), index))
 }
 
 function matchesItem(matcher: GridsterItemMatcher, item: GridsterItemConfig, index: number): boolean {

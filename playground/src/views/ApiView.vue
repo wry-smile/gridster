@@ -72,6 +72,7 @@ const apiMethods: { name: string, desc: string }[] = [
   { name: 'getNextPossiblePosition(item, from?)', desc: 'find next free cell for an item' },
   { name: 'getFirstPossiblePosition(item)', desc: 'same, scanning from (0, 0)' },
   { name: 'getLastPossiblePosition(item)', desc: 'same, scanning from the farthest existing item' },
+  { name: 'getItemController(item)', desc: 'return a consumer item controller for update/remove/layer helpers' },
   { name: 'getItemComponent(item)', desc: 'return the GridsterItem instance for a config object' },
 ]
 
@@ -142,8 +143,8 @@ function runPositionApi() {
   const first = gridsterRef.value?.api.getFirstPossiblePosition({ x: 0, y: 0, cols: 1, rows: 1 })
   const next = { x: 0, y: 0, cols: 1, rows: 1 }
   const foundNext = gridsterRef.value?.api.getNextPossiblePosition(next, { x: 1, y: 0 })
-  const component = gridsterRef.value?.api.getItemComponent(apiDashboard.value[0])
-  apiStatus.value = `first ${first?.x},${first?.y}; next ${foundNext ? `${next.x},${next.y}` : 'none'}; component ${component?.item().id}`
+  const itemController = gridsterRef.value?.api.getItemController(apiDashboard.value[0])
+  apiStatus.value = `first ${first?.x},${first?.y}; next ${foundNext ? `${next.x},${next.y}` : 'none'}; item ${itemController?.getItem().id}`
 }
 </script>
 
@@ -173,9 +174,9 @@ function runPositionApi() {
       <GridsterStage height="260px">
         <Gridster ref="gridsterRef" v-model:items="apiDashboard" :options="apiOptions">
           <GridsterItem
-            v-for="(item, index) in apiDashboard"
+            v-for="item in apiDashboard"
             :key="item.id"
-            v-model:item="apiDashboard[index]"
+            :item="item"
           >
             <div class="w-full h-full flex items-center justify-center text-sm">
               {{ item.label }}

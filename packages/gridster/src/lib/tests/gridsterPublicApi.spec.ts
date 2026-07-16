@@ -9,6 +9,7 @@ import GridsterItemComponent from '../components/GridsterItem.vue'
 import { useGridsterEventEmitters } from '../composables/events/useGridsterEvents'
 import { createGridsterItem } from '../composables/items/createGridsterItem'
 import { useGridsterItem } from '../composables/items/useGridsterItem'
+import { useGridsterItem as useConsumerGridsterItem } from '../composables/items/useGridsterItemContext'
 import { createGridster } from '../composables/store/createGridster'
 import { createGridsterPublicApi } from '../composables/store/createGridsterPublicApi'
 import { useGridster } from '../composables/store/useGridster'
@@ -188,8 +189,13 @@ describe('gridster public API', () => {
     const publicApi = createGridsterPublicApi(gridster)
     const calculateLayout = vi.spyOn(gridster, 'calculateLayout')
     const resize = vi.spyOn(gridster, 'onResize').mockImplementation(() => {})
+    const sourceItemController = publicApi.getItemController(source)
 
     expect(publicApi.getOptions()).toBe(gridster.config.options())
+    expect(sourceItemController).not.toBeNull()
+    expect(publicApi.getItemController(source)).toBe(sourceItemController)
+    expect(publicApi.getItemController({ x: 0, y: 0, cols: 1, rows: 1 })).toBeNull()
+    expect(publicApi.getItemControllers()).toHaveLength(2)
     expect(publicApi.getItemComponents()).toEqual([sourceComponent, targetComponent])
     expect(publicApi.getOptionsStrict()).toMatchObject({ minCols: 4, minRows: 3 })
     publicApi.setOptions({ ...gridster.config.options(), margin: 13 })
@@ -210,6 +216,14 @@ describe('gridster public API', () => {
     expect(publicApi.updateItem(item => item.id === 3, item => ({ ...item, rows: 2 }))).toMatchObject({ id: 3, rows: 2 })
     expect(publicApi.updateItem(item => item.id === 4, { rows: 3 })).toBeNull()
     expect(publicApi.removeItem(item => item.id === 3)).toEqual([expect.objectContaining({ id: 3 })])
+    expect(sourceItemController!.getItem()).toBe(source)
+    expect(sourceItemController!.bringToFront(2)).toBe(source)
+    expect(source.layerIndex).toBe(2)
+    expect(sourceItemController!.sendToBack(1)).toBe(source)
+    expect(source.layerIndex).toBe(1)
+    expect(sourceItemController!.getLayerIndex()).toBe(1)
+    expect(sourceItemController!.update({ cols: 3 })).toMatchObject({ id: 1, cols: 3 })
+    expect(sourceItemController!.remove()).toEqual([expect.objectContaining({ id: 1, cols: 3 })])
     expect(createGridsterPublicApi(gridster)).toBe(publicApi)
   })
 
@@ -539,14 +553,54 @@ describe('gridster public API', () => {
     app.unmount()
   })
 
+  it('syncs items props into the store without writing store changes back when update:items is absent', async () => {
+    const items = ref<GridsterItemConfig[]>([
+      { id: 'a', x: 0, y: 0, cols: 1, rows: 1 },
+    ])
+    let consumed: GridsterInstance | null = null
+    const Parent = defineComponent({
+      setup() {
+        consumed = useGridster({
+          ...GridsterConfigService,
+          disableWarnings: true,
+        })
+        return () => h(GridsterComponent, {
+          items: items.value,
+        })
+      },
+    })
+    const host = document.createElement('div')
+    const app = createApp(Parent)
+
+    app.mount(host)
+    await nextTick()
+
+    expect(consumed!.items.value).toEqual([expect.objectContaining({ id: 'a' })])
+
+    consumed!.addItem({ id: 'b', x: 1, y: 0, cols: 1, rows: 1 })
+    expect(consumed!.items.value).toEqual([
+      expect.objectContaining({ id: 'a' }),
+      expect.objectContaining({ id: 'b' }),
+    ])
+    expect(items.value).toEqual([expect.objectContaining({ id: 'a' })])
+
+    items.value = [{ id: 'c', x: 2, y: 0, cols: 1, rows: 1 }]
+    await nextTick()
+
+    expect(consumed!.items.value).toEqual([expect.objectContaining({ id: 'c' })])
+    app.unmount()
+  })
+
   it('allows a component rendered inside GridsterItem to operate the current Gridster', async () => {
     const items = ref<GridsterItemConfig[]>([
       { id: 'a', x: 0, y: 0, cols: 1, rows: 1 },
     ])
     let childApi: GridsterInstance | null = null
+    let childItemController: ReturnType<typeof useConsumerGridsterItem> | null = null
     const ChildContent = defineComponent({
       setup() {
         childApi = useGridster()
+        childItemController = useConsumerGridsterItem()
         return () => h('button', 'child api')
       },
     })
@@ -576,15 +630,19 @@ describe('gridster public API', () => {
     await nextTick()
 
     expect(childApi).not.toBeNull()
+    expect(childItemController).not.toBeNull()
 
     childApi!.addItem({ id: 'b', x: 1, y: 0, cols: 1, rows: 1 })
     expect(items.value).toHaveLength(2)
 
-    childApi!.updateItem(item => item.id === 'b', { rows: 2 })
-    expect(items.value[1]).toMatchObject({ id: 'b', rows: 2 })
+    childItemController!.update({ rows: 2 })
+    expect(items.value[0]).toMatchObject({ id: 'a', rows: 2 })
 
-    childApi!.removeItem(item => item.id === 'a')
-    expect(items.value).toEqual([expect.objectContaining({ id: 'b', rows: 2 })])
+    childItemController!.bringToFront(1)
+    expect(items.value[0]).toMatchObject({ id: 'a', layerIndex: 1 })
+
+    childItemController!.remove()
+    expect(items.value).toEqual([expect.objectContaining({ id: 'b' })])
     app.unmount()
   })
 
@@ -607,13 +665,94 @@ describe('gridster public API', () => {
 
     consumed!.addItem({ id: 'a', x: 0, y: 0, cols: 1, rows: 1 })
     expect(consumed!.getItems()).toEqual([expect.objectContaining({ id: 'a' })])
+    expect(consumed!.items.value).toEqual([expect.objectContaining({ id: 'a' })])
 
     consumed!.updateItem(item => item.id === 'a', { x: 2 })
     expect(consumed!.getItems()).toEqual([expect.objectContaining({ id: 'a', x: 2 })])
+    expect(consumed!.items.value).toEqual([expect.objectContaining({ id: 'a', x: 2 })])
 
     consumed!.setItems([{ id: 'b', x: 1, y: 0, cols: 1, rows: 1 }])
     expect(consumed!.removeItem(item => item.id === 'b')).toEqual([expect.objectContaining({ id: 'b' })])
     expect(consumed!.getItems()).toEqual([])
+    expect(consumed!.items.value).toEqual([])
+    app.unmount()
+  })
+
+  it('renders GridsterItem from the public api items ref without v-model:items', async () => {
+    let consumed: GridsterInstance | null = null
+    const Parent = defineComponent({
+      setup() {
+        consumed = useGridster({
+          ...GridsterConfigService,
+          disableWarnings: true,
+        })
+        consumed.setItems([
+          { id: 'a', x: 0, y: 0, cols: 1, rows: 1 },
+        ])
+        return () => h(GridsterComponent, null, {
+          default: () => consumed!.items.value.map(item => h(GridsterItemComponent, {
+            key: item.id,
+            item,
+          }, {
+            default: () => h('span', item.id),
+          })),
+        })
+      },
+    })
+    const host = document.createElement('div')
+    const app = createApp(Parent)
+
+    app.mount(host)
+    await nextTick()
+
+    expect(host.querySelectorAll('.gridster-item')).toHaveLength(1)
+
+    consumed!.addItem({ id: 'b', x: 1, y: 0, cols: 1, rows: 1 })
+    await nextTick()
+    expect(host.querySelectorAll('.gridster-item')).toHaveLength(2)
+
+    consumed!.removeItem(item => item.id === 'a')
+    await nextTick()
+    expect(host.querySelectorAll('.gridster-item')).toHaveLength(1)
+    expect(host.textContent).toContain('b')
+    app.unmount()
+  })
+
+  it('commits GridsterItem changes to the store without requiring update:item listeners', async () => {
+    let consumed: GridsterInstance | null = null
+    const original = { id: 'a', x: 0, y: 0, cols: 1, rows: 1 }
+    const Parent = defineComponent({
+      setup() {
+        consumed = useGridster({
+          ...GridsterConfigService,
+          gridType: GridType.Fixed,
+          disableWarnings: true,
+        })
+        consumed.setItems([original])
+        return () => h(GridsterComponent, null, {
+          default: () => consumed!.items.value.map(item => h(GridsterItemComponent, {
+            key: item.id,
+            item,
+          })),
+        })
+      },
+    })
+    const host = document.createElement('div')
+    const app = createApp(Parent)
+
+    app.mount(host)
+    await nextTick()
+
+    const itemComponent = consumed!.getItemComponents()[0]
+    expect(itemComponent).toBeDefined()
+
+    itemComponent.$item().x = 2
+    itemComponent.checkItemChanges(itemComponent.$item(), itemComponent.item())
+    await nextTick()
+
+    expect(consumed!.items.value[0]).not.toBe(original)
+    expect(consumed!.items.value[0]).toMatchObject({ id: 'a', x: 2, y: 0, cols: 1, rows: 1 })
+    expect(itemComponent.item()).toBe(consumed!.items.value[0])
     app.unmount()
   })
 

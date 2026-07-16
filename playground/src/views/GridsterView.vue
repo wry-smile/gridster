@@ -23,7 +23,6 @@ const initialDashboard: NextItem[] = [
   { id: 5, x: 1, y: 1, cols: 1, rows: 1, dragEnabled: false, resizeEnabled: false, label: 'Locked' },
 ]
 
-const dashboard = ref<NextItem[]>(structuredClone(initialDashboard))
 const events = reactive({
   init: 0,
   change: 0,
@@ -41,7 +40,6 @@ const componentEvents = reactive({
   resizeStart: 0,
   resizeStop: 0,
   emptyClick: 0,
-  modelUpdate: 0,
 })
 const lastEvent = ref('ready')
 
@@ -65,7 +63,7 @@ const options: GridsterConfig = {
   enableEmptyCellClick: true,
   emptyCellClickCallback(_event, item) {
     events.empty++
-    const id = (dashboard.value.at(-1)?.id ?? 0) + 1
+    const id = nextItemId()
     addGridsterItem({ ...item, id, label: `Empty cell #${id}` })
     lastEvent.value = `empty-cell: ${item.x},${item.y}`
   },
@@ -87,16 +85,8 @@ const options: GridsterConfig = {
   },
 }
 
-const dashboardSnapshot = computed(() => {
-  return dashboard.value.map(item => ({
-    id: item.id,
-    x: item.x,
-    y: item.y,
-    cols: item.cols,
-    rows: item.rows,
-  }))
-})
 const gridster = useGridster(options)
+const gridsterItems = gridster.items
 
 const {
   options: gridsterOptions,
@@ -115,6 +105,18 @@ const {
   updateItem,
   setItems,
 } = gridster
+
+setItems(structuredClone(initialDashboard))
+
+const dashboardSnapshot = computed(() => {
+  return gridsterItems.value.map(item => ({
+    id: item.id,
+    x: item.x,
+    y: item.y,
+    cols: item.cols,
+    rows: item.rows,
+  }))
+})
 
 const dragEnabled = computed({
   get: () => gridsterOptions.value.draggable?.enabled ?? false,
@@ -155,14 +157,13 @@ function itemId(item: GridsterItemConfig) {
   return (item as NextItem).id ?? '?'
 }
 
+function asNextItem(item: GridsterItemConfig): NextItem {
+  return item as NextItem
+}
+
 function recordGridsterEvent(name: keyof typeof componentEvents, label: string, item?: GridsterItemConfig) {
   componentEvents[name]++
   lastEvent.value = item ? `${label}: #${itemId(item)}` : label
-}
-
-function recordItemModelUpdate(item: GridsterItemConfig) {
-  componentEvents.modelUpdate++
-  lastEvent.value = `update:item: #${itemId(item)} (${item.x},${item.y})`
 }
 
 function recordChildApiAction(label: string) {
@@ -180,7 +181,7 @@ onResizeStop(({ item }) => recordGridsterEvent('resizeStop', 'hook:onResizeStop'
 onEmptyCellClick(({ item }) => recordGridsterEvent('emptyClick', 'hook:onEmptyCellClick', item))
 
 function addItem() {
-  const id = (dashboard.value.at(-1)?.id ?? 0) + 1
+  const id = nextItemId()
   addGridsterItem({ id, x: -1, y: -1, cols: 1, rows: 1, label: `Auto #${id}` })
 }
 
@@ -202,7 +203,7 @@ function reset() {
 }
 
 function moveFirstItem() {
-  const item = dashboard.value[0]
+  const item = gridsterItems.value[0]
   if (!item)
     return
   updateItem(item, {
@@ -231,11 +232,15 @@ function insertConflictItem() {
 function removeFirstItem(event?: MouseEvent | TouchEvent) {
   event?.preventDefault()
   event?.stopPropagation()
-  const first = dashboard.value[0]
+  const first = gridsterItems.value[0]
   if (!first)
     return
   removeGridsterItem(first)
   lastEvent.value = `external-remove: #${first.id}`
+}
+
+function nextItemId() {
+  return Math.max(0, ...gridsterItems.value.map(item => (item as NextItem).id ?? 0)) + 1
 }
 </script>
 
@@ -322,21 +327,20 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
 
   <div class="grid grid-cols-[minmax(0,1fr)_280px] gap-4 px-6 py-4">
     <GridsterStage height="560px" :padded="false">
-      <Gridster v-model:items="dashboard">
+      <Gridster>
         <GridsterItem
-          v-for="(item, index) in dashboard"
+          v-for="item in gridsterItems"
           :key="item.id"
-          v-model:item="dashboard[index]"
-          @update:item="recordItemModelUpdate"
+          :item="item"
         >
           <GridsterItemApiPanel
             v-if="item.hasContent"
-            :item="item"
+            :item="asNextItem(item)"
             @action="recordChildApiAction"
           />
           <GridsterItemHolder
             v-else
-            :item="item"
+            :item="asNextItem(item)"
             show-drag-handle
             @remove="removeItem"
           />
@@ -351,9 +355,6 @@ function removeFirstItem(event?: MouseEvent | TouchEvent) {
       <div class="p-3 grid grid-cols-2 gap-2 text-xs text-slate-600">
         <div class="rounded border border-slate-200 px-2 py-1">
           emit init {{ componentEvents.init }}
-        </div>
-        <div class="rounded border border-slate-200 px-2 py-1">
-          update:item {{ componentEvents.modelUpdate }}
         </div>
         <div class="rounded border border-slate-200 px-2 py-1">
           change {{ componentEvents.change }}

@@ -4,10 +4,8 @@ import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next'
 /**
  * MultiLayerView — angular sections/multiLayer. Stack 3 widgets at the same
- * (x,y) on different layers. Uses `<GridsterItem ref="...">` to access the
- * bringToFront / sendToBack imperative API directly through the Vue SFC —
- * no need to import `GridsterItemCore` from the lib, no need to dig the
- * component out of `gridster.api.getItemComponent()`.
+ * (x,y) on different layers. Layer commands are called through useGridster
+ * instead of keeping Vue component refs for every item.
  */
 import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
@@ -40,13 +38,12 @@ const options: GridsterConfig = {
   resizable: { enabled: true },
 }
 
-/**
- * `itemRefs` tracks one ref per dashboard item, in the same order as `dashboard`.
- * Vue `ref` arrays are awkward to keep in sync, so we use a Map keyed by id.
- */
-const itemRefs = new Map<number, InstanceType<typeof GridsterItem> | null>()
-
-const { addItem: addGridsterItem, removeItem: removeGridsterItem, updateOptions } = useGridster()
+const {
+  addItem: addGridsterItem,
+  removeItem: removeGridsterItem,
+  updateOptions,
+  getItemController,
+} = useGridster()
 const layerColors = ['bg-red-200', 'bg-emerald-200', 'bg-sky-200']
 
 function changedOptions() {
@@ -98,8 +95,7 @@ function removeItem(event: MouseEvent | TouchEvent, item: LayeredItem) {
       <GridsterItem
         v-for="(item, i) in dashboard"
         :key="item.id"
-        :ref="(el) => { itemRefs.set(item.id, el as InstanceType<typeof GridsterItem> | null) }"
-        v-model:item="dashboard[i]"
+        :item="item"
       >
         <div class="w-full h-full flex flex-col items-center justify-center p-3 gap-2 rounded relative" :class="[layerColors[i % layerColors.length]]">
           <span class="text-sm text-slate-800">{{ item.label }}</span>
@@ -108,14 +104,14 @@ function removeItem(event: MouseEvent | TouchEvent, item: LayeredItem) {
             <button
               class="px-2 py-1 bg-white rounded text-xs hover:bg-slate-50"
               :data-testid="`bring-item-${item.id}-front`"
-              @mousedown.stop.prevent="itemRefs.get(item.id)?.bringToFront(1)"
+              @mousedown.stop.prevent="getItemController(item)?.bringToFront(1)"
             >
               <ArrowUp :size="12" class="inline" /> Front
             </button>
             <button
               class="px-2 py-1 bg-white rounded text-xs hover:bg-slate-50"
               :data-testid="`send-item-${item.id}-back`"
-              @mousedown.stop.prevent="itemRefs.get(item.id)?.sendToBack(1)"
+              @mousedown.stop.prevent="getItemController(item)?.sendToBack(1)"
             >
               <ArrowDown :size="12" class="inline" /> Back
             </button>

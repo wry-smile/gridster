@@ -7,12 +7,6 @@ import './styles.css'
 
 export { default as Gridster } from './components/Gridster.vue'
 export { default as GridsterItem } from './components/GridsterItem.vue'
-
-export type GridsterUseOptions = GridsterConfig | Ref<GridsterConfig | undefined>
-export const useGridster = useGridsterInternal as {
-  (options: GridsterUseOptions): GridsterInstance
-  (): GridsterInstance
-}
 export type {
   GridsterDragEventPayload,
   GridsterDropOverItemsEventPayload,
@@ -23,7 +17,15 @@ export type {
   GridsterItemValidateEventPayload,
 } from './composables/events/useGridsterHooks'
 
+export type GridsterUseOptions = GridsterConfig | Ref<GridsterConfig | undefined>
+export const useGridster = useGridsterInternal as {
+  (options: GridsterUseOptions): GridsterInstance
+  (): GridsterInstance
+}
 export type { GridsterItemEventPayload } from './composables/items/createGridsterItem'
+
+export type { GridsterItemController } from './composables/items/createGridsterItemController'
+export { useGridsterItem } from './composables/items/useGridsterItemContext'
 export type { GridsterInstance, GridsterOptionsUpdater } from './composables/store/createGridsterPublicApi'
 export { CompactType, DirTypes, DisplayGrid, GridType } from './config/gridsterConfig'
 export type {

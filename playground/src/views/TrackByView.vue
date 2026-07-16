@@ -86,7 +86,7 @@ const _trigger = importReactive
       <GridsterItem
         v-for="(item, i) in dashboard"
         :key="item.id"
-        v-model:item="dashboard[i]"
+        :item="item"
       >
         <div class="w-full h-full flex items-center justify-center gap-2">
           <span class="text-sm text-slate-700">id={{ item.id }}</span>

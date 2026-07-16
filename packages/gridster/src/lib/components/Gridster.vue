@@ -12,11 +12,11 @@ import type {
 import type { GridsterItemEventPayload } from '../composables/items/createGridsterItem'
 import type { GridsterConfig } from '../config/gridsterConfig'
 import type { GridsterItemConfig } from '../types/gridsterItemConfig'
-import { computed, onBeforeUnmount, toRef, useTemplateRef, watch } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, toRef, useTemplateRef } from 'vue'
 import { useGridsterEventEmitters } from '../composables/events/useGridsterEvents'
-import { setGridsterItemsModel } from '../composables/store/createGridsterPublicApi'
 import { useGridster } from '../composables/store/useGridster'
 import { provideGridsterStore } from '../composables/store/useGridsterStore'
+import { useGridsterWatchProps } from '../composables/store/useGridsterWatchProps'
 import GridsterPreview from './GridsterPreview.vue'
 
 const props = defineProps<{
@@ -50,31 +50,22 @@ const previewRef = useTemplateRef<InstanceType<typeof GridsterPreview>>('preview
 const optionsRef = toRef(props, 'options')
 const itemsRef = toRef(props, 'items')
 const gridster = useGridster(optionsRef, rootRef, previewRef)
+const instance = getCurrentInstance()
 useGridsterEventEmitters(emit as GridsterEventEmitters, gridster.events)
 const { layoutState, render } = gridster
 const { style: renderStyle, classMap: renderClassMap } = render
 
 provideGridsterStore(gridster)
 
-watch(
-  itemsRef,
-  (items) => {
-    if (!items) {
-      setGridsterItemsModel(gridster, null)
-      return
-    }
-
-    gridster.runtime.items.value = items
-    setGridsterItemsModel(gridster, {
-      get: () => itemsRef.value ?? [],
-      set: nextItems => emit('update:items', nextItems),
-    })
-  },
-  { immediate: true },
-)
+const propsWatcher = useGridsterWatchProps({
+  gridster,
+  items: itemsRef,
+  hasItemsModel: () => !!instance?.vnode.props?.['onUpdate:items'],
+  emitItems: items => emit('update:items', items),
+})
 
 onBeforeUnmount(() => {
-  setGridsterItemsModel(gridster, null)
+  propsWatcher.stop()
 })
 
 defineExpose({

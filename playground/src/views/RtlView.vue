@@ -91,9 +91,9 @@ onBeforeUnmount(() => {
   <GridsterStage>
     <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="(item, index) in dashboard"
+        v-for="item in dashboard"
         :key="item.id"
-        v-model:item="dashboard[index]"
+        :item="item"
       >
         <div class="w-full h-full flex items-center justify-center text-sm">
           #{{ item.id }}

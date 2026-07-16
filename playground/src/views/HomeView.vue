@@ -242,9 +242,9 @@ function removeItem(_ev: MouseEvent | TouchEvent, item: ItemExtras) {
   <GridsterStage>
     <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="(item, index) in dashboard"
+        v-for="item in dashboard"
         :key="item.id"
-        v-model:item="dashboard[index]"
+        :item="item"
       >
         <GridsterItemHolder :item="item" @remove="removeItem" />
       </GridsterItem>

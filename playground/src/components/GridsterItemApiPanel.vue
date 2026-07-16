@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { useGridster } from '@wry-smile/gridster'
+import { useGridster, useGridsterItem } from '@wry-smile/gridster'
 import { CopyPlus, Maximize2, SlidersHorizontal, Trash2 } from 'lucide-vue-next'
 import { computed } from 'vue'
 
@@ -18,6 +18,7 @@ const emit = defineEmits<{
 }>()
 
 const gridster = useGridster()
+const itemController = useGridsterItem()
 
 const itemLabel = computed(() => props.item.label ?? `Widget #${props.item.id}`)
 
@@ -49,7 +50,7 @@ function addSibling(event: MouseEvent | TouchEvent) {
 
 function growItem(event: MouseEvent | TouchEvent) {
   stopGridsterGesture(event)
-  gridster.updateItem(props.item, item => ({
+  itemController.update(item => ({
     ...item,
     cols: Math.min((item.cols ?? 1) + 1, 4),
     rows: Math.min((item.rows ?? 1) + 1, 3),
@@ -67,7 +68,7 @@ function toggleMargin(event: MouseEvent | TouchEvent) {
 
 function removeSelf(event: MouseEvent | TouchEvent) {
   stopGridsterGesture(event)
-  gridster.removeItem(props.item)
+  itemController.remove()
   emit('action', `child-remove: #${props.item.id}`)
 }
 </script>
@@ -79,7 +80,7 @@ function removeSelf(event: MouseEvent | TouchEvent) {
         {{ itemLabel }}
       </p>
       <p class="text-[11px] text-slate-500">
-        useGridster inside item content
+        useGridsterItem inside item content
       </p>
     </div>
 

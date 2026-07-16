@@ -1,4 +1,5 @@
 import type { GridsterItem } from '../composables/items/createGridsterItem'
+import type { GridsterItemController } from '../composables/items/createGridsterItemController'
 import type { Gridster } from '../composables/store/createGridsterStore'
 import type { GridsterItemConfig, ResizableHandles } from '../types/gridsterItemConfig'
 
@@ -65,6 +66,7 @@ export interface GridsterApi {
   getNextPossiblePosition: (newItem: GridsterItemConfig, startingFrom?: { y?: number, x?: number }) => boolean
   getFirstPossiblePosition: (item: GridsterItemConfig) => GridsterItemConfig
   getLastPossiblePosition: (item: GridsterItemConfig) => GridsterItemConfig
+  getItemController: (item: GridsterItemConfig) => GridsterItemController | null
   getItemComponent: (item: GridsterItemConfig) => GridsterItem | undefined
 }
 

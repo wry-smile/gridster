@@ -36,12 +36,15 @@ export function useGridsterItem(
     lastItemSnapshot = { ...itemRef.value }
   }
 
-  function emitItemUpdate(payload: { item: GridsterItemConfig }): void {
-    if (!onItemUpdate || itemUpdatePaused) {
+  function commitItemUpdate(payload: { item: GridsterItemConfig }): void {
+    if (itemUpdatePaused) {
       return
     }
+
+    const nextItem = { ...payload.item }
     itemWatcher.pause()
-    onItemUpdate({ ...payload.item })
+    gridster.updateItem(itemRef.value, nextItem)
+    onItemUpdate?.(nextItem)
     void nextTick(() => {
       syncLatestItemReference()
       itemWatcher.resume()
@@ -57,7 +60,7 @@ export function useGridsterItem(
       gridster,
       el: rootRef.value,
     })
-    stopItemChange = component.events.itemChange.on(emitItemUpdate)
+    stopItemChange = component.events.itemChange.on(commitItemUpdate)
     itemComponent.value = component
     gridster.addItemComponent(component)
   })
