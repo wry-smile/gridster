@@ -9,19 +9,17 @@
   "keywords": [],
   "main": "index.js",
   "scripts": {
-    "build": "cd ./packages && pnpm build",
-    "dev": "cd ./playground && pnpm dev",
+    "build": "pnpm -F @wry-smile/gridster build",
+    "playground": "pnpm -F @wry-smile/playground dev",
     "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
-    "release": "cd ./packages && pnpm release"
+    "lint:fix": "eslint . --fix"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^3.8.0",
-    "@types/node": "^22.8.2",
+    "@antfu/eslint-config": "catalog:",
+    "@types/node": "catalog:",
     "@wry-smile/gridster": "workspace:*",
-    "@wry-smile/release-kit": "^1.1.0",
-    "eslint": "^9.13.0",
-    "eslint-plugin-format": "^0.1.2",
-    "vue": "^3.5.12"
+    "eslint": "catalog:",
+    "eslint-plugin-format": "catalog:",
+    "vue": "catalog:"
   }
 }

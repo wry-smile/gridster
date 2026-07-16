@@ -1,0 +1,53 @@
+{
+  "name": "@wry-smile/gridster",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/gridster.d.ts",
+      "import": "./dist/gridster.es.js",
+      "require": "./dist/gridster.cjs.js"
+    },
+    "./styles.css": "./dist/gridster.css",
+    "./package.json": "./package.json"
+  },
+  "main": "dist/gridster.cjs.js",
+  "module": "dist/gridster.es.js",
+  "types": "dist/gridster.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test --config=playwright.config.ts",
+    "test:watch": "vitest",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.lib.json"
+  },
+  "dependencies": {
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@antfu/eslint-config": "catalog:",
+    "@microsoft/api-extractor": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "@vue/tsconfig": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-format": "catalog:",
+    "jsdom": "catalog:",
+    "playwright": "catalog:",
+    "typescript": "catalog:",
+    "unplugin-dts": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

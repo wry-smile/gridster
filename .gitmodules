@@ -1,0 +1,6 @@
+[submodule "reference/vue-flow"]
+	path = reference/vue-flow
+	url = https://github.com/bcakmakoglu/vue-flow
+[submodule "reference/angular-gridster2"]
+	path = reference/angular-gridster2
+	url = https://github.com/tiberiuzuld/angular-gridster2
