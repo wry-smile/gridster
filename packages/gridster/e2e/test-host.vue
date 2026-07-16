@@ -1,159 +1,257 @@
 <script setup lang="ts">
-/**
- * E2E test host — picks a <Gridster> scenario based on `?scenario=` query.
- *
- * The host is intentionally kept outside packages/gridster/src/lib so it
- * ships as test-only and is not part of the published npm bundle (see
- * packages/gridster/package.json `files` field — only `dist` is published).
- *
- * Each scenario exports a fresh, isolated <Gridster> tree so cross-scenario
- * state cannot leak between tests in the same page.
- */
-import { computed, h, ref } from 'vue'
-import { Gridster, GridsterItem, GridType } from '../src/lib'
+import type { GridsterConfig, GridsterItemConfig } from '../src/lib'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { DirTypes, DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '../src/lib'
 
-const scenario = ref<string>(new URLSearchParams(window.location.search).get('scenario') ?? 'swap')
+interface ItemExtras extends GridsterItemConfig {
+  id: number
+}
 
-interface ItemExtras { id: number, cols: number, rows: number, x: number, y: number }
+const scenario = ref(new URLSearchParams(window.location.search).get('scenario') ?? 'drag')
+const dirType = ref<DirTypes>(DirTypes.RTL)
 
-/** Stable per-scenario items — playwright reads these by id. */
-const swapItems = ref<ItemExtras[]>([
+const dragItems = ref<ItemExtras[]>([
+  { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
+  { id: 2, cols: 1, rows: 1, x: 3, y: 2 },
+])
+
+const rtlItems = ref<ItemExtras[]>([
   { id: 1, cols: 2, rows: 1, x: 0, y: 0 },
-  { id: 2, cols: 2, rows: 1, x: 2, y: 0 },
+  { id: 2, cols: 2, rows: 2, x: 2, y: 0 },
+  { id: 3, cols: 1, rows: 1, x: 4, y: 0 },
+  { id: 4, cols: 1, rows: 1, x: 5, y: 2 },
 ])
 
-const pushItems = ref<ItemExtras[]>([
+const mobileItems = ref<ItemExtras[]>([
+  { id: 1, cols: 2, rows: 1, x: 0, y: 0 },
+  { id: 2, cols: 2, rows: 2, x: 2, y: 0 },
+  { id: 3, cols: 1, rows: 1, x: 4, y: 0 },
+])
+
+const marginGrowItems = ref<ItemExtras[]>([
+  { id: 1, cols: 1, rows: 1, x: 3, y: 0 },
+  { id: 2, cols: 1, rows: 1, x: 0, y: 0 },
+])
+
+const publicApiItems = ref<ItemExtras[]>([
   { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
-  { id: 2, cols: 1, rows: 1, x: 0, y: 1 },
 ])
 
-const boundaryItems = ref<ItemExtras[]>([
-  { id: 1, cols: 1, rows: 1, x: 2, y: 1 },
-])
+const publicApiOptions: GridsterConfig = {
+  gridType: GridType.Fit,
+  displayGrid: DisplayGrid.Always,
+  margin: 10,
+  minCols: 4,
+  maxCols: 4,
+  minRows: 3,
+  maxRows: 3,
+  pushItems: true,
+  draggable: { enabled: true },
+  resizable: { enabled: true },
+}
 
-const pipelineItems = ref<ItemExtras[]>([
-  { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
-])
+const PublicApiControls = defineComponent({
+  setup() {
+    const publicApi = useGridster()
 
-const raceItems = ref<ItemExtras[]>([
-  { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
-])
+    function addPublicApiItem() {
+      publicApi.addItem({ id: 2, cols: 1, rows: 1, x: 1, y: 0 })
+    }
 
-const currentItems = computed<ItemExtras[]>(() => {
-  switch (scenario.value) {
-    case 'swap': return swapItems.value
-    case 'push': return pushItems.value
-    case 'boundary': return boundaryItems.value
-    case 'pipeline': return pipelineItems.value
-    case 'race': return raceItems.value
-    default: return swapItems.value
-  }
+    function growPublicApiItem() {
+      const item = publicApi.getItem(currentItem => currentItem.id === 1)
+      if (!item) {
+        return
+      }
+      publicApi.updateItem(item, { cols: 2, rows: 2 })
+    }
+
+    function removePublicApiItem() {
+      publicApi.removeItem(currentItem => currentItem.id === 2)
+    }
+
+    function hidePublicApiGrid() {
+      publicApi.updateOptions({ displayGrid: DisplayGrid.None })
+    }
+
+    return () => h('div', [
+      h('button', { 'type': 'button', 'data-testid': 'api-add', 'onClick': addPublicApiItem }, 'Add'),
+      h('button', { 'type': 'button', 'data-testid': 'api-grow', 'onClick': growPublicApiItem }, 'Grow'),
+      h('button', { 'type': 'button', 'data-testid': 'api-remove', 'onClick': removePublicApiItem }, 'Remove'),
+      h('button', { 'type': 'button', 'data-testid': 'api-hide-grid', 'onClick': hidePublicApiGrid }, 'Hide grid'),
+    ])
+  },
 })
 
-/**
- * Options per scenario. `swap: true / pushItems: true / enableBoundaryControl`
- * etc. live here so tests don't have to toggle UI controls.
- */
-const currentOptions = computed(() => {
+const currentItems = computed<ItemExtras[]>({
+  get: () => {
+    switch (scenario.value) {
+      case 'rtl-ltr': return rtlItems.value
+      case 'mobile': return mobileItems.value
+      case 'margin-grow': return marginGrowItems.value
+      case 'public-api': return publicApiItems.value
+      default: return dragItems.value
+    }
+  },
+  set: (items) => {
+    switch (scenario.value) {
+      case 'rtl-ltr':
+        rtlItems.value = items
+        break
+      case 'mobile':
+        mobileItems.value = items
+        break
+      case 'margin-grow':
+        marginGrowItems.value = items
+        break
+      case 'public-api':
+        publicApiItems.value = items
+        break
+      default:
+        dragItems.value = items
+    }
+  },
+})
+
+const currentItemsJson = computed(() => JSON.stringify(currentItems.value))
+
+const currentOptions = computed<GridsterConfig>(() => {
   switch (scenario.value) {
-    case 'swap':
+    case 'rtl-ltr':
       return {
         gridType: GridType.Fit,
+        displayGrid: DisplayGrid.Always,
+        dirType: dirType.value,
         margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
-        swap: true,
-        pushItems: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
-        resizable: { enabled: false },
-      }
-    case 'push':
-      return {
-        gridType: GridType.Fit,
-        margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
+        minCols: 7,
+        maxCols: 7,
+        minRows: 5,
+        maxRows: 5,
         pushItems: true,
-        swap: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
-        resizable: { enabled: false },
+        draggable: { enabled: true },
+        resizable: { enabled: true },
       }
-    case 'boundary':
+    case 'mobile':
       return {
         gridType: GridType.Fit,
         margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
-        enableBoundaryControl: true,
-        swap: false,
-        pushItems: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
-        resizable: { enabled: false },
+        minCols: 7,
+        maxCols: 7,
+        minRows: 5,
+        maxRows: 5,
+        mobileBreakpoint: 640,
+        draggable: { enabled: true },
+        resizable: { enabled: true },
       }
-    case 'pipeline':
+    case 'resize':
       return {
         gridType: GridType.Fit,
+        displayGrid: DisplayGrid.OnDragAndResize,
         margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
-        swap: false,
+        minCols: 6,
+        maxCols: 6,
+        minRows: 4,
+        maxRows: 4,
         pushItems: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
-        resizable: { enabled: false },
+        swap: false,
+        draggable: { enabled: false },
+        resizable: { enabled: true },
       }
-    case 'race':
+    case 'margin-grow':
       return {
         gridType: GridType.Fit,
+        displayGrid: DisplayGrid.Always,
         margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
-        swap: false,
+        outerMargin: true,
+        minCols: 4,
+        maxCols: 12,
+        minRows: 3,
+        maxRows: 3,
         pushItems: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
+        swap: false,
+        draggable: { enabled: true },
         resizable: { enabled: false },
       }
+    case 'public-api':
+      return publicApiOptions
     default:
       return {
         gridType: GridType.Fit,
+        displayGrid: DisplayGrid.OnDragAndResize,
         margin: 10,
-        minCols: 6, maxCols: 6, minRows: 4, maxRows: 4,
-        swap: true,
+        minCols: 6,
+        maxCols: 6,
+        minRows: 4,
+        maxRows: 4,
         pushItems: false,
-        compactType: 'none' as const,
-        displayGrid: 'onDrag&Resize' as const,
-        draggable: { enabled: true, ignoreContent: false, ignoreContentClass: 'gridster-item-content', dragHandleClass: 'drag-handler' },
+        swap: false,
+        draggable: { enabled: true },
         resizable: { enabled: false },
       }
   }
 })
 
-/**
- * Pipeline / race specs need to assert against the live Gridster
- * instance. The simplest cross-build bridge is the symbol that
- * `<Gridster>` registers with `provide(GridsterKey, gs)` — the
- * `__vueParentComponent.provides` map of any descendant <GridsterItem>
- * holds the instance under `Symbol(Gridster)`. See e2e/pipeline.spec.ts
- * for the exact `page.evaluate` extraction.
- *
- * No setup-time wiring is needed here.
- */
+function setScenario(next: string) {
+  scenario.value = next
+}
+
+function setDirection(next: DirTypes) {
+  dirType.value = next
+  scenario.value = 'rtl-ltr'
+}
+
+function updateCurrentItem(id: number, item: GridsterItemConfig) {
+  const list = currentItems.value
+  const index = list.findIndex(currentItem => currentItem.id === id)
+  if (index === -1) {
+    return
+  }
+  list[index] = {
+    ...item,
+    id,
+  }
+}
+
+function syncBodyDirection() {
+  if (scenario.value === 'rtl-ltr' && dirType.value === DirTypes.RTL) {
+    document.body.setAttribute('dir', 'rtl')
+  }
+  else {
+    document.body.removeAttribute('dir')
+  }
+}
+
+onMounted(syncBodyDirection)
+watch(currentOptions, syncBodyDirection, { deep: true })
+watch(scenario, syncBodyDirection)
+watch(dirType, syncBodyDirection)
+
+onBeforeUnmount(() => {
+  document.body.removeAttribute('dir')
+})
+
+defineExpose({
+  setScenario,
+  setDirection,
+})
 </script>
 
 <template>
-  <div class="e2e-stage" data-scenario="swap">
-    <Gridster
-      :options="currentOptions"
-    >
+  <div class="e2e-stage" :data-scenario="scenario" :data-items="currentItemsJson">
+    <button type="button" data-testid="set-ltr" @click="setDirection(DirTypes.LTR)">
+      LTR
+    </button>
+    <button type="button" data-testid="set-rtl" @click="setDirection(DirTypes.RTL)">
+      RTL
+    </button>
+    <Gridster v-model:items="currentItems" :options="currentOptions">
+      <PublicApiControls v-if="scenario === 'public-api'" />
       <GridsterItem
-        v-for="item in currentItems"
-        :key="item.id"
-        :item="item"
+        v-for="(item, index) in currentItems"
+        :key="`${scenario}-${item.id}`"
+        v-model:item="currentItems[index]"
         :data-item-id="item.id"
+        @update:item="updateCurrentItem(item.id, $event)"
       >
         <div class="e2e-item-label">
           #{{ item.id }}

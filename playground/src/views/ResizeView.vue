@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
+import { Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
 import { ExternalLink, Github } from 'lucide-vue-next'
 /**
  * ResizeView — angular sections/resize. Toggle resizable handles + itemAspectRatio.
  */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster/styles.css'
@@ -20,7 +20,7 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 2, rows: 2, y: 4, x: 2, id: 5 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   itemAspectRatio: null,
   draggable: { enabled: true },
@@ -37,22 +37,12 @@ const options = reactive<GridsterConfig>({
       nw: true,
     },
   },
-})
+}
 
-const tick = ref(0)
+const { updateOptions } = useGridster()
 function changedOptions() {
-  tick.value++
+  updateOptions(options)
 }
-function setHandle(h: 's' | 'e' | 'n' | 'w' | 'se' | 'ne' | 'sw' | 'nw') {
-  return (e: Event) => {
-    if (!options.resizable)
-      return
-    options.resizable.handles[h] = (e.target as HTMLInputElement).checked
-    changedOptions()
-  }
-}
-
-const optionsForGridster = computed(() => options)
 </script>
 
 <template>
@@ -82,54 +72,54 @@ const optionsForGridster = computed(() => options)
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <span class="text-xs text-slate-500 font-medium uppercase tracking-wider">Handles:</span>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.s"
         type="checkbox"
-        :checked="options.resizable!.handles.s"
-        @change="setHandle('s')"
+        @change="changedOptions"
       >s</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.e"
         type="checkbox"
-        :checked="options.resizable!.handles.e"
-        @change="setHandle('e')"
+        @change="changedOptions"
       >e</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.n"
         type="checkbox"
-        :checked="options.resizable!.handles.n"
-        @change="setHandle('n')"
+        @change="changedOptions"
       >n</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.w"
         type="checkbox"
-        :checked="options.resizable!.handles.w"
-        @change="setHandle('w')"
+        @change="changedOptions"
       >w</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.se"
         type="checkbox"
-        :checked="options.resizable!.handles.se"
-        @change="setHandle('se')"
+        @change="changedOptions"
       >se</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.ne"
         type="checkbox"
-        :checked="options.resizable!.handles.ne"
-        @change="setHandle('ne')"
+        @change="changedOptions"
       >ne</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.sw"
         type="checkbox"
-        :checked="options.resizable!.handles.sw"
-        @change="setHandle('sw')"
+        @change="changedOptions"
       >sw</label>
       <label class="flex items-center gap-2 text-sm"><input
+        v-model="options.resizable!.handles.nw"
         type="checkbox"
-        :checked="options.resizable!.handles.nw"
-        @change="setHandle('nw')"
+        @change="changedOptions"
       >nw</label>
     </div>
   </div>
 
   <GridsterStage height="640px">
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm text-slate-700">
           #{{ item.id }}

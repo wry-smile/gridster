@@ -21,10 +21,6 @@ import {
   Zap,
 } from 'lucide-vue-next'
 import { computed } from 'vue'
-/**
- * PlaygroundLayout — sidebar nav for the 17 sections, router-outlet on the right.
- * Mirrors angular demo's `<app-root>` layout.
- */
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 
 interface NavItem {
@@ -35,7 +31,7 @@ interface NavItem {
 
 const items: NavItem[] = [
   { name: 'home', label: 'Home', icon: Home },
-  { name: 'gridster-next', label: 'Gridster Next', icon: LayoutGrid },
+  { name: 'gridster', label: 'Gridster', icon: LayoutGrid },
   { name: 'api', label: 'API', icon: BookOpen },
   { name: 'compact', label: 'Compact', icon: LayoutGrid },
   { name: 'display-grid', label: 'Display Grid', icon: Eye },
@@ -65,24 +61,24 @@ const title = computed(() => {
 </script>
 
 <template>
-  <div class="flex h-screen w-screen overflow-hidden">
+  <div class="flex h-screen w-screen flex-col overflow-hidden md:flex-row">
     <!-- Sidebar -->
-    <aside class="w-56 shrink-0 border-r border-slate-200 bg-white flex flex-col">
-      <header class="px-4 py-4 border-b border-slate-200">
+    <aside class="flex max-h-44 w-full shrink-0 flex-col border-b border-slate-200 bg-white md:h-full md:max-h-none md:w-56 md:border-b-0 md:border-r">
+      <header class="px-4 py-3 border-b border-slate-200 md:py-4">
         <a href="#/" class="flex items-center gap-2 text-slate-900">
           <LayoutGrid :size="22" class="text-sky-600" />
           <span class="font-semibold tracking-tight">vue3-gridster</span>
         </a>
-        <p class="mt-1 text-xs text-slate-500">
-          Vue3 port of angular-gridster2
+        <p class="mt-1 hidden text-xs text-slate-500 md:block">
+          Acceptance suite for gridster
         </p>
       </header>
-      <nav class="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+      <nav class="flex gap-1 overflow-x-auto px-2 py-2 md:block md:flex-1 md:space-y-0.5 md:overflow-x-hidden md:overflow-y-auto md:py-3">
         <RouterLink
           v-for="i in items"
           :key="i.name"
           :to="{ name: i.name }"
-          class="group flex items-center gap-2 px-2.5 py-1.5 rounded-md text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+          class="group flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 md:w-full md:shrink"
           :class="{ 'bg-sky-50 text-sky-700 font-medium': isActive(i.name) }"
         >
           <component
@@ -93,13 +89,13 @@ const title = computed(() => {
           <span>{{ i.label }}</span>
         </RouterLink>
       </nav>
-      <footer class="px-4 py-3 border-t border-slate-200 text-xs text-slate-500">
-        <p>18 sections · Vue3 + vite + TS</p>
+      <footer class="hidden px-4 py-3 border-t border-slate-200 text-xs text-slate-500 md:block">
+        <p>{{ items.length }} sections · Vue3 + vite + TS</p>
       </footer>
     </aside>
 
     <!-- Main -->
-    <main class="flex-1 flex flex-col overflow-hidden">
+    <main class="flex min-h-0 flex-1 flex-col overflow-hidden">
       <header class="px-6 py-3 border-b border-slate-200 bg-white">
         <h1 class="text-base font-medium text-slate-800">
           {{ title }}

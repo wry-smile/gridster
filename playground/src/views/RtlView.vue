@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { DirTypes, Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
+import { DirTypes, DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
 import { ExternalLink, Github } from 'lucide-vue-next'
-import { computed, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 /** RtlView — `dirType: DirTypes.RTL` puts the grid in right-to-left layout. */
@@ -12,23 +12,48 @@ interface ItemExtras extends GridsterItemConfig { id: number }
 
 const dashboard = ref<ItemExtras[]>([
   { id: 1, cols: 2, rows: 1, x: 0, y: 0 },
-  { id: 2, cols: 2, rows: 1, x: 2, y: 0 },
-  { id: 3, cols: 2, rows: 1, x: 4, y: 0 },
-  { id: 4, cols: 1, rows: 1, x: 0, y: 1 },
-  { id: 5, cols: 1, rows: 1, x: 1, y: 1 },
+  { id: 2, cols: 2, rows: 2, x: 2, y: 0 },
+  { id: 3, cols: 1, rows: 1, x: 4, y: 0 },
+  { id: 4, cols: 1, rows: 1, x: 5, y: 2 },
+  { id: 5, cols: 1, rows: 1, x: 0, y: 1 },
+  { id: 6, cols: 1, rows: 1, x: 0, y: 1 },
+  { id: 7, cols: 2, rows: 2, x: 5, y: 3, minItemRows: 2, minItemCols: 2, label: 'Min rows & cols = 2' },
+  { id: 8, cols: 2, rows: 2, x: 0, y: 2, maxItemRows: 2, maxItemCols: 2, label: 'Max rows & cols = 2' },
+  { id: 9, cols: 2, rows: 1, x: 2, y: 2, dragEnabled: true, resizeEnabled: true, label: 'Drag&Resize Enabled' },
+  { id: 10, cols: 1, rows: 1, x: 4, y: 2, dragEnabled: false, resizeEnabled: false, label: 'Drag&Resize Disabled' },
+  { id: 11, cols: 1, rows: 1, x: 6, y: 2 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
+  displayGrid: DisplayGrid.Always,
   dirType: DirTypes.RTL,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
-const tick = ref(0)
-function changedOptions() {
-  tick.value++
 }
-const optionsForGridster = computed(() => options)
+const { updateOptions } = useGridster()
+
+function syncBodyDirection(dirType: GridsterConfig['dirType']) {
+  if (dirType === DirTypes.RTL) {
+    document.body.setAttribute('dir', 'rtl')
+  }
+  else {
+    document.body.removeAttribute('dir')
+  }
+}
+
+onMounted(() => {
+  syncBodyDirection(options.dirType ?? DirTypes.LTR)
+})
+
+function changedOptions() {
+  syncBodyDirection(options.dirType ?? DirTypes.LTR)
+  updateOptions(options)
+}
+
+onBeforeUnmount(() => {
+  document.body.removeAttribute('dir')
+})
 </script>
 
 <template>
@@ -64,11 +89,11 @@ const optionsForGridster = computed(() => options)
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm">
           #{{ item.id }}

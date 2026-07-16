@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
+import { Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
 import { ExternalLink, Github, Plus } from 'lucide-vue-next'
 /**
  * DynamicWidgetsView — add/remove items dynamically, with three "widget types"
@@ -36,7 +36,7 @@ const kindColor: Record<WidgetKind, string> = {
   C: 'bg-green-500',
 }
 
-const widgets: Record<WidgetKind, ItemExtras[]> = {
+const widgets = reactive<Record<WidgetKind, ItemExtras[]>>({
   A: [
     { id: nextId(), cols: 2, rows: 2, x: 0, y: 0, kind: 'A' },
   ],
@@ -46,10 +46,16 @@ const widgets: Record<WidgetKind, ItemExtras[]> = {
   C: [
     { id: nextId(), cols: 2, rows: 2, x: 0, y: 0, kind: 'C' },
   ],
-}
+})
 
 const activeKind = ref<WidgetKind>('A')
-const dashboard = computed<ItemExtras[]>(() => widgets[activeKind.value])
+const { addItem: addGridsterItem, removeItem: removeGridsterItem } = useGridster()
+const dashboard = computed<ItemExtras[]>({
+  get: () => widgets[activeKind.value],
+  set: (items) => {
+    widgets[activeKind.value] = items
+  },
+})
 
 function selectKind(k: WidgetKind) {
   activeKind.value = k
@@ -58,26 +64,21 @@ function selectKind(k: WidgetKind) {
 function addWidget() {
   const cur = widgets[activeKind.value]
   const lastY = cur.reduce((max, w) => Math.max(max, w.y + w.rows), 0)
-  cur.push({ id: nextId(), cols: 2, rows: 2, x: 0, y: lastY, kind: activeKind.value })
+  addGridsterItem({ id: nextId(), cols: 2, rows: 2, x: 0, y: lastY, kind: activeKind.value })
 }
 
 async function removeWidget(item: ItemExtras) {
-  const cur = widgets[activeKind.value]
-  const i = cur.indexOf(item)
-  if (i >= 0)
-    cur.splice(i, 1)
+  removeGridsterItem(item)
   // force animation
   await nextTick()
 }
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   pushItems: true,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
-
-const optionsForGridster = computed(() => options)
+}
 </script>
 
 <template>
@@ -112,11 +113,11 @@ const optionsForGridster = computed(() => options)
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-white font-semibold" :class="[kindColor[item.kind!]]">
           {{ kinds[item.kind!] }}

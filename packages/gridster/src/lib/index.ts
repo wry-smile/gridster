@@ -1,31 +1,43 @@
-/*
- * Public API Surface of gridster (Vue3 port)
- */
+import type { Ref } from 'vue'
 
-export { Gridster as GridsterCore } from './gridster'
-export { default as Gridster } from './Gridster.vue'
-export { GridsterCompact } from './gridsterCompact'
+import type { GridsterInstance } from './composables/store/createGridsterPublicApi'
+import type { GridsterConfig } from './config/gridsterConfig'
+import { useGridster as useGridsterInternal } from './composables/store/useGridster'
+import './styles.css'
 
-export { GridsterConfigService } from './gridsterConfig.constant'
+export { default as Gridster } from './components/Gridster.vue'
+export { default as GridsterItem } from './components/GridsterItem.vue'
 
-export { CompactType, DirTypes, DisplayGrid, GridType } from './gridsterConfig'
-export type { Draggable, GridsterApi, GridsterConfig, PushDirections, Resizable } from './gridsterConfig'
+export type GridsterUseOptions = GridsterConfig | Ref<GridsterConfig | undefined>
+export const useGridster = useGridsterInternal as {
+  (options: GridsterUseOptions): GridsterInstance
+  (): GridsterInstance
+}
+export type {
+  GridsterDragEventPayload,
+  GridsterDropOverItemsEventPayload,
+  GridsterEmptyCellDropEventPayload,
+  GridsterEmptyCellEventPayload,
+  GridsterEventPayload,
+  GridsterInitEventPayload,
+  GridsterItemValidateEventPayload,
+} from './composables/events/useGridsterHooks'
 
-export { GridsterDraggable } from './gridsterDraggable'
-export { GridsterEmptyCell } from './gridsterEmptyCell'
-export { GridsterItem as GridsterItemCore } from './gridsterItem'
-export { default as GridsterItem } from './GridsterItem.vue'
-export type { GridsterItemConfig, ResizableHandles } from './gridsterItemConfig'
-export { GridsterPreview as GridsterPreviewCore } from './gridsterPreview'
-export { default as GridsterPreview } from './GridsterPreview.vue'
-export { GridsterPush } from './gridsterPush'
-export { GridsterPushResize } from './gridsterPushResize'
-export { GridsterRenderer } from './gridsterRenderer'
-export type { CommonGridCachedStyle, CommonGridStyle, GridColumnCachedStyle, GridRowCachedStyle } from './gridsterRendererTypes'
-export { GridsterResizable } from './gridsterResizable'
+export type { GridsterItemEventPayload } from './composables/items/createGridsterItem'
+export type { GridsterInstance, GridsterOptionsUpdater } from './composables/store/createGridsterPublicApi'
+export { CompactType, DirTypes, DisplayGrid, GridType } from './config/gridsterConfig'
+export type {
+  compactTypes,
+  dirTypes,
+  displayGrids,
+  Draggable,
+  GridsterApi,
+  GridsterConfig,
+  GridsterConfigStrict,
+  gridTypes,
+  PushDirections,
+  Resizable,
+} from './config/gridsterConfig'
 
-export type { GridsterResizeEventType } from './gridsterResizeEventType'
-
-export { cancelScroll, scroll } from './gridsterScroll'
-export { GridsterSwap } from './gridsterSwap'
-export { GridsterUtils } from './gridsterUtils'
+export { GridsterConfigService } from './config/gridsterConfig.constant'
+export type { GridsterItemConfig, ResizableHandles } from './types/gridsterItemConfig'

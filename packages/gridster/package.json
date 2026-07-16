@@ -16,8 +16,7 @@
   "module": "dist/gridster.es.js",
   "types": "dist/gridster.d.ts",
   "files": [
-    "dist",
-    "skills"
+    "dist"
   ],
   "scripts": {
     "build": "vite build",
@@ -26,8 +25,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "vitest run",
-    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --config=playwright.config.ts",
+    "test:watch": "vitest",
     "typecheck": "vue-tsc --noEmit -p tsconfig.lib.json"
   },
   "dependencies": {
@@ -38,10 +38,12 @@
     "@microsoft/api-extractor": "catalog:",
     "@types/node": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "@vue/tsconfig": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-format": "catalog:",
     "jsdom": "catalog:",
+    "playwright": "catalog:",
     "typescript": "catalog:",
     "unplugin-dts": "catalog:",
     "vite": "catalog:",

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
+import { Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
 /** MiscView — keepFixedHeightInMobile + itemValidateCallback + itemAspectRatio. */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster/styles.css'
@@ -22,11 +22,12 @@ const dashboard = ref<ItemExtras[]>([
   { id: 3, cols: 2, rows: 2, x: 0, y: 2, itemAspectRatio: 2 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   minItemArea: 1,
   maxItemArea: 2500,
   keepFixedHeightInMobile: true,
+  keepFixedWidthInMobile: false,
   itemValidateCallback(item: GridsterItemConfig) {
     // Reject any item whose total cols > 6 (forbidden range)
     if (item.cols + item.x > 6) {
@@ -37,9 +38,13 @@ const options = reactive<GridsterConfig>({
   },
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
-const optionsForGridster = computed(() => options)
+const { updateOptions } = useGridster()
+
+function changedOptions() {
+  updateOptions(options)
+}
 </script>
 
 <template>
@@ -50,13 +55,16 @@ const optionsForGridster = computed(() => options)
       v-model.number="options.minItemArea"
       type="number"
       class="border border-slate-300 rounded px-2 py-1 text-sm"
+      @change="changedOptions"
     ></label>
     <label class="flex flex-col text-xs text-slate-600"><span class="mb-1">maxItemArea</span><input
       v-model.number="options.maxItemArea"
       type="number"
       class="border border-slate-300 rounded px-2 py-1 text-sm"
+      @change="changedOptions"
     ></label>
-    <label class="flex items-center gap-2 text-sm text-slate-700"><input v-model="options.keepFixedHeightInMobile" type="checkbox"> keepFixedHeightInMobile</label>
+    <label class="flex items-center gap-2 text-sm text-slate-700"><input v-model="options.keepFixedHeightInMobile" type="checkbox" @change="changedOptions"> keepFixedHeightInMobile</label>
+    <label class="flex items-center gap-2 text-sm text-slate-700"><input v-model="options.keepFixedWidthInMobile" type="checkbox" @change="changedOptions"> keepFixedWidthInMobile</label>
   </div>
 
   <div class="px-6">
@@ -73,11 +81,11 @@ const optionsForGridster = computed(() => options)
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <div class="w-full h-full flex items-center justify-center text-sm">
           #{{ item.id }}

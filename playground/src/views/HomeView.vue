@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { CompactType, DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
+import { CompactType, DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
 import { ExternalLink, Github, Plus } from 'lucide-vue-next'
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterItemHolder from '@/components/GridsterItemHolder.vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
@@ -32,7 +32,7 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 1, rows: 1, y: 2, x: 6, id: 11 },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   compactType: CompactType.None,
   margin: 10,
@@ -68,25 +68,21 @@ const options = reactive<GridsterConfig>({
   scrollToNewItems: false,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
+}
 
-const tick = ref(0)
+const { addItem: addGridsterItem, removeItem: removeGridsterItem, updateOptions } = useGridster()
 function changedOptions() {
-  tick.value++
-  // re-assign so deep watchers re-trigger in the lib
-  Object.assign(options, options)
+  updateOptions(options)
 }
 
 function addItem() {
   const lastId = dashboard.value.at(-1)?.id ?? 0
-  dashboard.value.push({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
+  addGridsterItem({ cols: 1, rows: 1, x: 0, y: 0, id: lastId + 1 })
 }
 
 function removeItem(_ev: MouseEvent | TouchEvent, item: ItemExtras) {
-  dashboard.value.splice(dashboard.value.indexOf(item), 1)
+  removeGridsterItem(item)
 }
-
-const optionsForGridster = computed(() => options)
 </script>
 
 <template>
@@ -244,11 +240,11 @@ const optionsForGridster = computed(() => options)
   </div>
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <GridsterItemHolder :item="item" @remove="removeItem" />
       </GridsterItem>

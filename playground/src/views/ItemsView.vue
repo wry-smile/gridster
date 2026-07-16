@@ -2,7 +2,7 @@
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
 import { Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
 /** ItemsView — per-item dragEnabled / resizeEnabled / minItemCols / minItemRows. */
-import { computed, reactive, ref } from 'vue'
+import { ref } from 'vue'
 import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import '@wry-smile/gridster/styles.css'
@@ -22,24 +22,22 @@ const dashboard = ref<ItemExtras[]>([
   { cols: 2, rows: 1, y: 2, x: 2, id: 6, hasContent: true },
 ])
 
-const options = reactive<GridsterConfig>({
+const options: GridsterConfig = {
   gridType: GridType.Fit,
   draggable: { enabled: true },
   resizable: { enabled: true },
-})
-
-const optionsForGridster = computed(() => options)
+}
 </script>
 
 <template>
   <SectionHeader title="Items" subtitle="Per-item dragEnabled / resizeEnabled / minItemCols/Rows / maxItemCols/Rows / compactEnabled." />
 
   <GridsterStage>
-    <Gridster :options="optionsForGridster">
+    <Gridster v-model:items="dashboard" :options="options">
       <GridsterItem
-        v-for="item in dashboard"
+        v-for="(item, index) in dashboard"
         :key="item.id"
-        :item="item"
+        v-model:item="dashboard[index]"
       >
         <template v-if="item.hasContent">
           <div class="gridster-item-content w-full h-full flex items-center justify-center text-sm">

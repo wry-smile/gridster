@@ -8,7 +8,7 @@ const routes: RouteRecordRaw[] = [
     component: PlaygroundLayout,
     children: [
       { path: '', name: 'home', component: () => import('@/views/HomeView.vue') },
-      { path: 'gridster-next', name: 'gridster-next', component: () => import('@/views/GridsterNextView.vue') },
+      { path: 'gridster', name: 'gridster', component: () => import('@/views/GridsterView.vue') },
       { path: 'api', name: 'api', component: () => import('@/views/ApiView.vue') },
       { path: 'compact', name: 'compact', component: () => import('@/views/CompactView.vue') },
       { path: 'display-grid', name: 'display-grid', component: () => import('@/views/DisplayGridView.vue') },

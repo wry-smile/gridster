@@ -1,30 +1,20 @@
 import { defineConfig } from 'playwright/lib/common'
 
 /**
- * Playwright config for vue3-gridster.
+ * Playwright config for gridster.
  *
- * Drives the dedicated e2e host (`packages/gridster/e2e/`) which mounts a
- * minimal Vue 3 app with one of four scenarios selected by `?scenario=`:
- *   swap, push, boundary, pipeline, race.
- *
- * The host is a real Vite dev server so the host page runs the published
- * .vue SFCs from `packages/gridster/src/lib/` exactly the way end users
- * see them — no test-only mocks.
- *
- * We use `playwright/lib/common` + `playwright/test` instead of the
- * `@playwright/test` package — only `playwright` is installed in this
- * monorepo (no separate test runner dep needed; the driver package ships
- * its own runner CLI and exposes `defineConfig`/`test`/`expect` through
- * subpath imports).
+ * Drives the dedicated e2e host in `packages/gridster/e2e/`.
+ * The host imports source files from `src/lib`, so these tests exercise the
+ * Vue SFC adapter plus browser mouse events before the library is bundled.
  */
 export default defineConfig({
   testDir: './e2e',
   testMatch: /.*\.spec\.ts$/,
-  fullyParallel: false, // share one dev server across tests; parallel tests would fight for it
+  fullyParallel: false,
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:5175',
+    baseURL: 'http://localhost:5178',
     headless: true,
     actionTimeout: 5000,
     navigationTimeout: 10000,
@@ -33,7 +23,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'pnpm exec vite --config e2e/vite.config.ts',
-    port: 5175,
+    port: 5178,
     reuseExistingServer: true,
     timeout: 30000,
   },

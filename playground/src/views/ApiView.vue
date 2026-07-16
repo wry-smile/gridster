@@ -1,7 +1,10 @@
 <script setup lang="ts">
+import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
+import { DisplayGrid, Gridster, GridsterItem, GridType } from '@wry-smile/gridster'
 import { ExternalLink, Github, Search } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
+import GridsterStage from '@/components/GridsterStage.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 /**
  * ApiView — angular sections/api. Static reference table for the public
@@ -73,6 +76,22 @@ const apiMethods: { name: string, desc: string }[] = [
 ]
 
 const query = ref('')
+const apiStatus = ref('api ready')
+const gridsterRef = ref<InstanceType<typeof Gridster> | null>(null)
+
+const apiDashboard = ref<Array<GridsterItemConfig & { id: number, label: string }>>([
+  { id: 1, label: 'API #1', x: 0, y: 0, cols: 2, rows: 1 },
+  { id: 2, label: 'API #2', x: 2, y: 0, cols: 1, rows: 1 },
+])
+
+const apiOptions: GridsterConfig = {
+  gridType: GridType.Fit,
+  displayGrid: DisplayGrid.Always,
+  minCols: 4,
+  minRows: 3,
+  draggable: { enabled: true },
+  resizable: { enabled: true },
+}
 
 const filteredGridsterConfig = computed(() =>
   filterRows(gridsterConfigRows as unknown as Array<Record<string, string | undefined>>, query.value),
@@ -110,12 +129,62 @@ function filterRows(
     || (r.desc ?? '').toLowerCase().includes(needle),
   )
 }
+
+async function runResizeApi() {
+  apiOptions.minCols = 6
+  await nextTick()
+  gridsterRef.value?.api.resize()
+  gridsterRef.value?.api.calculateLayout()
+  apiStatus.value = `resize columns ${gridsterRef.value?.$gridster.columns}`
+}
+
+function runPositionApi() {
+  const first = gridsterRef.value?.api.getFirstPossiblePosition({ x: 0, y: 0, cols: 1, rows: 1 })
+  const next = { x: 0, y: 0, cols: 1, rows: 1 }
+  const foundNext = gridsterRef.value?.api.getNextPossiblePosition(next, { x: 1, y: 0 })
+  const component = gridsterRef.value?.api.getItemComponent(apiDashboard.value[0])
+  apiStatus.value = `first ${first?.x},${first?.y}; next ${foundNext ? `${next.x},${next.y}` : 'none'}; component ${component?.item().id}`
+}
 </script>
 
 <template>
   <SectionHeader title="API reference" subtitle="All options, item fields, events, and api methods. Search filters across all four sections." />
 
   <div class="px-6 py-4 space-y-8">
+    <section class="space-y-3">
+      <h3 class="text-sm font-semibold text-slate-800 uppercase tracking-wider">
+        API harness
+      </h3>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          class="inline-flex items-center px-3 py-1.5 rounded bg-sky-600 text-white text-sm hover:bg-sky-700"
+          @click="runResizeApi"
+        >
+          Run resize API
+        </button>
+        <button
+          class="inline-flex items-center px-3 py-1.5 rounded bg-slate-900 text-white text-sm hover:bg-slate-800"
+          @click="runPositionApi"
+        >
+          Run position API
+        </button>
+        <code class="text-xs text-slate-600">{{ apiStatus }}</code>
+      </div>
+      <GridsterStage height="260px">
+        <Gridster ref="gridsterRef" v-model:items="apiDashboard" :options="apiOptions">
+          <GridsterItem
+            v-for="(item, index) in apiDashboard"
+            :key="item.id"
+            v-model:item="apiDashboard[index]"
+          >
+            <div class="w-full h-full flex items-center justify-center text-sm">
+              {{ item.label }}
+            </div>
+          </GridsterItem>
+        </Gridster>
+      </GridsterStage>
+    </section>
+
     <!-- Search bar -->
     <div class="sticky top-0 z-10 bg-slate-50/80 backdrop-blur-sm py-2">
       <div class="relative">
