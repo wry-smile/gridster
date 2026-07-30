@@ -1,7 +1,24 @@
 .gridster {
+  --gridster-background: grey;
+  --gridster-grid-line-color: white;
+  --gridster-grid-line-width: 1px;
+  --gridster-item-background: white;
+  --gridster-item-transition-duration: 0.3s;
+  --gridster-item-transition-timing-function: ease;
+  --gridster-item-active-transition-duration: 0s;
+  --gridster-item-active-shadow:
+    0 0 5px 5px rgba(0, 0, 0, 0.2),
+    0 6px 10px 0 rgba(0, 0, 0, 0.14),
+    0 1px 18px 0 rgba(0, 0, 0, 0.12);
+  --gridster-grid-line-transition-duration: 0.3s;
+  --gridster-grid-line-transition-timing-function: ease;
+  --gridster-preview-background: rgba(0, 0, 0, 0.15);
+  --gridster-resize-handle-size: 10px;
+  --gridster-resize-handle-color: #ccc;
+
   position: relative;
   box-sizing: border-box;
-  background: grey;
+  background: var(--gridster-background);
   width: 100%;
   height: 100%;
   user-select: none;
@@ -50,7 +67,12 @@
 .gridster .gridster-row {
   position: absolute;
   display: none;
-  transition: transform 0.3s;
+  transition:
+    transform var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
+    width var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
+    height var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
+    left var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
+    top var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function);
   box-sizing: border-box;
   pointer-events: none;
 }
@@ -61,13 +83,13 @@
 }
 
 .gridster .gridster-column {
-  border-left: 1px solid white;
-  border-right: 1px solid white;
+  border-left: var(--gridster-grid-line-width) solid var(--gridster-grid-line-color);
+  border-right: var(--gridster-grid-line-width) solid var(--gridster-grid-line-color);
 }
 
 .gridster .gridster-row {
-  border-top: 1px solid white;
-  border-bottom: 1px solid white;
+  border-top: var(--gridster-grid-line-width) solid var(--gridster-grid-line-color);
+  border-bottom: var(--gridster-grid-line-width) solid var(--gridster-grid-line-color);
 }
 
 .gridster-item {
@@ -75,9 +97,9 @@
   z-index: 1;
   position: absolute;
   overflow: hidden;
-  transition: 0.3s;
+  transition: var(--gridster-item-transition-duration) var(--gridster-item-transition-timing-function);
   display: none;
-  background: white;
+  background: var(--gridster-item-background);
   user-select: text;
 }
 
@@ -87,12 +109,9 @@
 
 .gridster-item.gridster-item-resizing,
 .gridster-item.gridster-item-moving {
-  transition: 0s;
+  transition: var(--gridster-item-active-transition-duration);
   z-index: 2;
-  box-shadow:
-    0 0 5px 5px rgba(0, 0, 0, 0.2),
-    0 6px 10px 0 rgba(0, 0, 0, 0.14),
-    0 1px 18px 0 rgba(0, 0, 0, 0.12);
+  box-shadow: var(--gridster-item-active-shadow);
 }
 
 .gridster-item-resizable-handler {
@@ -102,7 +121,7 @@
 
 .gridster-item-resizable-handler.handle-n {
   cursor: ns-resize;
-  height: 10px;
+  height: var(--gridster-resize-handle-size);
   right: 0;
   top: 0;
   left: 0;
@@ -110,7 +129,7 @@
 
 .gridster-item-resizable-handler.handle-e {
   cursor: ew-resize;
-  width: 10px;
+  width: var(--gridster-resize-handle-size);
   bottom: 0;
   right: 0;
   top: 0;
@@ -118,7 +137,7 @@
 
 .gridster-item-resizable-handler.handle-s {
   cursor: ns-resize;
-  height: 10px;
+  height: var(--gridster-resize-handle-size);
   right: 0;
   bottom: 0;
   left: 0;
@@ -126,7 +145,7 @@
 
 .gridster-item-resizable-handler.handle-w {
   cursor: ew-resize;
-  width: 10px;
+  width: var(--gridster-resize-handle-size);
   left: 0;
   top: 0;
   bottom: 0;
@@ -134,16 +153,16 @@
 
 .gridster-item-resizable-handler.handle-ne {
   cursor: ne-resize;
-  width: 10px;
-  height: 10px;
+  width: var(--gridster-resize-handle-size);
+  height: var(--gridster-resize-handle-size);
   right: 0;
   top: 0;
 }
 
 .gridster-item-resizable-handler.handle-nw {
   cursor: nw-resize;
-  width: 10px;
-  height: 10px;
+  width: var(--gridster-resize-handle-size);
+  height: var(--gridster-resize-handle-size);
   left: 0;
   top: 0;
 }
@@ -155,24 +174,24 @@
   right: 0;
   bottom: 0;
   border-style: solid;
-  border-width: 0 0 10px 10px;
+  border-width: 0 0 var(--gridster-resize-handle-size) var(--gridster-resize-handle-size);
   border-color: transparent;
 }
 
 .gridster-item-resizable-handler.handle-sw {
   cursor: sw-resize;
-  width: 10px;
-  height: 10px;
+  width: var(--gridster-resize-handle-size);
+  height: var(--gridster-resize-handle-size);
   left: 0;
   bottom: 0;
 }
 
 .gridster-item:hover .gridster-item-resizable-handler.handle-se {
-  border-color: transparent transparent #ccc;
+  border-color: transparent transparent var(--gridster-resize-handle-color);
 }
 
 .gridster-preview {
   position: absolute;
   display: none;
-  background: rgba(0, 0, 0, 0.15);
+  background: var(--gridster-preview-background);
 }

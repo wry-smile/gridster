@@ -31,18 +31,18 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    minify: false,
     emptyOutDir: true,
     lib: {
       entry: fileURLToPath(new URL('./src/lib/index.ts', import.meta.url)),
       name: 'Gridster',
-      formats: ['es', 'cjs'],
+      formats: ['es', 'cjs', 'iife', 'umd'],
       fileName: format => `gridster.${format}.js`,
     },
     rollupOptions: {
       external: ['vue'],
       output: {
         globals: { vue: 'Vue' },
+        name: 'Gridster',
       },
     },
     sourcemap: true,

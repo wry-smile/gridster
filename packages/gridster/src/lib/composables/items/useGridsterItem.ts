@@ -6,6 +6,7 @@ import { nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { watchPausable } from '../shared/watchPausable'
 import { useGridsterStore } from '../store/useGridsterStore'
 import { createGridsterItem } from './createGridsterItem'
+import { createCurrentItemMatcher } from './gridsterItemMatcher'
 
 export interface UseGridsterItemReturn {
   itemComponent: ShallowRef<GridsterItem | null>
@@ -43,10 +44,17 @@ export function useGridsterItem(
 
     const nextItem = { ...payload.item }
     itemWatcher.pause()
-    gridster.updateItem(itemRef.value, nextItem)
-    onItemUpdate?.(nextItem)
+    const committedItem = gridster.updateItem(createCurrentItemMatcher(itemRef.value), nextItem) ?? nextItem
+    itemComponent.value?.refreshItem()
+    lastItemSnapshot = { ...committedItem }
+    onItemUpdate?.(committedItem)
     void nextTick(() => {
-      syncLatestItemReference()
+      if (hasSameGridPosition(itemRef.value, committedItem)) {
+        syncLatestItemReference()
+      }
+      else {
+        itemComponent.value?.refreshItem()
+      }
       itemWatcher.resume()
     })
   }
@@ -108,4 +116,12 @@ export function useGridsterItem(
     bringToFront,
     sendToBack,
   }
+}
+
+function hasSameGridPosition(item: GridsterItemConfig, expected: GridsterItemConfig): boolean {
+  return item.x === expected.x
+    && item.y === expected.y
+    && item.cols === expected.cols
+    && item.rows === expected.rows
+    && item.layerIndex === expected.layerIndex
 }

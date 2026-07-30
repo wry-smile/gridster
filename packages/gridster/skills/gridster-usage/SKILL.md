@@ -104,6 +104,9 @@ through the same API path as application commands.
 
 - Import the package stylesheet once before expecting layout or handles to look
   correct.
+- Customize default colors, shadows, handle size, preview color, and transition
+  timing by overriding `--gridster-*` CSS variables on `.gridster` or an
+  ancestor scope. Do not model visual themes as `GridsterConfig` options.
 - Enable drag with `draggable.enabled` and resize with `resizable.enabled`.
 - For content with buttons, inputs, menus, or custom controls, use
   `draggable.ignoreContentClass`, `draggable.dragHandleClass`, or event

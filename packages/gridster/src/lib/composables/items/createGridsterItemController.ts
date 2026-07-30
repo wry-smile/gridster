@@ -1,6 +1,7 @@
 import type { GridsterItemConfig } from '../../types/gridsterItemConfig'
 import type { GridsterItemMatcher, GridsterItemUpdater } from '../actions/useGridsterItemActions'
 import type { GridsterItem } from './createGridsterItem'
+import { createCurrentItemMatcher } from './gridsterItemMatcher'
 
 export interface GridsterItemController {
   getItem: () => GridsterItemConfig
@@ -32,13 +33,13 @@ export function createGridsterItemController(options: GridsterItemControllerOpti
   const controller: GridsterItemController = {
     getItem: () => itemComponent.item(),
     update: (updater) => {
-      const updatedItem = options.updateItem(itemComponent.item(), updater)
+      const updatedItem = options.updateItem(createCurrentItemMatcher(itemComponent.item()), updater)
       if (updatedItem) {
         itemComponent.setItem(updatedItem)
       }
       return updatedItem
     },
-    remove: () => options.removeItem(itemComponent.item()),
+    remove: () => options.removeItem(createCurrentItemMatcher(itemComponent.item())),
     bringToFront: (offset = 1) => {
       itemComponent.bringToFront(offset)
       return itemComponent.item()

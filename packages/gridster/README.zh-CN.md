@@ -256,6 +256,29 @@ const dragEnabled = computed(() => gridster.options.value.draggable?.enabled ?? 
 运行时更新配置时，优先使用 `setOptions` 或 `updateOptions`。不要依赖直接修改
 旧的普通 options 对象，因为 Gridster 会将配置标准化并保存为自己的响应式副本。
 
+## 样式定制
+
+在应用中引入一次 `@wry-smile/gridster/styles.css` 后，可以在单个 grid 实例或
+外层作用域上覆盖 CSS 变量：
+
+```css
+.dashboard-theme .gridster {
+  --gridster-background: #111827;
+  --gridster-grid-line-color: rgba(255, 255, 255, 0.18);
+  --gridster-item-background: #ffffff;
+  --gridster-item-transition-duration: 180ms;
+  --gridster-grid-line-transition-duration: 180ms;
+  --gridster-preview-background: rgba(59, 130, 246, 0.18);
+  --gridster-resize-handle-color: #3b82f6;
+}
+```
+
+常用变量包括 `--gridster-background`、`--gridster-grid-line-color`、
+`--gridster-grid-line-width`、`--gridster-item-background`、
+`--gridster-item-transition-duration`、`--gridster-item-active-shadow`、
+`--gridster-preview-background`、`--gridster-resize-handle-size` 和
+`--gridster-resize-handle-color`。
+
 ## Public API
 
 `useGridster()` 返回：
