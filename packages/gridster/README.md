@@ -262,6 +262,29 @@ Prefer `setOptions` or `updateOptions` for runtime changes. Mutating an old
 plain options object directly is easy to miss because the grid normalizes and
 stores its own reactive copy.
 
+## Styling
+
+Import `@wry-smile/gridster/styles.css` once, then override CSS variables on the
+grid instance or an ancestor scope:
+
+```css
+.dashboard-theme .gridster {
+  --gridster-background: #111827;
+  --gridster-grid-line-color: rgba(255, 255, 255, 0.18);
+  --gridster-item-background: #ffffff;
+  --gridster-item-transition-duration: 180ms;
+  --gridster-grid-line-transition-duration: 180ms;
+  --gridster-preview-background: rgba(59, 130, 246, 0.18);
+  --gridster-resize-handle-color: #3b82f6;
+}
+```
+
+Common variables include `--gridster-background`,
+`--gridster-grid-line-color`, `--gridster-grid-line-width`,
+`--gridster-item-background`, `--gridster-item-transition-duration`,
+`--gridster-item-active-shadow`, `--gridster-preview-background`,
+`--gridster-resize-handle-size`, and `--gridster-resize-handle-color`.
+
 ## Public API
 
 `useGridster()` returns:

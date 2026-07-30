@@ -170,8 +170,8 @@ describe('gridster public API', () => {
     gridster.curRowHeight = 100
     gridster.columns = 4
     gridster.rows = 3
-    const source = { x: 0, y: 0, cols: 2, rows: 1, id: 1 }
-    const target = { x: 2, y: 0, cols: 1, rows: 1, id: 2 }
+    const source: GridsterItemConfig & { id: number } = { x: 0, y: 0, cols: 2, rows: 1, id: 1 }
+    const target: GridsterItemConfig & { id: number } = { x: 2, y: 0, cols: 1, rows: 1, id: 2 }
     const sourceComponent = createItem(gridster, source)
     const targetComponent = createItem(gridster, target)
     gridster.runtime.grid = [sourceComponent, targetComponent]
@@ -753,6 +753,66 @@ describe('gridster public API', () => {
     expect(consumed!.items.value[0]).not.toBe(original)
     expect(consumed!.items.value[0]).toMatchObject({ id: 'a', x: 2, y: 0, cols: 1, rows: 1 })
     expect(itemComponent.item()).toBe(consumed!.items.value[0])
+
+    itemComponent.$item().y = 1
+    itemComponent.checkItemChanges(itemComponent.$item(), itemComponent.item())
+    await nextTick()
+
+    expect(consumed!.items.value[0]).toMatchObject({ id: 'a', x: 2, y: 1, cols: 1, rows: 1 })
+    expect(itemComponent.$item()).toMatchObject({ x: 2, y: 1, cols: 1, rows: 1 })
+    expect(itemComponent.item()).toBe(consumed!.items.value[0])
+    app.unmount()
+  })
+
+  it('keeps controlled item commits matched after parent replaces item objects', async () => {
+    const items = ref<GridsterItemConfig[]>([
+      { id: 'a', x: 0, y: 0, cols: 1, rows: 1 },
+    ])
+    let consumed: GridsterInstance | null = null
+    const Parent = defineComponent({
+      setup() {
+        consumed = useGridster({
+          ...GridsterConfigService,
+          gridType: GridType.Fixed,
+          disableWarnings: true,
+        })
+        return () => h(GridsterComponent, {
+          'items': items.value,
+          'onUpdate:items': (nextItems: GridsterItemConfig[]) => {
+            items.value = nextItems.map(item => ({ ...item }))
+          },
+        }, {
+          default: () => items.value.map(item => h(GridsterItemComponent, {
+            key: item.id,
+            item,
+          })),
+        })
+      },
+    })
+    const host = document.createElement('div')
+    const app = createApp(Parent)
+
+    app.mount(host)
+    await nextTick()
+
+    const itemComponent = consumed!.getItemComponents()[0]
+    expect(itemComponent).toBeDefined()
+
+    itemComponent.$item().x = 2
+    itemComponent.checkItemChanges(itemComponent.$item(), itemComponent.item())
+    await nextTick()
+
+    expect(items.value[0]).toMatchObject({ id: 'a', x: 2, y: 0 })
+    expect(itemComponent.item()).toBe(items.value[0])
+    expect(consumed!.getItems()[0]).not.toBe(items.value[0])
+
+    itemComponent.$item().y = 1
+    itemComponent.checkItemChanges(itemComponent.$item(), itemComponent.item())
+    await nextTick()
+
+    expect(items.value[0]).toMatchObject({ id: 'a', x: 2, y: 1 })
+    expect(consumed!.getItems()[0]).toMatchObject({ id: 'a', x: 2, y: 1 })
+    expect(itemComponent.$item()).toMatchObject({ x: 2, y: 1, cols: 1, rows: 1 })
     app.unmount()
   })
 

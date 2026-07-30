@@ -16,7 +16,8 @@
   "module": "dist/gridster.es.js",
   "types": "dist/gridster.d.ts",
   "files": [
-    "dist"
+    "dist",
+    "skills"
   ],
   "scripts": {
     "build": "vite build",

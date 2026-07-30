@@ -21,6 +21,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'grid-types', name: 'grid-types', component: () => import('@/views/GridTypesView.vue') },
       { path: 'items', name: 'items', component: () => import('@/views/ItemsView.vue') },
       { path: 'track-by', name: 'track-by', component: () => import('@/views/TrackByView.vue') },
+      { path: 'overlap-conflict', name: 'overlap-conflict', component: () => import('@/views/OverlapConflictView.vue') },
       { path: 'push', name: 'push', component: () => import('@/views/PushView.vue') },
       { path: 'resize', name: 'resize', component: () => import('@/views/ResizeView.vue') },
       { path: 'swap', name: 'swap', component: () => import('@/views/SwapView.vue') },
