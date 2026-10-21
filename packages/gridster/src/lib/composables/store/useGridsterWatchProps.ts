@@ -18,10 +18,9 @@ export interface GridsterWatchPropsReturn {
 
 export function useGridsterWatchProps(options: GridsterWatchPropsOptions): GridsterWatchPropsReturn {
   const { gridster, items, hasItemsModel, emitItems } = options
-  let pauseModel: WatchPausableReturn
   let pauseStore: WatchPausableReturn
 
-  pauseModel = watchPausable(
+  const pauseModel = watchPausable(
     () => [items.value, items.value?.length] as const,
     ([nextItems]) => {
       if (!Array.isArray(nextItems)) {
@@ -35,6 +34,7 @@ export function useGridsterWatchProps(options: GridsterWatchPropsOptions): Grids
       })
     },
     { immediate: true },
+    { flushPendingOnResume: false },
   )
 
   pauseStore = watchPausable(
@@ -54,6 +54,7 @@ export function useGridsterWatchProps(options: GridsterWatchPropsOptions): Grids
       flush: 'sync',
       immediate: hasItemsModel() && gridster.runtime.items.value.length > 0,
     },
+    { flushPendingOnResume: false },
   )
 
   function stop(): void {

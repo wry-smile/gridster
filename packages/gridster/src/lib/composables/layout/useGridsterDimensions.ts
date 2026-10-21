@@ -92,12 +92,22 @@ export function useGridsterDimensions(gridster: Gridster) {
   }
 
   function syncLayoutState(): void {
-    gridster.layoutState.value = {
+    const nextState = {
       columnsLength: gridster.gridColumns.length,
       rowsLength: gridster.gridRows.length,
       mobile: gridster.mobile,
       dragInProgress: gridster.dragInProgress,
     }
+    const currentState = gridster.layoutState.value
+    if (
+      currentState.columnsLength === nextState.columnsLength
+      && currentState.rowsLength === nextState.rowsLength
+      && currentState.mobile === nextState.mobile
+      && currentState.dragInProgress === nextState.dragInProgress
+    ) {
+      return
+    }
+    gridster.layoutState.value = nextState
   }
 
   return {

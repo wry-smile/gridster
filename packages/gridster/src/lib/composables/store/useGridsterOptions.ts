@@ -12,11 +12,11 @@ export function useGridsterOptions(optionsSource: GridsterOptionsSource) {
   const optionsStrictState = shallowRef(mergeOptions(optionsState.value))
 
   function options(): GridsterConfig {
-    return resolveOptions()
+    return optionsState.value
   }
 
   function $options(): GridsterConfigStrict {
-    return mergeOptions(resolveOptions())
+    return optionsStrictState.value
   }
 
   function setOptionsSource(nextSource: GridsterOptionsSource): void {

@@ -13,11 +13,13 @@ export function useGridsterLifecycle(gridster: Gridster) {
     applyOptionsEffect()
   }
 
-  function applyOptionsEffect(): void {
+  function applyOptionsEffect(optionsAreFresh = false): void {
     if (gridster.modules.scheduler.isDestroyed()) {
       return
     }
-    gridster.config.refreshOptions()
+    if (!optionsAreFresh) {
+      gridster.config.refreshOptions()
+    }
     const $options = gridster.config.$options()
     if (!$options.disableWindowResize && !gridster.runtime.windowResize) {
       gridster.runtime.windowResize = addEventListener(window, 'resize', gridster.onResize)

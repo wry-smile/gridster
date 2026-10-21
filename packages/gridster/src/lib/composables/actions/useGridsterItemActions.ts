@@ -1,7 +1,7 @@
 import type { GridsterItemConfig } from '../../types/gridsterItemConfig'
 import type { GridsterItem } from '../items/createGridsterItem'
 import type { GridsterStore } from '../store/createGridsterStore'
-import { toRaw } from 'vue'
+import { toRaw, triggerRef } from 'vue'
 
 export type GridsterItemMatcher = GridsterItemConfig | ((item: GridsterItemConfig, index: number) => boolean)
 export type GridsterItemUpdater = Partial<GridsterItemConfig> | ((item: GridsterItemConfig) => GridsterItemConfig)
@@ -39,16 +39,17 @@ export function useGridsterItemActions(getStore: () => GridsterStore): GridsterI
   }
 
   function updateItem(matcher: GridsterItemMatcher, updater: GridsterItemUpdater): GridsterItemConfig | null {
-    let updatedItem: GridsterItemConfig | null = null
-    store().runtime.items.value = store().runtime.items.value.map((item, index) => {
-      if (updatedItem || !matchesItem(matcher, item, index)) {
-        return item
-      }
-      updatedItem = typeof updater === 'function'
-        ? updater(item)
-        : { ...item, ...updater }
-      return updatedItem
-    })
+    const items = store().runtime.items.value
+    const index = items.findIndex((item, itemIndex) => matchesItem(matcher, item, itemIndex))
+    if (index === -1) {
+      return null
+    }
+    const currentItem = items[index]
+    const updatedItem = typeof updater === 'function'
+      ? updater(currentItem)
+      : { ...currentItem, ...updater }
+    items[index] = updatedItem
+    triggerRef(store().runtime.items)
     return updatedItem
   }
 
@@ -74,6 +75,8 @@ export function useGridsterItemActions(getStore: () => GridsterStore): GridsterI
     if (itemComponent.init) {
       itemComponent.checkItemChanges(newItemSnapshot, oldItemSnapshot)
       itemComponent.setSize()
+      itemComponent.drag?.toggle()
+      itemComponent.resize?.toggle()
     }
     else {
       store().runtime.calculateLayout$.next()

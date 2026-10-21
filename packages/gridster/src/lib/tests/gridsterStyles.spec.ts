@@ -15,14 +15,16 @@ describe('gridster styles', () => {
     expect(rootRule).toContain('--gridster-resize-handle-size: 10px')
   })
 
-  it('animates grid line position and size changes', () => {
+  it('matches the original transform-only grid line transition', () => {
     const styles = readFileSync(resolve(process.cwd(), 'src/lib/styles.css'), 'utf8')
     const gridLineRule = styles.match(/\.gridster \.gridster-column,\n\.gridster \.gridster-row \{[\s\S]*?\n\}/)?.[0] ?? ''
 
-    expect(gridLineRule).toContain('transform var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function)')
-    expect(gridLineRule).toContain('width var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function)')
-    expect(gridLineRule).toContain('height var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function)')
-    expect(gridLineRule).toContain('left var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function)')
-    expect(gridLineRule).toContain('top var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function)')
+    expect(gridLineRule).toMatch(
+      /transition:\s*transform var\(--gridster-grid-line-transition-duration\)\s+var\(--gridster-grid-line-transition-timing-function\);/,
+    )
+    expect(gridLineRule).not.toContain('width var(--gridster-grid-line-transition-duration)')
+    expect(gridLineRule).not.toContain('height var(--gridster-grid-line-transition-duration)')
+    expect(gridLineRule).not.toContain('left var(--gridster-grid-line-transition-duration)')
+    expect(gridLineRule).not.toContain('top var(--gridster-grid-line-transition-duration)')
   })
 })

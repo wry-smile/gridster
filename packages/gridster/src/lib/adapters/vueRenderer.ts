@@ -31,19 +31,28 @@ export function createGridsterRender(state: GridsterRenderState = { style: {}, c
   }
 
   function setStyle(name: string, value: GridsterStyleValue): void {
+    const normalized = normalizeStyleValue(value)
+    if (renderState.value.style[name] === normalized) {
+      return
+    }
     renderState.value = {
       ...renderState.value,
       style: {
         ...renderState.value.style,
-        [name]: normalizeStyleValue(value),
+        [name]: normalized,
       },
     }
   }
 
   function setStyles(styles: Record<string, GridsterStyleValue>): void {
     const normalized: GridsterRenderStyle = {}
+    let changed = false
     for (const [name, value] of Object.entries(styles)) {
       normalized[name] = normalizeStyleValue(value)
+      changed ||= renderState.value.style[name] !== normalized[name]
+    }
+    if (!changed) {
+      return
     }
     renderState.value = {
       ...renderState.value,
@@ -55,7 +64,7 @@ export function createGridsterRender(state: GridsterRenderState = { style: {}, c
   }
 
   function addClass(className: string): void {
-    if (!className) {
+    if (!className || renderState.value.classMap[className] === true) {
       return
     }
     renderState.value = {
@@ -68,7 +77,7 @@ export function createGridsterRender(state: GridsterRenderState = { style: {}, c
   }
 
   function removeClass(className: string): void {
-    if (!className) {
+    if (!className || renderState.value.classMap[className] === false) {
       return
     }
     renderState.value = {

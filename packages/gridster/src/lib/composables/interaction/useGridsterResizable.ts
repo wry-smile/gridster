@@ -722,12 +722,10 @@ export function useGridsterResizable(gridsterItem: GridsterItem) {
 
   function setItemTop(top: number): void {
     gridsterItem.setCellPosition(state.left, top)
-    state.gridster.modules.gridRenderer.setCellPosition(gridsterItem.render, state.left, top)
   }
 
   function setItemLeft(left: number): void {
     gridsterItem.setCellPosition(left, state.top)
-    state.gridster.modules.gridRenderer.setCellPosition(gridsterItem.render, left, state.top)
   }
 
   function setItemHeight(height: number): void {

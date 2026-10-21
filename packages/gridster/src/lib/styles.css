@@ -7,9 +7,7 @@
   --gridster-item-transition-timing-function: ease;
   --gridster-item-active-transition-duration: 0s;
   --gridster-item-active-shadow:
-    0 0 5px 5px rgba(0, 0, 0, 0.2),
-    0 6px 10px 0 rgba(0, 0, 0, 0.14),
-    0 1px 18px 0 rgba(0, 0, 0, 0.12);
+    0 0 5px 5px rgba(0, 0, 0, 0.2), 0 6px 10px 0 rgba(0, 0, 0, 0.14), 0 1px 18px 0 rgba(0, 0, 0, 0.12);
   --gridster-grid-line-transition-duration: 0.3s;
   --gridster-grid-line-transition-timing-function: ease;
   --gridster-preview-background: rgba(0, 0, 0, 0.15);
@@ -67,12 +65,8 @@
 .gridster .gridster-row {
   position: absolute;
   display: none;
-  transition:
-    transform var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
-    width var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
-    height var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
-    left var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function),
-    top var(--gridster-grid-line-transition-duration) var(--gridster-grid-line-transition-timing-function);
+  transition: transform var(--gridster-grid-line-transition-duration)
+    var(--gridster-grid-line-transition-timing-function);
   box-sizing: border-box;
   pointer-events: none;
 }

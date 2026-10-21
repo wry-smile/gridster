@@ -3,7 +3,7 @@ import type { GridsterPreviewBridge, GridsterStore } from '../store/createGridst
 export interface GridsterLifecycleActions {
   setEl: (el: HTMLElement) => void
   init: () => void
-  applyOptionsEffect: () => void
+  applyOptionsEffect: (optionsAreFresh?: boolean) => void
   destroy: () => void
   setPreviewBridge: (bridge: GridsterPreviewBridge | null) => void
   previewStyle: (drag?: boolean) => void
@@ -23,8 +23,8 @@ export function useGridsterLifecycleActions(getStore: () => GridsterStore): Grid
     store().modules.lifecycle.init()
   }
 
-  function applyOptionsEffect(): void {
-    store().modules.lifecycle.applyOptionsEffect()
+  function applyOptionsEffect(optionsAreFresh = false): void {
+    store().modules.lifecycle.applyOptionsEffect(optionsAreFresh)
   }
 
   function destroy(): void {

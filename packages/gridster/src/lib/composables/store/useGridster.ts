@@ -40,7 +40,7 @@ export function useGridster(
       }
       gridster.config.setOptionsSource(() => resolveOptions(optionsRef))
       if (componentRootRef.value) {
-        gridster.applyOptionsEffect()
+        gridster.applyOptionsEffect(true)
       }
     },
     { deep: true },

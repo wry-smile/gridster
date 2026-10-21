@@ -89,6 +89,18 @@ describe('gridster position helpers', () => {
     expect(layoutSpy).toHaveBeenCalledTimes(2)
   })
 
+  it('reuses merged options until the option source is refreshed', () => {
+    const gridster = createGridster({ margin: 12 })
+    const first = gridster.config.$options()
+
+    expect(gridster.config.$options()).toBe(first)
+
+    gridster.config.setOptionsSource({ ...gridster.config.options(), margin: 13 })
+
+    expect(gridster.config.$options()).not.toBe(first)
+    expect(gridster.config.$options().margin).toBe(13)
+  })
+
   it('notifies Vue adapter when grid arrays are marked for check', () => {
     const gridster = createGridster({ displayGrid: 'always', minCols: 3, minRows: 2 })
     gridster.curWidth = 300
@@ -109,7 +121,7 @@ describe('gridster position helpers', () => {
     expect(changes).toBe(1)
   })
 
-  it('pushes collided items when an item is resized from external data changes', () => {
+  it('rolls back the rendered item instead of pushing collisions from external data changes', () => {
     const gridster = createGridster({
       draggable: { enabled: true },
       pushItems: true,
@@ -129,7 +141,8 @@ describe('gridster position helpers', () => {
     sourceComponent.checkItemChanges(resizedSource, source)
 
     expect(resizedSource).toMatchObject({ x: 0, y: 0, cols: 2, rows: 1 })
-    expect(target).toMatchObject({ x: 2, y: 0 })
+    expect(sourceComponent.$item()).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+    expect(target).toMatchObject({ x: 1, y: 0 })
     expect(gridster.checkCollision(sourceComponent.$item())).toBe(false)
   })
 
@@ -151,7 +164,8 @@ describe('gridster position helpers', () => {
     sourceComponent.setItem(resizedSource)
     sourceComponent.checkItemChanges(resizedSource, source)
 
-    expect(resizedSource).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
+    expect(resizedSource).toMatchObject({ x: 0, y: 0, cols: 2, rows: 1 })
+    expect(sourceComponent.$item()).toMatchObject({ x: 0, y: 0, cols: 1, rows: 1 })
     expect(target).toMatchObject({ x: 1, y: 0 })
     expect(gridster.checkCollision(sourceComponent.$item())).toBe(false)
   })
@@ -223,6 +237,36 @@ describe('gridster position helpers', () => {
 
     expect(gridster.el.scrollLeft).toBe(0)
     expect(gridster.el.scrollTop).toBe(0)
+  })
+
+  it('does not replace unchanged Vue layout state', () => {
+    const gridster = createGridster()
+    const initialState = gridster.layoutState.value
+
+    gridster.syncLayoutState()
+
+    expect(gridster.layoutState.value).toBe(initialState)
+
+    gridster.gridColumns.length = 1
+    gridster.syncLayoutState()
+
+    expect(gridster.layoutState.value).not.toBe(initialState)
+    expect(gridster.layoutState.value.columnsLength).toBe(1)
+  })
+
+  it('does not replace unchanged Vue item UI state', () => {
+    const gridster = createGridster()
+    const item = createItem(gridster, { x: 0, y: 0, cols: 1, rows: 1 })
+    const initialState = item.uiState.value
+
+    item.syncUiState()
+
+    expect(item.uiState.value).toBe(initialState)
+
+    item.setMoving(true)
+
+    expect(item.uiState.value).not.toBe(initialState)
+    expect(item.uiState.value.isMoving).toBe(true)
   })
 
   it('refreshes merged item config when the Vue prop item changes', () => {
@@ -338,6 +382,7 @@ describe('gridster position helpers', () => {
       ...options,
       dirType: DirTypes.LTR,
     }
+    gridster.config.refreshOptions()
 
     expect(gridster.modules.gridRenderer.getGridColumnStyle(1)).toMatchObject({
       transform: 'translateX(100px)',

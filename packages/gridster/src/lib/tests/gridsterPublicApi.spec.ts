@@ -750,7 +750,7 @@ describe('gridster public API', () => {
     itemComponent.checkItemChanges(itemComponent.$item(), itemComponent.item())
     await nextTick()
 
-    expect(consumed!.items.value[0]).not.toBe(original)
+    expect(consumed!.items.value[0]).toBe(original)
     expect(consumed!.items.value[0]).toMatchObject({ id: 'a', x: 2, y: 0, cols: 1, rows: 1 })
     expect(itemComponent.item()).toBe(consumed!.items.value[0])
 
@@ -869,7 +869,7 @@ describe('gridster public API', () => {
     await nextTick()
 
     expect(emitted).toEqual([expect.objectContaining({ x: 2, y: 0, cols: 1, rows: 1, id: 'a' })])
-    expect(item.value).not.toBe(original)
+    expect(item.value).toBe(original)
     expect(item.value).toMatchObject({ x: 2, y: 0 })
     expect(itemComponent!.item()).toBe(item.value)
 
@@ -910,6 +910,91 @@ describe('gridster public API', () => {
     await nextTick()
     expect(item.value.layerIndex).toBe(1)
 
+    app.unmount()
+  })
+
+  it('does not resync layout when unrelated item metadata changes', async () => {
+    const el = document.createElement('div')
+    const gridster = createGridster({
+      ...GridsterConfigService,
+      disableWarnings: true,
+    }, el)
+    const item = ref<GridsterItemConfig>({ x: 0, y: 0, cols: 1, rows: 1, title: 'before' })
+    const syncItem = vi.spyOn(gridster, 'syncItem')
+    const Child = defineComponent({
+      setup() {
+        const rootRef = ref<HTMLElement | null>(null)
+        useGridsterItem(item, rootRef)
+        return () => h('div', { ref: rootRef })
+      },
+    })
+    const Parent = defineComponent({
+      setup() {
+        provideGridsterStore(gridster)
+        return () => h(Child)
+      },
+    })
+    const app = createApp(Parent)
+    app.mount(document.createElement('div'))
+    await nextTick()
+
+    item.value.title = 'after'
+    await nextTick()
+
+    expect(syncItem).not.toHaveBeenCalled()
+
+    item.value.x = 1
+    await nextTick()
+
+    expect(syncItem).toHaveBeenCalledOnce()
+    app.unmount()
+  })
+
+  it('writes collision rollbacks back to the Vue store when keyed items are reset', async () => {
+    let consumed: GridsterInstance | null = null
+    const initialItems: GridsterItemConfig[] = [
+      { id: 'wide', x: 0, y: 0, cols: 2, rows: 1 },
+      { id: 'overlap', x: 1, y: 0, cols: 1, rows: 1 },
+    ]
+    const Parent = defineComponent({
+      setup() {
+        consumed = useGridster({
+          ...GridsterConfigService,
+          gridType: GridType.Fixed,
+          minCols: 4,
+          maxCols: 4,
+          minRows: 1,
+          maxRows: 2,
+          disableWarnings: true,
+        })
+        consumed.setItems(structuredClone(initialItems))
+        return () => h(GridsterComponent, null, {
+          default: () => consumed!.items.value.map(item => h(GridsterItemComponent, {
+            key: item.id,
+            item,
+          })),
+        })
+      },
+    })
+    const app = createApp(Parent)
+    app.mount(document.createElement('div'))
+    await nextTick()
+
+    const autoPositionedX = consumed!.items.value[1].x
+    expect(autoPositionedX).not.toBe(1)
+    consumed!.getItemComponents().forEach((component) => {
+      component.init = true
+    })
+
+    consumed!.setItems(structuredClone(initialItems))
+    await nextTick()
+    await nextTick()
+
+    expect(consumed!.items.value[1].x).toBe(autoPositionedX)
+    const components = consumed!.getItemComponents()
+    expect(components.every(component => !components.some(
+      other => other !== component && component.gridster.checkCollisionTwoItems(component.$item(), other.$item()),
+    ))).toBe(true)
     app.unmount()
   })
 })

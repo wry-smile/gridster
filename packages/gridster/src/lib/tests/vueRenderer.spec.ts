@@ -30,4 +30,17 @@ describe('createGridsterRender', () => {
       'display-grid': true,
     })
   })
+
+  it('keeps render state stable when styles and classes do not change', () => {
+    const render = createGridsterRender()
+    render.setStyles({ width: '100px', height: '50px' })
+    render.addClass('mobile')
+    const currentState = render.state.value
+
+    render.setStyle('width', '100px')
+    render.setStyles({ width: '100px', height: '50px' })
+    render.addClass('mobile')
+
+    expect(render.state.value).toBe(currentState)
+  })
 })

@@ -1,15 +1,15 @@
-import type { Ref } from 'vue'
+import type { ShallowRef } from 'vue'
 import type { GridsterApi } from '../../config/gridsterConfig'
 import type { GridsterItemConfig } from '../../types/gridsterItemConfig'
 import type { GridsterItem } from '../items/createGridsterItem'
 import type { GridsterSubject } from '../layout/useGridsterScheduler'
 import type { GridsterPreviewBridge } from './createGridsterStore'
-import { ref } from 'vue'
+import { shallowRef } from 'vue'
 
 export interface GridsterRuntime {
   api: GridsterApi
   grid: GridsterItem[]
-  items: Ref<GridsterItemConfig[]>
+  items: ShallowRef<GridsterItemConfig[]>
   windowResize: (() => void) | null
   gridsterPreview: GridsterPreviewBridge | null
   calculateLayout$: GridsterSubject
@@ -20,7 +20,7 @@ export function createGridsterRuntime(): GridsterRuntime {
   return {
     api: null! as GridsterApi,
     grid: [],
-    items: ref([]),
+    items: shallowRef([]),
     windowResize: null,
     gridsterPreview: null,
     calculateLayout$: null! as GridsterSubject,

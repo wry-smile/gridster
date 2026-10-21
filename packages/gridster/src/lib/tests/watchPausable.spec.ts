@@ -24,16 +24,21 @@ describe('watchPausable', () => {
 
     watcher.resume()
     expect(watcher.isPaused()).toBe(false)
-    value.value = 3
     await nextTick()
 
     expect(callback).toHaveBeenCalledTimes(2)
+    expect(callback).toHaveBeenLastCalledWith(2, 1, expect.any(Function))
+
+    value.value = 3
+    await nextTick()
+
+    expect(callback).toHaveBeenCalledTimes(3)
     expect(callback).toHaveBeenLastCalledWith(3, 2, expect.any(Function))
 
     watcher.stop()
     value.value = 4
     await nextTick()
 
-    expect(callback).toHaveBeenCalledTimes(2)
+    expect(callback).toHaveBeenCalledTimes(3)
   })
 })

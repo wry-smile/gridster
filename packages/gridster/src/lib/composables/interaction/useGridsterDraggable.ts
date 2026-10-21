@@ -349,7 +349,6 @@ export function useGridsterDraggable(gridsterItem: GridsterItem) {
       $item.y = state.positionYBackup
     }
     gridsterItem.setCellPosition(state.left, state.top)
-    gridster().modules.gridRenderer.setCellPosition(gridsterItem.render, state.left, state.top)
 
     if (state.positionXBackup !== $item.x || state.positionYBackup !== $item.y) {
       const lastPosition = state.path[state.path.length - 1]

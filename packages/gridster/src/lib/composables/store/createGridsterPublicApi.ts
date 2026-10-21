@@ -114,7 +114,7 @@ function setOptions(gridster: GridsterStore, options: GridsterOptionsUpdater): v
 
   gridster.config.setOptionsSource(nextOptions)
   if (!gridster.modules.scheduler.isDestroyed()) {
-    gridster.applyOptionsEffect()
+    gridster.applyOptionsEffect(true)
   }
 }
 

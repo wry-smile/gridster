@@ -188,6 +188,7 @@ describe('gridsterEmptyCell service', () => {
     options.enableEmptyCellContextMenu = false
     options.enableEmptyCellDrop = false
     options.enableEmptyCellDrag = false
+    gridster.config.refreshOptions()
     gridster.modules.emptyCell.updateOptions()
 
     expect(cleanups).toEqual(expect.arrayContaining([

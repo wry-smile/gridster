@@ -22,7 +22,7 @@ export function useGridsterItem(
 ): UseGridsterItemReturn {
   const gridster = useGridsterStore()
   const itemComponent = shallowRef<GridsterItem | null>(null)
-  let lastItemSnapshot: GridsterItemConfig = { ...itemRef.value }
+  let lastItemSnapshot = createItemSnapshot(itemRef.value)
   let itemWatcher: WatchPausableReturn
   let stopItemChange: (() => void) | null = null
   let itemUpdatePaused = false
@@ -30,11 +30,11 @@ export function useGridsterItem(
   function syncLatestItemReference(): void {
     const component = itemComponent.value
     if (!component) {
-      lastItemSnapshot = { ...itemRef.value }
+      lastItemSnapshot = createItemSnapshot(itemRef.value)
       return
     }
     component.setItem(itemRef.value)
-    lastItemSnapshot = { ...itemRef.value }
+    lastItemSnapshot = createItemSnapshot(itemRef.value)
   }
 
   function commitItemUpdate(payload: { item: GridsterItemConfig }): void {
@@ -42,11 +42,14 @@ export function useGridsterItem(
       return
     }
 
-    const nextItem = { ...payload.item }
+    commitItemToVue(payload.item)
+  }
+
+  function commitItemToVue(nextItem: GridsterItemConfig): void {
     itemWatcher.pause()
-    const committedItem = gridster.updateItem(createCurrentItemMatcher(itemRef.value), nextItem) ?? nextItem
-    itemComponent.value?.refreshItem()
-    lastItemSnapshot = { ...committedItem }
+    const committedItem = gridster.updateItem(createCurrentItemMatcher(itemRef.value), () => nextItem) ?? nextItem
+    itemComponent.value?.setItem(committedItem)
+    lastItemSnapshot = createItemSnapshot(committedItem)
     onItemUpdate?.(committedItem)
     void nextTick(() => {
       if (hasSameGridPosition(itemRef.value, committedItem)) {
@@ -83,17 +86,28 @@ export function useGridsterItem(
   })
 
   itemWatcher = watchPausable(
-    () => ({ ...itemRef.value }),
+    () => createItemSnapshot(itemRef.value),
     (newItemSnapshot) => {
       const component = itemComponent.value
       if (!component) {
-        lastItemSnapshot = { ...newItemSnapshot }
+        lastItemSnapshot = createItemSnapshot(newItemSnapshot)
         return
       }
       itemUpdatePaused = true
       gridster.syncItem(component, itemRef.value, newItemSnapshot, lastItemSnapshot)
       itemUpdatePaused = false
-      lastItemSnapshot = { ...newItemSnapshot }
+      const resolvedItem = component.$item()
+      if (!hasSameGridPosition(newItemSnapshot, resolvedItem)) {
+        commitItemToVue({
+          ...itemRef.value,
+          x: resolvedItem.x,
+          y: resolvedItem.y,
+          cols: resolvedItem.cols,
+          rows: resolvedItem.rows,
+        })
+        return
+      }
+      lastItemSnapshot = createItemSnapshot(newItemSnapshot)
     },
     { deep: false },
   )
@@ -115,6 +129,27 @@ export function useGridsterItem(
     startResize,
     bringToFront,
     sendToBack,
+  }
+}
+
+function createItemSnapshot(item: GridsterItemConfig): GridsterItemConfig {
+  return {
+    x: item.x,
+    y: item.y,
+    rows: item.rows,
+    cols: item.cols,
+    layerIndex: item.layerIndex,
+    dragEnabled: item.dragEnabled,
+    resizeEnabled: item.resizeEnabled,
+    resizableHandles: item.resizableHandles ? { ...item.resizableHandles } : undefined,
+    compactEnabled: item.compactEnabled,
+    itemAspectRatio: item.itemAspectRatio,
+    maxItemRows: item.maxItemRows,
+    minItemRows: item.minItemRows,
+    maxItemCols: item.maxItemCols,
+    minItemCols: item.minItemCols,
+    minItemArea: item.minItemArea,
+    maxItemArea: item.maxItemArea,
   }
 }
 
