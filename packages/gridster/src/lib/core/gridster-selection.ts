@@ -25,14 +25,14 @@ export class GridsterSelection {
   updateOptions(): void {
     const enabled = this.gridster.$options().selectable.enabled && this.gridster.isBrowser
     if (enabled && !this.listeners.length) {
-      const { renderer, el } = this.gridster
+      const { listen, el } = this.gridster
       // pointer events: a drag stops the mousedown it starts from, and cancels the mouse events after a touch
       this.listeners = [
-        renderer.listen(el, 'pointerdown', this.onPointerDown),
-        renderer.listen(el, 'pointerup', this.onPointerUp),
-        renderer.listen(el, 'pointercancel', this.onPointerCancel),
+        listen(el, 'pointerdown', this.onPointerDown),
+        listen(el, 'pointerup', this.onPointerUp),
+        listen(el, 'pointercancel', this.onPointerCancel),
         // before the keys of the item itself, which grab or resize it with the same keys, and stop them there
-        renderer.listen(el, 'keydown', this.onKeyDown, { capture: true }),
+        listen(el, 'keydown', this.onKeyDown, { capture: true }),
       ]
     } else if (!enabled && this.listeners.length) {
       this.stopListening()

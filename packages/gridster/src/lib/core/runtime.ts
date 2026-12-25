@@ -40,38 +40,9 @@ export function debounce(callback: () => void, delay: number) {
   }
 }
 
-export const dom = {
-  addClass(el: Element, name: string) {
-    el.classList.add(name)
-  },
-  removeClass(el: Element, name: string) {
-    el.classList.remove(name)
-  },
-  setStyle(el: Element, name: string, value: string | null) {
-    ;(el as HTMLElement).style.setProperty(name, value)
-  },
-  removeStyle(el: Element, name: string) {
-    ;(el as HTMLElement).style.removeProperty(name)
-  },
-  setAttribute(el: Element, name: string, value: string) {
-    el.setAttribute(name, value)
-  },
-  removeAttribute(el: Element, name: string) {
-    el.removeAttribute(name)
-  },
-  listen(
-    target: EventTarget | 'window' | 'document',
-    name: string,
-    handler: (event: any) => unknown,
-    options?: AddEventListenerOptions,
-  ) {
-    const el = target === 'window' ? window : target === 'document' ? document : target
-    const listener = (event: Event) => {
-      if (handler(event) === false) event.preventDefault()
-    }
-    el.addEventListener(name, listener, options)
-    return () => el.removeEventListener(name, listener, options)
-  },
-}
-
-export type DomRenderer = typeof dom
+export type Listen = (
+  target: EventTarget | 'window' | 'document',
+  name: string,
+  handler: (event: any) => unknown,
+  options?: AddEventListenerOptions,
+) => () => void

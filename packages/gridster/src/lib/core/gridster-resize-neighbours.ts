@@ -42,7 +42,7 @@ export class GridsterResizeNeighbours {
     const start = this.start
     for (const item of this.gridster.grid) {
       const other = item.$item()
-      // not one the app keeps from being changed by another item, as GridsterPushResize
+      // not one the app keeps from being changed by another item
       if (item === this.gridsterItem || !item.canBeResized() || other.pushEnabled === false) {
         continue
       }
@@ -101,7 +101,7 @@ export class GridsterResizeNeighbours {
     }
     for (const neighbour of this.neighbours) {
       const $other = neighbour.item.$item()
-      // one the resize made smaller stays as it is, see GridsterPushResize
+      // one the resize made smaller stays as it is
       for (let cells = Math.max(left[neighbour.side], 0); cells > 0; cells--) {
         const grown = { ...$other, ...this.grown(neighbour.box, neighbour.side, cells) }
         // with its ratio, when it has one, and as the app allows: what the end of the resize checks too

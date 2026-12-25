@@ -70,7 +70,7 @@ and the component emits a new array. The selection holds references to these obj
 After mount, preview with `grid.api.canPlace(item, change)` and commit with
 `grid.api.updateItem(item, change)` or `grid.api.addItem(item)`. Results include
 `ok`, `place`, `moved` and `reason`. Placement returns `busy` during initialization.
-Set `newPush: true` to opt into the upstream push planner. For sibling grids,
+The upstream push planner is always active. Remove `newPush` from existing options. For sibling grids,
 use each component ref's `.grid` and `.api`.
 
 ## Usage Model

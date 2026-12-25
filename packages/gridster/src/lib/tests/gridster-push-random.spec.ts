@@ -170,13 +170,7 @@ describe('random drags with pushItems', () => {
     ],
     ['swapMultiple', { swapMultiple: true, pushLine: true }],
   ]
-  for (const [name, options, group] of sets.flatMap(
-    ([name, options, group]) =>
-      [
-        [name, options, group],
-        [`${name}, newPush`, { ...options, newPush: true }, group],
-      ] as [string, GridsterConfig, boolean?][],
-  )) {
+  for (const [name, options, group] of sets) {
     it(`keep the items apart and bring them home, with ${name}`, () => {
       const errors: string[] = []
       for (let seed = first; seed < first + count; seed++) {

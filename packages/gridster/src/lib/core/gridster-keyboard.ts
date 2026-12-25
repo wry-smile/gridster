@@ -1,3 +1,4 @@
+import { signal } from './runtime'
 import type { Gridster } from './gridster'
 import type { KeyboardAction } from './gridster-config'
 import type { GridsterItem } from './gridster-item'
@@ -56,12 +57,8 @@ function defaultAnnouncement(
  * are its own.
  */
 export class GridsterItemKeyboard {
-  /** listens to the keys of the item, while it can be moved or resized with them */
-  private keydown: (() => void) | null = null
-  /** the tabindex the item got from here, and not from the app */
-  private ownTabindex = false
-  /** the item takes the focus for its keys */
-  private focusable = false
+  readonly focusable = signal(false)
+  readonly enabled = signal(false)
 
   constructor(
     private gridsterItem: GridsterItem,
@@ -82,7 +79,7 @@ export class GridsterItemKeyboard {
 
   /** an item that can be moved, resized or selected with the keyboard can be focused, and listens to its keys */
   toggle(): void {
-    const { drag, resize, el, renderer } = this.gridsterItem
+    const { drag, resize } = this.gridsterItem
     if (drag.keyboardActive && !this.canDrag()) {
       drag.keyboardStop(null, false)
     }
@@ -91,32 +88,13 @@ export class GridsterItemKeyboard {
     }
     const move = this.canDrag() || this.canResize()
     // the keys of the selection are the grid's, see GridsterSelection: the item only has to take the focus
-    const enable = move || this.gridster.$options().selectable.enabled
-    if (move && !this.keydown) {
-      this.keydown = renderer.listen(el, 'keydown', this.onKeydown)
-    } else if (!move && this.keydown) {
-      this.keydown()
-      this.keydown = null
-    }
-    if (enable && !this.focusable) {
-      this.focusable = true
-      if (!el.hasAttribute('tabindex')) {
-        renderer.setAttribute(el, 'tabindex', '0')
-        this.ownTabindex = true
-      }
-    } else if (!enable && this.focusable) {
-      this.destroy()
-    }
+    this.enabled.set(move)
+    this.focusable.set(move || this.gridster.$options().selectable.enabled)
   }
 
   destroy(): void {
-    this.keydown?.()
-    this.keydown = null
-    this.focusable = false
-    if (this.ownTabindex) {
-      this.gridsterItem.renderer.removeAttribute(this.gridsterItem.el, 'tabindex')
-      this.ownTabindex = false
-    }
+    this.enabled.set(false)
+    this.focusable.set(false)
   }
 
   onKeydown = (e: KeyboardEvent): void => {

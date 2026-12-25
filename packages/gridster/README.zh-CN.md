@@ -68,7 +68,7 @@ function grow() {
 `selected` 保存同一批对象的引用。挂载后使用 `grid.api.canPlace(item, change)` 试放，
 `grid.api.updateItem(item, change)` 或 `grid.api.addItem(item)` 提交。
 返回值包含 `ok`、`place`、`moved` 和 `reason`。初始化回调期间放置会返回 `busy`。
-`newPush` 默认关闭，设为 `true` 使用上游的推挤计划算法。
+所有网格统一使用上游推挤规划器。迁移时请删除 `newPush` 配置。原先使用旧算法的布局在快速拖动或碰撞时可能得到不同的落点。
 同一父组件下的多个网格可通过各自的组件 ref 访问 `.grid` 和 `.api`。
 
 ## 使用模型

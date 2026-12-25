@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createApp, h, nextTick, shallowRef } from 'vue'
 import { GridType } from '../core/gridster-config'
 import { roomIn } from '../core/gridster-drag-out'
-import { GridsterPush } from '../core/gridster-push'
-import { GridsterSwap } from '../core/gridster-swap'
+import { GridsterPushPlan } from '../core/gridster-push-plan'
 import { Gridster as Grid, GridsterItem as Tile } from '../index'
 
 class Host {
@@ -369,10 +368,8 @@ describe('updateItem, addItem and canPlace of the api', () => {
     const $item = grid.grid[0].$item()
     grid.dragInProgress = true
     $item.x = 2
-    const push = new GridsterPush(grid.grid[0])
+    const push = new GridsterPushPlan(grid.grid[0], true, 'drag')
     expect(push.pushItems(push.fromWest)).toBe(false)
-    const swap = new GridsterSwap(grid.grid[0])
-    expect(() => swap.swapItems()).not.toThrow()
     expect(added).toEqual(at(2, 0))
     expect(grid.arriving[0].$item().x).toBe(2)
     $item.x = 0

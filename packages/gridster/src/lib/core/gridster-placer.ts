@@ -7,10 +7,9 @@ import type {
 
 import type { GridsterItem } from './gridster-item'
 import type { GridsterItemConfig, GridsterItemPlace } from './gridster-item-config'
-import type { GridsterPusher } from './gridster-push-plan'
 import { toRaw } from 'vue'
 import { addToList, listOf } from './gridster-drag-out'
-import { createPush } from './gridster-pushing'
+import { GridsterPushPlan } from './gridster-push-plan'
 import { GridsterUtils } from './gridster-utils'
 
 type Direction = NonNullable<GridsterPlaceOptions['direction']>
@@ -132,7 +131,7 @@ export class GridsterPlacer {
     const before = new Map(
       [...gridster.grid, ...gridster.arriving].map((other) => [other, placeOf(other.$item())]),
     )
-    let push: GridsterPusher | null = null
+    let push: GridsterPushPlan | null = null
     let saved = false
     try {
       Object.assign($item, wanted)
@@ -209,11 +208,11 @@ export class GridsterPlacer {
     mover: GridsterItem,
     before: Map<GridsterItem, GridsterItemPlace>,
     first: Direction,
-  ): GridsterPusher | null {
+  ): GridsterPushPlan | null {
     const { gridster } = this
     const others = new Map([...before].filter(([item]) => item !== mover))
     for (const direction of new Set<Direction>([first, 'down', 'right', 'left', 'up'])) {
-      const push = createPush(mover)
+      const push = new GridsterPushPlan(mover)
       push.forced = push.silent = true
       const from = {
         down: push.fromNorth,

@@ -5,8 +5,54 @@ const dest = 'parity/generated/unit'
 mkdirSync(dest, { recursive: true })
 for (const file of readdirSync(source).filter((name) => name.endsWith('.spec.ts'))) {
   const original = readFileSync(`${source}/${file}`, 'utf8')
-  // Preserve all cases and assertions. Replace Angular fixture construction and DOM selectors.
+  // Keep upstream titles for the comparison report, including the removed selector and the old-only drag branch.
   const test = original
+    .replace(
+      "import { GridsterSwap } from '../gridsterSwap';",
+      "import { GridsterPushPlan as Planner } from '../gridsterPushPlan';",
+    )
+    .replace(/^import \{ (GridsterPush|GridsterSwap) \} from .*;$/gm, '')
+    .replace(
+      "import { createPush } from '../gridsterPushing';",
+      "import { GridsterPushPlan as Planner } from '../gridsterPushPlan';",
+    )
+    .replaceAll('createPush(', 'new Planner(')
+    .replace(
+      "import { GridsterPushResize } from '../gridsterPushResize';",
+      "import { GridsterPushPlan as Planner } from '../gridsterPushPlan';",
+    )
+    .replace('new GridsterPush(item)', 'new Planner(item)')
+    .replace(
+      "it('moves the item it lands on only into the cells the dragged item left'",
+      "it.skipIf(!newPush)('moves the item it lands on only into the cells the dragged item left'",
+    )
+    .replace(
+      /const pushResize = new GridsterPushResize.*\n.*pushedItems.*;/,
+      "const pushResize = new Planner({ gridster:{grid:[pushedItem]} } as never,false,'resize'); pushResize.moved.add(pushedItem);",
+    )
+    .replace("it('is the push of newPush,", "it.skip('is the push of newPush,")
+    // One plan owns both push and swap, including rollback on interaction destruction.
+    .replace(
+      'const push = new GridsterPush(grid.grid[0]);',
+      "const push = new Planner(grid.grid[0],true,'drag');",
+    )
+
+    .replace(/    const swap = new GridsterSwap.*\n    expect\(.*swap\.swapItems.*\n/, '')
+    .replace(
+      /^(?:    const (?:swap|pushResize) = \{ .*vi.fn.*|    (?:draggable.swap|resizable.pushResize) = .*|    expect\((?:swap|pushResize)\.(?:restoreSwapItem|restoreItems|destroy)\).*CalledOnce\(\);)$/gm,
+      '',
+    )
+    .replace(
+      "import { GridsterRenderer } from '../gridsterRenderer';",
+      "import { RendererProbe as GridsterRenderer } from '../../fixture';",
+    )
+    .replaceAll(
+      'gridsterItem as never, gridster as never, zone as never, cdRef as never',
+      'draggableFixture(gridsterItem), gridster as never, zone as never, cdRef as never',
+    )
+    .replace('renderer: { listen: vi.fn(() => vi.fn()) },', 'listen: vi.fn(() => vi.fn()),')
+    .replace('}).renderer.listen;', '}).listen;')
+
     .replace(/^import .* from '@angular\/.*';$/gm, '')
     .replace(/from '\.\.\/(gridster[\w.]*)'/g, (_, name) => {
       const moduleName = name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())
@@ -64,6 +110,6 @@ for (const file of readdirSync(source).filter((name) => name.endsWith('.spec.ts'
   if (/TestBed\.|@Component\(/.test(test)) throw new Error(`Unmapped fixture in ${file}`)
   writeFileSync(
     `${dest}/${file}`,
-    `import { asRef, mountFixture, mountDetachedItem, serverMode, signal } from '../../fixture'\n${test}`,
+    `import { draggableFixture, asRef, mountFixture, mountDetachedItem, serverMode, signal } from '../../fixture'\n${test}`,
   )
 }

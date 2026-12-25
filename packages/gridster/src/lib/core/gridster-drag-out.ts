@@ -162,18 +162,10 @@ export class GridsterDragOut {
 
   /** puts the item under the pointer, outside its grid, and shows where it would go in the grid under it */
   move(pointer: Pointer): void {
-    const { el, renderer } = this.gridsterItem
-    if (!this.active) {
-      this.active = true
-      renderer.addClass(el, 'gridster-item-outside')
-      renderer.setStyle(el, 'position', 'fixed')
-      renderer.setStyle(el, 'right', 'auto')
-      renderer.setStyle(el, 'transform', 'none')
-    }
+    this.active = true
     const left = pointer.clientX - this.grab.x
     const top = pointer.clientY - this.grab.y
-    renderer.setStyle(el, 'left', `${left}px`)
-    renderer.setStyle(el, 'top', `${top}px`)
+    this.gridsterItem.moveTo(left, top, true)
 
     const over = this.gridUnder(pointer)
     const target = over && over !== this.gridster && this.accepts(over) ? over : null
@@ -225,11 +217,6 @@ export class GridsterDragOut {
       return null
     }
     this.active = false
-    const { el, renderer } = this.gridsterItem
-    renderer.removeClass(el, 'gridster-item-outside')
-    for (const style of ['position', 'left', 'top', 'right', 'transform']) {
-      renderer.removeStyle(el, style)
-    }
     // back to where its grid has it
     this.gridsterItem.setSize()
     const target = this.target

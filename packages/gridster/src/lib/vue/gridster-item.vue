@@ -6,19 +6,34 @@ import {
   onBeforeUnmount,
   onMounted,
   provide,
+  patchProp,
   shallowRef,
   useTemplateRef,
   watch,
 } from 'vue'
 import { GridsterItem } from '../core/gridster-item'
 import { GridsterUtils } from '../core/gridster-utils'
+import { createScopedListener, useItemBindings } from './render-state'
 import { itemKey, useContext } from './context'
 
-const props = defineProps<{ item: GridsterItemConfig }>()
+const props = defineProps<{ item: GridsterItemConfig; tabindex?: number | string }>()
 const emit = defineEmits<{ 'update:item': [item: GridsterItemConfig] }>()
 const root = useTemplateRef<HTMLElement>('root')
+const listen = createScopedListener()
 const context = useContext()
 const component = shallowRef<GridsterItem>()
+const { classes, readStyle } = useItemBindings(component)
+const tabIndex = computed(
+  () => props.tabindex ?? (component.value?.keyboard?.focusable() ? 0 : undefined),
+)
+// A caller may focus the item in the same turn as calculateLayout().
+watch(
+  tabIndex,
+  (value, previous) => {
+    if (root.value) patchProp(root.value, 'tabindex', previous, value)
+  },
+  { flush: 'sync' },
+)
 const controller = context.controller(
   () => {
     if (!component.value)
@@ -36,7 +51,7 @@ const handles = computed(() => {
 })
 
 function mount(grid: Gridster) {
-  const item = new GridsterItem(root.value!, grid, props.item)
+  const item = new GridsterItem(root.value!, grid, props.item, listen)
   item.onChange = (value) => emit('update:item', value)
   component.value = item
   item.mount()
@@ -65,14 +80,16 @@ defineExpose({ itemComponent: component, bringToFront, sendToBack })
   <div
     ref="root"
     class="gridster-item"
-    :class="{
-      'gridster-item-selected': component?.isSelected(),
-      'gridster-item-layer-focused': component?.isLayerFocused(),
-      'gridster-item-moving':
-        component?.isMoving() && component.gridster.$options().draggable.movingClass,
-      'gridster-item-resizing': component?.isResizing(),
-    }"
-    :style="{ zIndex: component?.zIndex() }"
+    :tabindex="tabIndex"
+    @keydown="component?.keyboard?.enabled() && component.keyboard.onKeydown($event)"
+    :class="[
+      classes,
+      {
+        'gridster-item-selected': component?.isSelected(),
+        'gridster-item-layer-focused': component?.isLayerFocused(),
+      },
+    ]"
+    :style="[readStyle(), { zIndex: component?.zIndex() }]"
   >
     <slot
       :moving="!!component?.isMoving()"

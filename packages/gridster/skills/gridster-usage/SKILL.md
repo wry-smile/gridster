@@ -37,7 +37,7 @@ and omit `#item`. Provide reactive options through props or `useGridster`.
 After mount, use `gridster.api.canPlace`, `gridster.api.addItem` and
 `gridster.api.updateItem` for placement results, including pushed items and
 failure reasons. The default push implementation follows the reference.
-Enable `newPush` to use the push planner.
+All interactions use the push planner. Use `pushItems`, `pushResizeItems` and `swap` to control collision behavior.
 
 Use stable item keys such as `id`. Avoid using only array indexes for dashboards
 that add, remove, sort, or replace items.

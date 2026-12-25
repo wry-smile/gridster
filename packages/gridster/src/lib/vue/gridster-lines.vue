@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { Gridster } from '../core/gridster'
-import { computed } from 'vue'
+import { computed, toValue } from 'vue'
 
-const props = defineProps<{ engine?: Gridster; revision: number }>()
+const props = defineProps<{ engine?: Gridster; revision: number | (() => number) }>()
 const lines = computed(() => {
-  void props.revision
+  toValue(props.revision)
   const instance = props.engine
   if (!instance) return undefined
   const renderer = instance.gridRenderer

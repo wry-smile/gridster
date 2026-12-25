@@ -90,15 +90,15 @@ export class GridsterEmptyCell {
     const options = this.gridster.options()
     // no mouse and no document to listen to in server rendering
     if ($options.enableEmptyCellHover && !this.hoverListeners.length && this.gridster.isBrowser) {
-      const { el, renderer } = this.gridster
+      const { el, listen } = this.gridster
       this.hoverListeners = [
-        renderer.listen(el, 'pointermove', this.emptyCellHoverMove),
-        renderer.listen(el, 'pointerleave', this.emptyCellHoverLeave),
-        renderer.listen(el, 'pointerdown', this.emptyCellHoverDown),
+        listen(el, 'pointermove', this.emptyCellHoverMove),
+        listen(el, 'pointerleave', this.emptyCellHoverLeave),
+        listen(el, 'pointerdown', this.emptyCellHoverDown),
         // a drag from another place on the page sends no pointer events while it is over the grid
-        renderer.listen(el, 'dragenter', this.emptyCellHoverLeave),
+        listen(el, 'dragenter', this.emptyCellHoverLeave),
         // into an item: an iframe in it, or content that stops the pointermove, does not tell the grid
-        renderer.listen(el, 'pointerover', this.emptyCellHoverOver),
+        listen(el, 'pointerover', this.emptyCellHoverOver),
       ]
     } else if (!$options.enableEmptyCellHover && this.hoverListeners.length) {
       this.removeHoverListeners()
@@ -108,12 +108,12 @@ export class GridsterEmptyCell {
       !this.removeEmptyCellClickListenerFn &&
       options.emptyCellClickCallback
     ) {
-      this.removeEmptyCellClickListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellClickListenerFn = this.gridster.listen(
         this.gridster.el,
         'click',
         this.emptyCellClickCb,
       )
-      this.removeEmptyCellTouchendListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellTouchendListenerFn = this.gridster.listen(
         this.gridster.el,
         'touchend',
         this.emptyCellClickCb,
@@ -133,7 +133,7 @@ export class GridsterEmptyCell {
       !this.removeEmptyCellContextMenuListenerFn &&
       options.emptyCellContextMenuCallback
     ) {
-      this.removeEmptyCellContextMenuListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellContextMenuListenerFn = this.gridster.listen(
         this.gridster.el,
         'contextmenu',
         this.emptyCellContextMenuCb,
@@ -147,34 +147,22 @@ export class GridsterEmptyCell {
       !this.removeEmptyCellDropListenerFn &&
       options.emptyCellDropCallback
     ) {
-      this.removeEmptyCellDropListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellDropListenerFn = this.gridster.listen(
         this.gridster.el,
         'drop',
         this.emptyCellDragDrop,
       )
-      const over = this.gridster.renderer.listen(
-        this.gridster.el,
-        'dragover',
-        this.emptyCellDragOver,
-      )
-      const leave = this.gridster.renderer.listen(
-        this.gridster.el,
-        'dragleave',
-        this.emptyCellDragLeave,
-      )
+      const over = this.gridster.listen(this.gridster.el, 'dragover', this.emptyCellDragOver)
+      const leave = this.gridster.listen(this.gridster.el, 'dragleave', this.emptyCellDragLeave)
       this.removeEmptyCellDragoverListenerFn = () => {
         over()
         leave()
       }
-      this.removeDocumentDragendListenerFn = this.gridster.renderer.listen(
-        'document',
-        'dragend',
-        () => {
-          this.leaveDrop()
-          this.gridster.movingItem = null
-          this.gridster.previewStyle()
-        },
-      )
+      this.removeDocumentDragendListenerFn = this.gridster.listen('document', 'dragend', () => {
+        this.leaveDrop()
+        this.gridster.movingItem = null
+        this.gridster.previewStyle()
+      })
     } else if (
       !$options.enableEmptyCellDrop &&
       this.removeEmptyCellDropListenerFn &&
@@ -194,13 +182,13 @@ export class GridsterEmptyCell {
       !this.removeEmptyCellMousedownListenerFn &&
       options.emptyCellDragCallback
     ) {
-      this.removeEmptyCellMousedownListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellMousedownListenerFn = this.gridster.listen(
         this.gridster.el,
         'mousedown',
         this.emptyCellMouseDown,
       )
       // not passive: a drag from an empty cell cancels the scroll the touch would start
-      this.removeEmptyCellTouchstartListenerFn = this.gridster.renderer.listen(
+      this.removeEmptyCellTouchstartListenerFn = this.gridster.listen(
         this.gridster.el,
         'touchstart',
         this.emptyCellMouseDown,
@@ -512,36 +500,36 @@ export class GridsterEmptyCell {
     this.initialItem = { ...item, ...pressed }
     this.gridster.movingItem = item
     this.gridster.previewStyle()
-    this.removeWindowMousemoveListenerFn = this.gridster.renderer.listen(
+    this.removeWindowMousemoveListenerFn = this.gridster.listen(
       'window',
       'mousemove',
       this.emptyCellMouseMove,
     )
-    this.removeWindowTouchmoveListenerFn = this.gridster.renderer.listen(
+    this.removeWindowTouchmoveListenerFn = this.gridster.listen(
       'window',
       'touchmove',
       this.emptyCellMouseMove,
       { passive: false },
     )
-    this.removeWindowMouseupListenerFn = this.gridster.renderer.listen(
+    this.removeWindowMouseupListenerFn = this.gridster.listen(
       'window',
       'mouseup',
       this.emptyCellMouseUp,
     )
-    this.removeWindowTouchendListenerFn = this.gridster.renderer.listen(
+    this.removeWindowTouchendListenerFn = this.gridster.listen(
       'window',
       'touchend',
       this.emptyCellTouchEnd,
     )
     // the browser can cancel a touch: the drag ends without creating an item, and the touchmove listener,
     // which cancels scrolling, is removed
-    this.removeWindowTouchcancelListenerFn = this.gridster.renderer.listen(
+    this.removeWindowTouchcancelListenerFn = this.gridster.listen(
       'window',
       'touchcancel',
       this.emptyCellTouchCancel,
     )
     // a release outside the browser window is not sent to the page
-    this.removeWindowBlurListenerFn = this.gridster.renderer.listen(
+    this.removeWindowBlurListenerFn = this.gridster.listen(
       'window',
       'blur',
       this.emptyCellDragCancel,

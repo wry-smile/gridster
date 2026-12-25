@@ -4,12 +4,9 @@ import type { DragOutDrop } from './gridster-drag-out'
 import type { GridsterItem } from './gridster-item'
 import type { GridsterItemConfig } from './gridster-item-config'
 import type { KeyboardInteraction } from './gridster-keyboard'
-import type { GridsterPush } from './gridster-push'
-import type { GridsterSwap } from './gridster-swap'
 import { DirTypes } from './gridster-config'
 import { GridsterDragOut, moveToGrid, roomIn } from './gridster-drag-out'
-import { createPush, createSwap } from './gridster-pushing'
-import { canBePushed } from './gridster-push-plan'
+import { canBePushed, GridsterPushPlan } from './gridster-push-plan'
 import { cancelScroll, pushedPointer, scroll, updateScrollPush } from './gridster-scroll'
 import { GridsterUtils } from './gridster-utils'
 
@@ -52,9 +49,6 @@ export class GridsterDraggable implements KeyboardInteraction {
   /** the cell the drag started from: the place on the axis it does not move along, see Draggable.axis */
   private startCell = { x: 0, y: 0 }
   private collisionCell = { x: 0, y: 0 }
-  /** the drag set the transition of the item, see Draggable.movingClass: an inline one of the app stays */
-  private setTransition = false
-  private appTransition = ''
   positionYBackup: number
   enabled: boolean
   mousemove: () => void
@@ -74,8 +68,7 @@ export class GridsterDraggable implements KeyboardInteraction {
   private keyboardCell = { x: 0, y: 0 }
   /** listeners of a keyboard drag, it drops when the item loses focus */
   private keyboardListeners: (() => void)[] = []
-  push: GridsterPush
-  swap: GridsterSwap
+  private push: GridsterPushPlan
   path: { x: number; y: number }[] = []
   collision: GridsterItem | boolean = false
   /** the item outside its grid, see Draggable.dragOut */
@@ -106,13 +99,11 @@ export class GridsterDraggable implements KeyboardInteraction {
     this.cancelDelay = null
     const dragging = typeof this.mouseup === 'function' || this.keyboard
     // also after the drop, while the stop callback has not decided: nothing would keep or undo the drag
-    if ((dragging || this.push || this.swap) && this.gridster) {
+    if ((dragging || this.push) && this.gridster) {
       this.endGroup(false)
       this.push?.restoreItems()
-      this.swap?.restoreSwapItem()
       this.push?.destroy()
-      this.swap?.destroy()
-      this.push = this.swap = null!
+      this.push = null!
       if (this.insert) {
         // the line this drag shows, see Draggable.insertLine: nothing else takes it away after the drop
         this.insert = null
@@ -149,9 +140,9 @@ export class GridsterDraggable implements KeyboardInteraction {
     e.preventDefault()
 
     this.resetLastMouse(e)
-    this.mousemove = this.gridsterItem.renderer.listen('document', 'mousemove', this.dragMove)
+    this.mousemove = this.gridsterItem.listen('document', 'mousemove', this.dragMove)
     // not passive: the move cancels the scroll the touch would start
-    this.touchmove = this.gridster.renderer.listen(this.gridster.el, 'touchmove', this.dragMove, {
+    this.touchmove = this.gridster.listen(this.gridster.el, 'touchmove', this.dragMove, {
       passive: false,
     })
     // scroll events do not bubble: capture them to also see the page and ancestors scroll
@@ -161,18 +152,18 @@ export class GridsterDraggable implements KeyboardInteraction {
       this.out = new GridsterDragOut(this.gridsterItem, this.gridster)
       this.out.start(this.pointer)
     }
-    this.mouseup = this.gridsterItem.renderer.listen('document', 'mouseup', this.dragStop)
-    this.mouseleave = this.gridsterItem.renderer.listen('document', 'mouseleave', this.dragStop)
-    this.contextmenu = this.gridsterItem.renderer.listen(
+    this.mouseup = this.gridsterItem.listen('document', 'mouseup', this.dragStop)
+    this.mouseleave = this.gridsterItem.listen('document', 'mouseleave', this.dragStop)
+    this.contextmenu = this.gridsterItem.listen(
       'document',
       'contextmenu',
       this.dragStopOnContextMenu,
     )
-    this.cancelOnBlur = this.gridsterItem.renderer.listen('window', 'blur', this.dragStop)
-    this.touchend = this.gridsterItem.renderer.listen('document', 'touchend', this.dragStop)
-    this.touchcancel = this.gridsterItem.renderer.listen('document', 'touchcancel', this.dragStop)
+    this.cancelOnBlur = this.gridsterItem.listen('window', 'blur', this.dragStop)
+    this.touchend = this.gridsterItem.listen('document', 'touchend', this.dragStop)
+    this.touchcancel = this.gridsterItem.listen('document', 'touchcancel', this.dragStop)
     // the browser would start dragging selected text or an image and stop sending mouse events
-    this.nativeDrag = this.gridsterItem.renderer.listen('document', 'dragstart', (event: Event) =>
+    this.nativeDrag = this.gridsterItem.listen('document', 'dragstart', (event: Event) =>
       event.preventDefault(),
     )
     this.startMoving()
@@ -198,14 +189,6 @@ export class GridsterDraggable implements KeyboardInteraction {
   /** the start of a drag, with the pointer or the keyboard */
   private startMoving(): void {
     const $options = this.gridster.$options()
-    if ($options.draggable.movingClass !== false) {
-      this.gridsterItem.renderer.addClass(this.gridsterItem.el, 'gridster-item-moving')
-    } else {
-      // what the class does for the item itself: it follows the pointer with no transition
-      this.appTransition = this.gridsterItem.el.style.transition
-      this.gridsterItem.renderer.setStyle(this.gridsterItem.el, 'transition', 'none')
-      this.setTransition = true
-    }
     this.gridsterItem.isMoving.set(true)
     this.margin = $options.margin
     this.outerMarginTop = $options.outerMarginTop
@@ -222,8 +205,7 @@ export class GridsterDraggable implements KeyboardInteraction {
     this.gridster.previewStyle(true)
     this.collision = false
     this.insert = null
-    this.push = createPush(this.gridsterItem, true, 'drag')
-    this.swap = createSwap(this.gridsterItem)
+    this.push = new GridsterPushPlan(this.gridsterItem, true, 'drag')
     this.startGroup()
     this.push.companions = new Set(this.followers.map((follower) => follower.item))
     this.gridster.dragInProgress = true
@@ -523,7 +505,7 @@ export class GridsterDraggable implements KeyboardInteraction {
         })
         if (moving) {
           // they follow the pointer with no transition, as the dragged item does
-          item.renderer.addClass(item.el, 'gridster-item-moving')
+          item.following.set(true)
         }
       }
     }
@@ -575,9 +557,7 @@ export class GridsterDraggable implements KeyboardInteraction {
   /** the others of the group are drawn as far from their places as the dragged item is from its own */
   private drawGroup(): void {
     for (const follower of this.followers) {
-      this.gridster.gridRenderer.setCellPosition(
-        follower.item.renderer,
-        follower.item.el,
+      follower.item.moveTo(
         follower.left + this.left - this.groupStart.left,
         follower.top + this.top - this.groupStart.top,
       )
@@ -609,7 +589,7 @@ export class GridsterDraggable implements KeyboardInteraction {
     for (const follower of this.followers) {
       const item = follower.item
       if (!goesOn) {
-        item.renderer.removeClass(item.el, 'gridster-item-moving')
+        item.following.set(false)
       }
       if (!keep) {
         item.$item().x = follower.x
@@ -626,16 +606,6 @@ export class GridsterDraggable implements KeyboardInteraction {
   }
 
   private stopMoving(): void {
-    this.gridsterItem.renderer.removeClass(this.gridsterItem.el, 'gridster-item-moving')
-    if (this.setTransition) {
-      // the inline transition of the app, if it had one
-      if (this.appTransition) {
-        this.gridsterItem.renderer.setStyle(this.gridsterItem.el, 'transition', this.appTransition)
-      } else {
-        this.gridsterItem.renderer.removeStyle(this.gridsterItem.el, 'transition')
-      }
-      this.setTransition = false
-    }
     this.gridsterItem.isMoving.set(false)
     this.gridster.dragReach = null
     this.gridster.dragInProgress = false
@@ -708,19 +678,12 @@ export class GridsterDraggable implements KeyboardInteraction {
     if (this.push) {
       this.push.restoreItems()
     }
-    if (this.swap) {
-      this.swap.restoreSwapItem()
-    }
     if (goesOn) {
       return
     }
     if (this.push) {
       this.push.destroy()
       this.push = null!
-    }
-    if (this.swap) {
-      this.swap.destroy()
-      this.swap = null!
     }
   }
 
@@ -767,17 +730,8 @@ export class GridsterDraggable implements KeyboardInteraction {
     this.endGroup(true)
     if (this.push) {
       this.push.setPushedItems()
-    }
-    if (this.swap) {
-      this.swap.setSwapItem()
-    }
-    if (this.push) {
       this.push.destroy()
       this.push = null!
-    }
-    if (this.swap) {
-      this.swap.destroy()
-      this.swap = null!
     }
   }
 
@@ -795,12 +749,7 @@ export class GridsterDraggable implements KeyboardInteraction {
     if (this.gridster.checkGridCollision($item) || !this.placeGroup()) {
       $item.y = this.positionYBackup
     }
-    this.gridster.gridRenderer.setCellPosition(
-      this.gridsterItem.renderer,
-      this.gridsterItem.el,
-      this.left,
-      this.top,
-    )
+    this.gridsterItem.moveTo(this.left, this.top)
     this.gridster.dragReach = {
       x: this.left / this.gridster.curColWidth + $item.cols,
       y: this.top / this.gridster.curRowHeight + $item.rows,
@@ -824,13 +773,7 @@ export class GridsterDraggable implements KeyboardInteraction {
       const $options = this.gridster.$options()
       // what the items are moved to for the cells that are asked for is undone when the item does not get them
       const pushed = this.push.snapshot()
-      const swapped = this.swap.state()
-      const undo = (): void => {
-        this.push.restore(pushed)
-        this.swap.restoreState(swapped)
-      }
       this.push.pushItems(direction, $options.disablePushOnDrag, lastPosition)
-      this.swap.swapItems()
       this.collision = this.gridster.checkCollision($item)
       if (this.collision) {
         // the cell the item would take over the other one, see makeDrag()
@@ -845,7 +788,7 @@ export class GridsterDraggable implements KeyboardInteraction {
             y: $item.y,
           })
         }
-        undo()
+        this.push.restore(pushed)
         if (this.gridster.findItemWithItem($item)) {
           // the cells on the way were free only for what is undone
           $item.x = this.positionXBackup
@@ -863,7 +806,7 @@ export class GridsterDraggable implements KeyboardInteraction {
         $item.x = this.positionXBackup
         $item.y = this.positionYBackup
         this.path.length = steps
-        undo()
+        this.push.restore(pushed)
         this.placeGroup()
       }
       this.push.checkPushBack()
@@ -1014,13 +957,13 @@ export class GridsterDraggable implements KeyboardInteraction {
     const enableDrag = this.gridsterItem.canBeDragged()
     if (!this.enabled && enableDrag) {
       this.enabled = !this.enabled
-      this.mousedown = this.gridsterItem.renderer.listen(
+      this.mousedown = this.gridsterItem.listen(
         this.gridsterItem.el,
         'mousedown',
         this.dragStartDelay,
       )
       // not passive: a drag without delayStart starts on the touch and cancels the scroll it would start
-      this.touchstart = this.gridsterItem.renderer.listen(
+      this.touchstart = this.gridsterItem.listen(
         this.gridsterItem.el,
         'touchstart',
         this.dragStartDelay,
@@ -1040,14 +983,12 @@ export class GridsterDraggable implements KeyboardInteraction {
   keyboardStart(e: KeyboardEvent): void {
     this.callStart(e)
     this.keyboard = true
-    const { el, renderer } = this.gridsterItem
+    const { el, listen } = this.gridsterItem
     // tabbing away or leaving the window drops the item, as releasing the pointer does
     this.keyboardListeners = [
       // an item taken out of the page loses focus too: it is not dropped then, see destroy()
-      renderer.listen(el, 'focusout', (event: FocusEvent) =>
-        this.keyboardStop(event, el.isConnected),
-      ),
-      renderer.listen('window', 'blur', (event: FocusEvent) => this.keyboardStop(event, true)),
+      listen(el, 'focusout', (event: FocusEvent) => this.keyboardStop(event, el.isConnected)),
+      listen('window', 'blur', (event: FocusEvent) => this.keyboardStop(event, true)),
     ]
     this.startMoving()
     const $item = this.gridsterItem.$item()
@@ -1173,21 +1114,17 @@ export class GridsterDraggable implements KeyboardInteraction {
       this.dragStart(e)
       this.gridster.invalidate()
     }, $options.draggable.delayStart)
-    const cancelMouse = this.gridsterItem.renderer.listen('document', 'mouseup', cancelDrag)
-    const cancelMouseLeave = this.gridsterItem.renderer.listen('document', 'mouseleave', cancelDrag)
-    const cancelOnBlur = this.gridsterItem.renderer.listen('window', 'blur', cancelDrag)
-    const cancelTouchMove = this.gridsterItem.renderer.listen('document', 'touchmove', cancelMove, {
+    const cancelMouse = this.gridsterItem.listen('document', 'mouseup', cancelDrag)
+    const cancelMouseLeave = this.gridsterItem.listen('document', 'mouseleave', cancelDrag)
+    const cancelOnBlur = this.gridsterItem.listen('window', 'blur', cancelDrag)
+    const cancelTouchMove = this.gridsterItem.listen('document', 'touchmove', cancelMove, {
       passive: true,
     })
-    const cancelTouchEnd = this.gridsterItem.renderer.listen('document', 'touchend', cancelDrag)
-    const cancelTouchCancel = this.gridsterItem.renderer.listen(
-      'document',
-      'touchcancel',
-      cancelDrag,
-    )
+    const cancelTouchEnd = this.gridsterItem.listen('document', 'touchend', cancelDrag)
+    const cancelTouchCancel = this.gridsterItem.listen('document', 'touchcancel', cancelDrag)
     // pressing on selected text or an image starts a browser drag, after which no mouseup is sent:
     // an item drag started then could never be dropped
-    const cancelNativeDrag = this.gridsterItem.renderer.listen('document', 'dragstart', cancelDrag)
+    const cancelNativeDrag = this.gridsterItem.listen('document', 'dragstart', cancelDrag)
 
     function cancelMove(eventMove: MouseEvent): void {
       GridsterUtils.checkTouchEvent(eventMove)

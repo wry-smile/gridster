@@ -6,7 +6,6 @@ import type {
   GridColumnCachedStyle,
   GridRowCachedStyle,
 } from './gridster-renderer-types'
-import type { DomRenderer } from './runtime'
 import { DirTypes, GridType } from './gridster-config'
 
 export class GridsterRenderer {
@@ -22,9 +21,6 @@ export class GridsterRenderer {
    */
   private lastGridRowStyles: Record<number, GridRowCachedStyle> = {}
 
-  /** the items keepOrderInMobile gave an order */
-  private orderedItems = new WeakSet<Element>()
-
   constructor(private gridster: Gridster) {}
 
   clearLineCache(): void {
@@ -32,132 +28,55 @@ export class GridsterRenderer {
     this.lastGridRowStyles = {}
   }
 
-  updateItem(el: Element, item: GridsterItemConfig, renderer: DomRenderer): void {
-    const $options = this.gridster.$options()
-    if (this.gridster.mobile) {
-      this.clearCellPosition(renderer, el)
-      if ($options.keepFixedHeightInMobile) {
-        // the same height as on desktop, where ignoreMarginInRow makes fixedRowHeight include the gap in the grid types with a fixed row height
-        const rowIncludesGap =
-          $options.ignoreMarginInRow &&
-          ($options.gridType === GridType.Fixed || $options.gridType === GridType.VerticalFixed)
-        const height = rowIncludesGap
-          ? item.rows * $options.fixedRowHeight - $options.margin
-          : (item.rows - 1) * $options.margin + item.rows * $options.fixedRowHeight
-        renderer.setStyle(el, 'height', `${height}px`)
-      } else {
-        renderer.setStyle(el, 'height', `${(item.rows * this.gridster.curWidth) / item.cols}px`)
+  getItemStyle(item: GridsterItemConfig): Record<string, string> {
+    const options = this.gridster.$options()
+    const side = options.dirType === DirTypes.LTR ? 'margin-right' : 'margin-left'
+    if (!this.gridster.mobile) {
+      const { curColWidth, curRowHeight } = this.gridster
+      return {
+        [side]: '',
+        'margin-bottom': '',
+        ...this.positionStyle(Math.round(curColWidth * item.x), Math.round(curRowHeight * item.y)),
+        width: `${curColWidth * item.cols - options.margin}px`,
+        height: `${curRowHeight * item.rows - options.margin}px`,
       }
-      if ($options.keepFixedWidthInMobile) {
-        renderer.setStyle(el, 'width', `${$options.fixedColWidth}px`)
-      } else {
-        renderer.setStyle(el, 'width', '')
-      }
-
-      renderer.setStyle(el, 'margin-bottom', `${$options.margin}px`)
-      // row by row, as in the grid: gridster is a flex column then, see updateGridster()
-      if ($options.keepOrderInMobile) {
-        // from 1: other content inside gridster keeps order 0, before the items. maxCols does not change
-        // with the layout, so items rendered at different times compare; capped, as it can be unbounded
-        // and order is an integer
-        const rowStep = Math.min($options.maxCols, 10000)
-        renderer.setStyle(el, 'order', String(1 + item.y * rowStep + item.x))
-        this.orderedItems.add(el)
-      } else {
-        this.clearOrder(el, renderer)
-      }
-      renderer.setStyle(el, $options.dirType === DirTypes.LTR ? 'margin-right' : 'margin-left', '')
-    } else {
-      const x = Math.round(this.gridster.curColWidth * item.x)
-      const y = Math.round(this.gridster.curRowHeight * item.y)
-      const width = this.gridster.curColWidth * item.cols - $options.margin
-      const height = this.gridster.curRowHeight * item.rows - $options.margin
-      // set the cell style
-      this.setCellPosition(renderer, el, x, y)
-      renderer.setStyle(el, 'width', `${width}px`)
-      renderer.setStyle(el, 'height', `${height}px`)
-      // the outer margin after the last row and column comes from the spacer, see getSpacerStyle();
-      // clear the margins mobile mode sets
-      renderer.setStyle(el, 'margin-bottom', null)
-      renderer.setStyle(
-        el,
-        $options.dirType === DirTypes.LTR ? 'margin-right' : 'margin-left',
-        null,
-      )
-      this.clearOrder(el, renderer)
     }
-  }
-
-  /** removes the order keepOrderInMobile gave an item, and only that: an app can set its own */
-  private clearOrder(el: Element, renderer: DomRenderer): void {
-    if (this.orderedItems.delete(el)) {
-      renderer.setStyle(el, 'order', '')
+    const rowIncludesGap =
+      options.ignoreMarginInRow &&
+      (options.gridType === GridType.Fixed || options.gridType === GridType.VerticalFixed)
+    let height = (item.rows * this.gridster.curWidth) / item.cols
+    if (options.keepFixedHeightInMobile) {
+      height = rowIncludesGap
+        ? item.rows * options.fixedRowHeight - options.margin
+        : (item.rows - 1) * options.margin + item.rows * options.fixedRowHeight
     }
+    const style: Record<string, string> = {
+      height: `${height}px`,
+      width: options.keepFixedWidthInMobile ? `${options.fixedColWidth}px` : '',
+      [side]: '',
+      'margin-bottom': `${options.margin}px`,
+    }
+    // Leave order zero for application content and cap the unbounded column count.
+    if (options.keepOrderInMobile)
+      style.order = String(1 + item.y * Math.min(options.maxCols, 10000) + item.x)
+    return style
   }
 
   updateGridster(): void {
     const $options = this.gridster.$options()
-    if ($options.keepOrderInMobile) {
-      this.gridster.renderer.addClass(this.gridster.el, 'keep-order')
-    } else {
-      this.gridster.renderer.removeClass(this.gridster.el, 'keep-order')
-    }
-    let addClass = ''
-    let removeClass1 = ''
-    let removeClass2 = ''
-    let removeClass3 = ''
-    if ($options.gridType === GridType.Fit) {
-      addClass = GridType.Fit
-      removeClass1 = GridType.ScrollVertical
-      removeClass2 = GridType.ScrollHorizontal
-      removeClass3 = GridType.Fixed
-    } else if ($options.gridType === GridType.ScrollVertical) {
-      this.gridster.curRowHeight = this.gridster.curColWidth * $options.rowHeightRatio
-      addClass = GridType.ScrollVertical
-      removeClass1 = GridType.Fit
-      removeClass2 = GridType.ScrollHorizontal
-      removeClass3 = GridType.Fixed
-    } else if ($options.gridType === GridType.ScrollHorizontal) {
-      const widthRatio = $options.rowHeightRatio
-      const calWidthRatio = widthRatio >= 1 ? widthRatio : widthRatio + 1
-      this.gridster.curColWidth = this.gridster.curRowHeight * calWidthRatio
-      addClass = GridType.ScrollHorizontal
-      removeClass1 = GridType.Fit
-      removeClass2 = GridType.ScrollVertical
-      removeClass3 = GridType.Fixed
-    } else if ($options.gridType === GridType.Fixed) {
+    const { gridType, rowHeightRatio, ignoreMarginInRow, margin, fixedColWidth, fixedRowHeight } =
+      $options
+    const gap = ignoreMarginInRow ? 0 : margin
+    if (gridType === GridType.ScrollVertical) {
+      this.gridster.curRowHeight = this.gridster.curColWidth * rowHeightRatio
+    } else if (gridType === GridType.ScrollHorizontal) {
       this.gridster.curColWidth =
-        $options.fixedColWidth + ($options.ignoreMarginInRow ? 0 : $options.margin)
-      this.gridster.curRowHeight =
-        $options.fixedRowHeight + ($options.ignoreMarginInRow ? 0 : $options.margin)
-      addClass = GridType.Fixed
-      removeClass1 = GridType.Fit
-      removeClass2 = GridType.ScrollVertical
-      removeClass3 = GridType.ScrollHorizontal
-    } else if ($options.gridType === GridType.VerticalFixed) {
-      this.gridster.curRowHeight =
-        $options.fixedRowHeight + ($options.ignoreMarginInRow ? 0 : $options.margin)
-      addClass = GridType.ScrollVertical
-      removeClass1 = GridType.Fit
-      removeClass2 = GridType.ScrollHorizontal
-      removeClass3 = GridType.Fixed
-    } else if ($options.gridType === GridType.HorizontalFixed) {
-      this.gridster.curColWidth =
-        $options.fixedColWidth + ($options.ignoreMarginInRow ? 0 : $options.margin)
-      addClass = GridType.ScrollHorizontal
-      removeClass1 = GridType.Fit
-      removeClass2 = GridType.ScrollVertical
-      removeClass3 = GridType.Fixed
+        this.gridster.curRowHeight * (rowHeightRatio >= 1 ? rowHeightRatio : rowHeightRatio + 1)
     }
-
-    if (this.gridster.mobile || ($options.setGridSize && $options.gridType !== GridType.Fit)) {
-      this.gridster.renderer.removeClass(this.gridster.el, addClass)
-    } else {
-      this.gridster.renderer.addClass(this.gridster.el, addClass)
-    }
-    this.gridster.renderer.removeClass(this.gridster.el, removeClass1)
-    this.gridster.renderer.removeClass(this.gridster.el, removeClass2)
-    this.gridster.renderer.removeClass(this.gridster.el, removeClass3)
+    if (gridType === GridType.Fixed || gridType === GridType.HorizontalFixed)
+      this.gridster.curColWidth = fixedColWidth + gap
+    if (gridType === GridType.Fixed || gridType === GridType.VerticalFixed)
+      this.gridster.curRowHeight = fixedRowHeight + gap
   }
 
   getGridColumnStyle(i: number): CommonGridStyle {
@@ -249,31 +168,15 @@ export class GridsterRenderer {
     }
   }
 
-  clearCellPosition(renderer: DomRenderer, el: Element): void {
-    if (this.gridster.$options().useTransformPositioning) {
-      renderer.setStyle(el, 'transform', '')
-    } else {
-      renderer.setStyle(el, 'top', '')
-      renderer.setStyle(el, 'left', '')
-      renderer.setStyle(el, 'right', '')
-    }
-  }
-
-  setCellPosition(renderer: DomRenderer, el: Element, x: number, y: number): void {
-    const $options = this.gridster.$options()
-    const isRTL = $options.dirType === DirTypes.RTL
-    if ($options.useTransformPositioning) {
-      const transform = `translate3d(${isRTL ? -x : x}px, ${y}px, 0)`
-      renderer.setStyle(el, 'transform', transform)
-    } else {
-      // in RTL the first column is on the right: measure from the right edge, and clear the other side
-      renderer.setStyle(
-        el,
-        isRTL ? 'right' : 'left',
-        `${(isRTL ? this.getRightMargin() : this.getLeftMargin()) + x}px`,
-      )
-      renderer.setStyle(el, isRTL ? 'left' : 'right', '')
-      renderer.setStyle(el, 'top', `${this.getTopMargin() + y}px`)
+  positionStyle(x: number, y: number): Record<string, string> {
+    const options = this.gridster.$options()
+    const rtl = options.dirType === DirTypes.RTL
+    if (options.useTransformPositioning)
+      return { transform: `translate3d(${rtl ? -x : x}px, ${y}px, 0)` }
+    return {
+      [rtl ? 'right' : 'left']: `${(rtl ? this.getRightMargin() : this.getLeftMargin()) + x}px`,
+      [rtl ? 'left' : 'right']: '',
+      top: `${this.getTopMargin() + y}px`,
     }
   }
 

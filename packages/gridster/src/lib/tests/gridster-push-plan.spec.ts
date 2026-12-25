@@ -4,8 +4,6 @@ import type { GridsterItemConfig } from '../core/gridster-item-config'
 import type { PushPiece, PushRect, PushRules } from '../core/gridster-push-layout'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GridType } from '../core/gridster-config'
-import { GridsterPush } from '../core/gridster-push'
-import { createPush } from '../core/gridster-pushing'
 import { planPush } from '../core/gridster-push-layout'
 import { GridsterPushPlan } from '../core/gridster-push-plan'
 import { mountGrid } from './mount-grid'
@@ -41,7 +39,6 @@ function make(items: GridsterItemConfig[], options: GridsterConfig = {}): Gridst
     maxRows: 6,
     pushItems: true,
     disableWarnings: true,
-    newPush: true,
     ...options,
   })
   afterCleanup.push(destroy)
@@ -55,11 +52,30 @@ const overlaps = (grid: Gridster): boolean =>
   grid.grid.some((item) => !!grid.findItemWithItem(item.$item()))
 
 describe('the push, worked out from the places', () => {
-  it('is the push of newPush, and the one before it is the push of the grid', () => {
-    let grid = make([tile(0, 0)])
-    expect(createPush(grid.grid[0])).toBeInstanceOf(GridsterPushPlan)
-    grid = make([tile(0, 0)], { newPush: false })
-    expect(createPush(grid.grid[0])).toBeInstanceOf(GridsterPush)
+  it('uses the cells passed by a fast drag without an algorithm option (#404)', () => {
+    const items = [tile(0, 0), tile(0, 2, 1, 3)]
+    const grid = make(items, {
+      minCols: 3,
+      maxCols: 3,
+      minRows: 5,
+      maxRows: 5,
+      swap: false,
+      draggable: { enabled: true },
+      pushDirections: { north: true, south: true, east: false, west: false },
+    })
+    expect(grid.$options()).not.toHaveProperty('newPush')
+    const from = { clientX: 10, clientY: 10 }
+    grid.grid[0].el.dispatchEvent(new MouseEvent('mousedown', from))
+    document.dispatchEvent(new MouseEvent('mousemove', from))
+    try {
+      document.dispatchEvent(
+        new MouseEvent('mousemove', { ...from, clientY: 4 * grid.curRowHeight + 10 }),
+      )
+    } finally {
+      document.dispatchEvent(new MouseEvent('mouseup'))
+    }
+    expect(items.map((item) => item.y)).toEqual([4, 1])
+    expect(overlaps(grid)).toBe(false)
   })
 
   it('finds room past the limit of the old push: an item grows in a full grid of 150 items with room below', () => {
@@ -93,7 +109,7 @@ describe('the push, worked out from the places', () => {
       const item = grid.grid[Math.floor(next() * 100)]
       item.$item().cols = Math.min(item.$item().cols + 1, 12 - item.$item().x)
       item.$item().rows += 1
-      expect(createPush(item).pushItems('fromNorth')).toBe(true)
+      expect(new GridsterPushPlan(item).pushItems('fromNorth')).toBe(true)
       expect(overlaps(grid)).toBe(false)
     }
     expect(warn).not.toHaveBeenCalled()
@@ -103,7 +119,7 @@ describe('the push, worked out from the places', () => {
   it('brings every item home when the moved item goes back', () => {
     const grid = make([tile(0, 0), tile(0, 1), tile(1, 1), tile(0, 2, 2)])
     const [moved] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     moved.$item().y = 1
     expect(push.pushItems(push.fromNorth)).toBe(true)
     expect(places(grid)).toBe('0,1 0,2 1,1 0,3')
@@ -117,7 +133,7 @@ describe('the push, worked out from the places', () => {
     const [moved] = grid.grid
     // as an app can give them, which the grid only sees at the next layout
     Object.assign(grid.grid[2].$item(), { x: 1, y: 1 })
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     moved.$item().x = 3
     expect(push.pushItems(push.fromEast)).toBe(true)
     expect(places(grid)).toBe('3,4 0,0 1,1')
@@ -127,7 +143,7 @@ describe('the push, worked out from the places', () => {
     const grid = make([tile(0, 0), tile(0, 1, 1, 1, { layerIndex: 1 })], { allowMultiLayer: true })
     const [moved] = grid.grid
     moved.$item().y = 1
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     expect(push.pushItems(push.fromNorth)).toBe(true)
     expect(places(grid)).toBe('0,1 0,1')
   })
@@ -136,7 +152,7 @@ describe('the push, worked out from the places', () => {
     const grid = make([tile(0, 0), tile(0, 1, 1, 1, { pushEnabled: false }), tile(1, 0)])
     const [moved] = grid.grid
     moved.$item().y = 1
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     expect(push.pushItems(push.fromNorth)).toBe(false)
     expect(places(grid)).toBe('0,1 0,1 1,0')
   })
@@ -145,7 +161,7 @@ describe('the push, worked out from the places', () => {
     const items = [tile(0, 0), tile(0, 1)]
     const grid = make(items)
     const [moved] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     const before = push.snapshot()
     moved.$item().y = 1
     push.pushItems(push.fromNorth)
@@ -171,7 +187,7 @@ describe('the push, in what the review found', () => {
     grid.grid[2].$item().x = 5
     moved.$item().y = 1
     valid.mockClear()
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     expect(push.pushItems(push.fromNorth)).toBe(true)
     expect(places(grid)).toBe('0,1 0,2 5,5')
     // only for the place it is pushed to
@@ -182,7 +198,7 @@ describe('the push, in what the review found', () => {
     const itemPushCallback = vi.fn()
     const grid = make([tile(0, 0), tile(0, 1)], { itemPushCallback })
     const [moved, below] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     const before = push.snapshot()
     moved.$item().y = 1
     push.pushItems(push.fromNorth)
@@ -198,11 +214,11 @@ describe('the push, in what the review found', () => {
   it('brings an item that a resize made smaller home', () => {
     const grid = make([tile(0, 0), tile(1, 0, 2, 1)])
     const [resized, beside] = grid.grid
-    const push = createPush(resized)
+    const push = new GridsterPushPlan(resized)
     resized.$item().cols = 2
     push.pushItems(push.fromWest)
     expect(places(grid)).toBe('0,0 2,0')
-    // as GridsterPushResize can make it smaller where it is
+    // as a resize can shrink it in place
     beside.$item().cols = 1
     resized.$item().cols = 1
     push.checkPushBack()
@@ -212,7 +228,7 @@ describe('the push, in what the review found', () => {
   it('after an undone step, goes on the way of the step before it', () => {
     const grid = make([tile(0, 0), tile(0, 1), tile(1, 2, 1, 1, { pushEnabled: false })])
     const [moved] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     moved.$item().y = 1
     push.pushItems(push.fromNorth)
     expect(places(grid)).toBe('0,1 0,2 1,2')
@@ -234,7 +250,7 @@ describe('the push, in what the review found', () => {
     })
     const [moved] = grid.grid
     moved.$item().y = 1
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     push.pushItems(push.fromNorth)
     expect(places(grid)).toBe('0,1 0,1')
   })
@@ -243,7 +259,7 @@ describe('the push, in what the review found', () => {
     const itemPushCallback = vi.fn()
     const grid = make([tile(0, 0), tile(1, 0)], { itemPushCallback, maxItemCols: 1 })
     const [resized] = grid.grid
-    const push = createPush(resized)
+    const push = new GridsterPushPlan(resized)
     resized.$item().cols = 2
     expect(push.pushItems(push.fromWest)).toBe(false)
     expect(places(grid)).toBe('0,0 1,0')
@@ -256,7 +272,7 @@ describe('the push, in what the review found', () => {
     // as an app can do to an item
     wide.$item().cols = 2
     moved.$item().y = 1
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     push.pushItems(push.fromNorth)
     expect(wide.$item().y).toBe(1)
   })
@@ -264,7 +280,7 @@ describe('the push, in what the review found', () => {
   it('brings the items back without pushing them, once pushing is turned off in a drag', () => {
     const grid = make([tile(0, 0), tile(0, 1), tile(1, 1)])
     const [moved, below, beside] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     moved.$item().y = 1
     push.pushItems(push.fromNorth)
     expect(places(grid)).toBe('0,1 0,2 1,1')
@@ -281,7 +297,7 @@ describe('the push, in what the review found', () => {
   it('brings a pushed item back when the app takes away the item in its way', () => {
     const grid = make([tile(0, 0), tile(0, 1), tile(0, 2)])
     const [moved, below] = grid.grid
-    const push = createPush(moved, true)
+    const push = new GridsterPushPlan(moved, true)
     moved.$item().y = 1
     push.pushItems(push.fromNorth)
     expect(places(grid)).toBe('0,1 0,2 0,3')
@@ -304,7 +320,7 @@ describe('the push, in what the review found', () => {
       pushDirections: { north: false, east: false, south: true, west: false },
     })
     const [resized] = grid.grid
-    const push = createPush(resized)
+    const push = new GridsterPushPlan(resized)
     resized.$item().rows = 2
     expect(push.pushItems(push.fromNorth)).toBe(true)
     expect(places(grid)).toBe('0,0 0,2 0,3')
@@ -328,7 +344,7 @@ describe('the swap of the plan', () => {
       draggable: { enabled: true },
     })
     const [dragged, full] = grid.grid
-    const push = createPush(dragged, true, 'drag')
+    const push = new GridsterPushPlan(dragged, true, 'drag')
     dragged.$item().x = 0
     expect(push.pushItems('', false, undefined, 'south')).toBe(false)
     expect(full.$item()).toMatchObject({ x: 0, y: 0 })
@@ -351,7 +367,7 @@ describe('the swap of the plan', () => {
       },
     )
     const [dragged, same, other] = grid.grid
-    const push = createPush(dragged, true, 'drag')
+    const push = new GridsterPushPlan(dragged, true, 'drag')
     dragged.$item().x = 0
     push.pushItems(push.fromEast)
     push.checkPushBack()
@@ -371,7 +387,7 @@ describe('the swap of the plan', () => {
     grid.grid.splice(1, 1)
     grid.arriving.push(other)
     grid.dragInProgress = true
-    const push = createPush(dragged, true, 'drag')
+    const push = new GridsterPushPlan(dragged, true, 'drag')
     dragged.$item().x = 1
     push.pushItems(push.fromWest)
     push.checkPushBack()
@@ -386,7 +402,7 @@ describe('the swap of the plan', () => {
       draggable: { enabled: true },
     })
     const [dragged, other] = grid.grid
-    const push = createPush(dragged, true, 'drag')
+    const push = new GridsterPushPlan(dragged, true, 'drag')
     const before = push.snapshot()
     dragged.$item().x = 1
     push.pushItems(push.fromWest)
@@ -416,7 +432,7 @@ describe('the push of a resize with pushResizeItems, in the plan', () => {
       resizable: { enabled: true },
     })
     const [resized, beside] = grid.grid
-    const push = createPush(resized, false, 'resize')
+    const push = new GridsterPushPlan(resized, false, 'resize')
     resized.$item().cols = 3
     push.pushItems(push.fromWest)
     expect(beside.$item()).toMatchObject({ x: 3, cols: 1 })
@@ -434,7 +450,7 @@ describe('the push of a resize with pushResizeItems, in the plan', () => {
       resizable: { enabled: true },
     })
     const [resized, firm, soft] = grid.grid
-    const push = createPush(resized, false, 'resize')
+    const push = new GridsterPushPlan(resized, false, 'resize')
     resized.$item().rows = 2
     resized.$item().cols = 2
     push.pushItems(push.fromWest)
@@ -452,13 +468,13 @@ describe('the push of a resize with pushResizeItems, in the plan', () => {
       resizable: { enabled: true },
     })
     const [resized, beside] = grid.grid
-    let push = createPush(resized, false, 'resize')
+    let push = new GridsterPushPlan(resized, false, 'resize')
     resized.$item().cols = 2
     push.pushItems(push.fromWest)
     push.restoreItems()
     expect(beside.$item()).toMatchObject({ x: 1, cols: 3 })
     resized.$item().cols = 1
-    push = createPush(resized, false, 'resize')
+    push = new GridsterPushPlan(resized, false, 'resize')
     resized.$item().cols = 2
     push.pushItems(push.fromWest)
     resized.checkItemChanges(resized.$item(), resized.item())

@@ -1,3 +1,4 @@
+import type { Listen } from './runtime'
 import type { Gridster } from './gridster'
 import type {
   GridsterItemConfig,
@@ -8,11 +9,10 @@ import { GridsterDraggable } from './gridster-draggable'
 import { GridsterItemKeyboard } from './gridster-keyboard'
 import { GridsterResizable } from './gridster-resizable'
 import { GridsterUtils } from './gridster-utils'
-import { computed, dom, signal } from './runtime'
+import { computed, signal } from './runtime'
 
 export class GridsterItem {
   onChange?: (item: GridsterItemConfig) => void
-  readonly renderer = dom
   private working: GridsterItemConfig
   $item = () => this.working
   item = () => this.source
@@ -62,6 +62,7 @@ export class GridsterItem {
     readonly el: HTMLElement,
     readonly gridster: Gridster,
     private source: GridsterItemConfig,
+    readonly listen: Listen,
   ) {
     this.working = GridsterUtils.copyOfItem(source)
     this.drag = new GridsterDraggable(this, gridster)
@@ -97,9 +98,31 @@ export class GridsterItem {
     this.drag = this.resize = this.keyboard = null!
   }
 
+  readonly layout = signal<Record<string, string>>({})
+  readonly following = signal(false)
+  readonly motion = signal<{
+    left?: number
+    top?: number
+    width?: number
+    height?: number
+    outside?: boolean
+  } | null>(null)
+
+  moveTo(left: number, top: number, outside = false) {
+    this.motion.update((current) => ({ ...current, left, top, outside }))
+  }
+
   setSize(): void {
-    this.renderer.setStyle(this.el, 'display', this.notPlaced ? '' : 'block')
-    this.gridster.gridRenderer.updateItem(this.el, this.$item(), this.renderer)
+    const style = this.gridster.gridRenderer.getItemStyle(this.$item())
+    if (!this.notPlaced) style.display = 'block'
+    const previous = this.layout()
+    const keys = Object.keys(style)
+    if (
+      keys.length !== Object.keys(previous).length ||
+      keys.some((key) => style[key] !== previous[key])
+    )
+      this.layout.set(style)
+    this.motion.set(null)
     this.updateItemSize()
   }
 
@@ -155,7 +178,7 @@ export class GridsterItem {
     this.onChange?.(item)
   }
 
-  /** a drag or a resize pushed the item to another place, or back, see GridsterPush */
+  /** a drag or a resize pushed the item to another place, or back, see GridsterPushPlan */
   pushed(place: { x: number; y: number }): void {
     const item = this.item()
     this.gridster.options().itemPushCallback?.(item, this, place)

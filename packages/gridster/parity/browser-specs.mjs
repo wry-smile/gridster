@@ -17,6 +17,9 @@ for (const file of readdirSync(dest)) {
   writeFileSync(
     `${vueDest}/${file}`,
     test
+      // Removing the planner selector leaves 103 options and all 22 callbacks.
+      .replace('shown.length === 104', "shown.length === 103 && !shown.includes('newPush')")
+      .replace('all.length === 104', "all.length === 103 && !all.includes('newPush')")
       // A Vue item is identified by its class. Preserve the focus check on the actual item root.
       .replace(
         'document.activeElement?.nodeName',

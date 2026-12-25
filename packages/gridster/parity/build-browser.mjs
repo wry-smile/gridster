@@ -48,6 +48,12 @@ function patch(path, fn) {
   writeFileSync(file, fn(readFileSync(file, 'utf8')))
 }
 const wb = 'app/sections/workbench/workbench.'
+// The Vue inspector has no algorithm selector. Keep Angular's own demo intact.
+patch(`${wb}options.ts`, (text) => {
+  const result = text.replace(/      \{\n        path: 'newPush',[\s\S]*?\n      \},\n/, '')
+  if (result === text) throw Error('Expected the upstream newPush switch')
+  return result
+})
 patch(`${wb}ts`, (text) =>
   text
     .replace(

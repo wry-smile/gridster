@@ -2,7 +2,7 @@ import type { GridsterApi, GridsterConfig, GridsterConfigStrict } from './gridst
 import type { GridsterItem } from './gridster-item'
 import type { GridsterItemConfig } from './gridster-item-config'
 
-import type { Signal } from './runtime'
+import type { Listen, Signal } from './runtime'
 import { toRaw } from 'vue'
 import { GridsterCompact } from './gridster-compact'
 import { GridType } from './gridster-config'
@@ -10,11 +10,11 @@ import { GridsterConfigService } from './gridster-config.constant'
 import { registerGrid } from './gridster-drag-out'
 import { GridsterEmptyCell } from './gridster-empty-cell'
 import { GridsterPlacer } from './gridster-placer'
-import { GridsterPreview } from './gridster-preview'
+import { getPreviewStyle } from './gridster-preview'
 import { GridsterRenderer } from './gridster-renderer'
 import { GridsterSelection } from './gridster-selection'
 import { GridsterUtils } from './gridster-utils'
-import { computed, debounce, dom, signal } from './runtime'
+import { computed, debounce, signal } from './runtime'
 
 export class Gridster {
   onInteractionEnd?: (
@@ -22,13 +22,13 @@ export class Gridster {
     component: GridsterItem,
     event: MouseEvent,
   ) => void
-  readonly renderer = dom
+  readonly dimensions = signal<{ width: number; height: number } | null>(null)
+  readonly stableGutter = signal(false)
+  readonly scrollAxes = signal({ x: false, y: false })
+  readonly showGrid = signal(false)
   readonly isBrowser = typeof window !== 'undefined'
-  readonly extraPreviews = new Set<GridsterPreview>()
-  readonly preview: GridsterPreview
-  private previews = () => [this.preview, ...this.extraPreviews]
-  private gridsterPreview = () => this.preview
-  private emptyCellHoverEl = () => ({ nativeElement: this.hover })
+  readonly preview = signal<{ line: boolean; style: Record<string, string> } | null>(null)
+  readonly hoverStyle = signal<Record<string, string> | null>(null)
   private config = signal<GridsterConfigStrict>(null!)
   $options = () => this.config()
   readonly api: GridsterApi = {
@@ -71,7 +71,9 @@ export class Gridster {
   columns = 0
   rows = 0
   /** the axes along which the cells have their smallest size and the grid scrolls, see keepMinCellSize() */
-  minSized = { x: false, y: false }
+  get minSized() {
+    return this.scrollAxes()
+  }
   private scrollbars: { ratio: number; x: number; y: number } | null = null
   curColWidth = 0
   curRowHeight = 0
@@ -178,11 +180,10 @@ export class Gridster {
   constructor(
     readonly el: HTMLElement,
     readonly hover: HTMLElement,
-    preview: HTMLElement,
     readonly options: () => GridsterConfig,
-    readonly invalidate: () => void,
+    readonly invalidate: (scope?: 'layout') => void,
+    readonly listen: Listen,
   ) {
-    this.preview = new GridsterPreview(preview, this)
     registerGrid(this)
     this.config.set(resolveConfig(options()))
   }
@@ -197,7 +198,7 @@ export class Gridster {
       this.gridRenderer.clearLineCache()
     this.config.set($options)
     if (!$options.disableWindowResize && !this.windowResize) {
-      this.windowResize = this.renderer.listen('window', 'resize', this.onResize)
+      this.windowResize = this.listen('window', 'resize', this.onResize)
     } else if ($options.disableWindowResize && this.windowResize) {
       this.windowResize()
       this.windowResize = null
@@ -210,12 +211,6 @@ export class Gridster {
     }
     this.emptyCell.updateOptions()
     this.selection.updateOptions()
-    // for the app to style the layers that are not the focused one
-    if ($options.allowMultiLayer && $options.focusedLayerIndex !== null) {
-      this.renderer.addClass(this.el, 'gridster-layer-focused')
-    } else {
-      this.renderer.removeClass(this.el, 'gridster-layer-focused')
-    }
     this.columns = $options.minCols
     this.rows = $options.minRows + $options.addEmptyRowsCount
     this.setGridSize()
@@ -332,7 +327,7 @@ export class Gridster {
       last.height === height &&
       this.shrankInside(width, height, last)
     ) {
-      this.renderer.setStyle(this.el, 'scrollbar-gutter', 'stable')
+      this.stableGutter.set(true)
       this.scrollbarGutter = {
         rows: this.rows,
         columns: this.columns,
@@ -419,7 +414,7 @@ export class Gridster {
         offsetWidth: this.el.offsetWidth,
         offsetHeight: this.el.offsetHeight,
       }
-      this.renderer.removeStyle(this.el, 'scrollbar-gutter')
+      this.stableGutter.set(false)
     }
   }
 
@@ -479,8 +474,7 @@ export class Gridster {
       const $options = this.$options()
       if ($options.setGridSize) {
         // reset width/height so the size is recalculated afterward
-        this.renderer.setStyle(this.el, 'width', '')
-        this.renderer.setStyle(this.el, 'height', '')
+        this.dimensions.set(null)
       }
       this.setGridSize()
       this.calculateLayout()
@@ -584,13 +578,7 @@ export class Gridster {
 
   setGridDimensions(): void {
     this.setGridSize()
-    if (!this.mobile && this.checkIfMobile()) {
-      this.mobile = !this.mobile
-      this.renderer.addClass(this.el, 'mobile')
-    } else if (this.mobile && !this.checkIfMobile()) {
-      this.mobile = !this.mobile
-      this.renderer.removeClass(this.el, 'mobile')
-    }
+    this.mobile = this.checkIfMobile()
     const $options = this.$options()
     let rows = $options.minRows
     let columns = $options.minCols
@@ -656,47 +644,11 @@ export class Gridster {
   /** the size of a cell from the size of the grid, its margins and its type */
   private sizeCells(): void {
     const $options = this.$options()
-    if ($options.outerMargin) {
-      let marginWidth = -$options.margin
-      if ($options.outerMarginLeft !== null) {
-        marginWidth += $options.outerMarginLeft
-        this.renderer.setStyle(this.el, 'padding-left', `${$options.outerMarginLeft}px`)
-      } else {
-        marginWidth += $options.margin
-        this.renderer.setStyle(this.el, 'padding-left', `${$options.margin}px`)
-      }
-      if ($options.outerMarginRight !== null) {
-        marginWidth += $options.outerMarginRight
-        this.renderer.setStyle(this.el, 'padding-right', `${$options.outerMarginRight}px`)
-      } else {
-        marginWidth += $options.margin
-        this.renderer.setStyle(this.el, 'padding-right', `${$options.margin}px`)
-      }
-      this.curColWidth = (this.curWidth - marginWidth) / this.columns
-      let marginHeight = -$options.margin
-      if ($options.outerMarginTop !== null) {
-        marginHeight += $options.outerMarginTop
-        this.renderer.setStyle(this.el, 'padding-top', `${$options.outerMarginTop}px`)
-      } else {
-        marginHeight += $options.margin
-        this.renderer.setStyle(this.el, 'padding-top', `${$options.margin}px`)
-      }
-      if ($options.outerMarginBottom !== null) {
-        marginHeight += $options.outerMarginBottom
-        this.renderer.setStyle(this.el, 'padding-bottom', `${$options.outerMarginBottom}px`)
-      } else {
-        marginHeight += $options.margin
-        this.renderer.setStyle(this.el, 'padding-bottom', `${$options.margin}px`)
-      }
-      this.curRowHeight = ((this.curHeight - marginHeight) / this.rows) * $options.rowHeightRatio
-    } else {
-      this.curColWidth = (this.curWidth + $options.margin) / this.columns
-      this.curRowHeight = ((this.curHeight + $options.margin) / this.rows) * $options.rowHeightRatio
-      this.renderer.setStyle(this.el, 'padding-left', `${0}px`)
-      this.renderer.setStyle(this.el, 'padding-right', `${0}px`)
-      this.renderer.setStyle(this.el, 'padding-top', `${0}px`)
-      this.renderer.setStyle(this.el, 'padding-bottom', `${0}px`)
-    }
+    const renderer = this.gridRenderer
+    const marginWidth = -$options.margin + renderer.getLeftMargin() + renderer.getRightMargin()
+    const marginHeight = -$options.margin + renderer.getTopMargin() + renderer.getBottomMargin()
+    this.curColWidth = (this.curWidth - marginWidth) / this.columns
+    this.curRowHeight = ((this.curHeight - marginHeight) / this.rows) * $options.rowHeightRatio
     this.gridRenderer.updateGridster()
   }
 
@@ -753,17 +705,7 @@ export class Gridster {
     if (x === this.minSized.x && y === this.minSized.y) {
       return false
     }
-    this.minSized = { x, y }
-    for (const [axis, scrolls] of [
-      ['x', x],
-      ['y', y],
-    ] as const) {
-      if (scrolls) {
-        this.renderer.addClass(this.el, `gridster-scroll-${axis}`)
-      } else {
-        this.renderer.removeClass(this.el, `gridster-scroll-${axis}`)
-      }
-    }
+    this.scrollAxes.set({ x, y })
     return true
   }
 
@@ -811,7 +753,6 @@ export class Gridster {
     const $options = this.$options()
 
     if ($options.setGridSize) {
-      this.renderer.addClass(this.el, 'gridSize')
       if (!this.mobile) {
         // the cells, less the margin after the last one, and the outer margins on both sides
         const outer = (value: number | null): number =>
@@ -826,13 +767,10 @@ export class Gridster {
           this.rows * this.curRowHeight -
           $options.margin +
           outer($options.outerMarginBottom)
-        this.renderer.setStyle(this.el, 'width', `${width}px`)
-        this.renderer.setStyle(this.el, 'height', `${height}px`)
+        this.dimensions.set({ width, height })
       }
     } else {
-      this.renderer.removeClass(this.el, 'gridSize')
-      this.renderer.setStyle(this.el, 'width', '')
-      this.renderer.setStyle(this.el, 'height', '')
+      this.dimensions.set(null)
     }
     this.updateGrid()
 
@@ -843,13 +781,7 @@ export class Gridster {
       widget.resize.toggle()
       widget.keyboard.toggle()
     }
-    // the cells have another size: the previews of a group over this grid are on them, see guestPlaces
-    // not read by the effect that lays the grid out: a new place of a preview is no reason to lay it out again
-    for (const preview of this.previews()) {
-      preview.redraw()
-    }
     this.orderItemsInDom()
-    // the cells under a mouse that stays where it is can be taken or freed by the layout
     this.emptyCell?.refreshHover(true)
 
     this.resize$.next()
@@ -928,7 +860,7 @@ export class Gridster {
       )
       if ((!move || !parent.isConnected) && editing) {
         if (!this.orderAfterEdit) {
-          const stop = this.renderer.listen(editing, 'focusout', () => {
+          const stop = this.listen(editing, 'focusout', () => {
             stop()
             // where the focus goes is known after the event
             setTimeout(() => {
@@ -1029,11 +961,11 @@ export class Gridster {
   updateGrid(): void {
     const $options = this.$options()
     if ($options.displayGrid === 'always' && !this.mobile) {
-      this.renderer.addClass(this.el, 'display-grid')
+      this.showGrid.set(true)
     } else if ($options.displayGrid === 'onDrag&Resize' && this.dragInProgress) {
-      this.renderer.addClass(this.el, 'display-grid')
+      this.showGrid.set(true)
     } else if ($options.displayGrid === 'none' || !this.dragInProgress || this.mobile) {
-      this.renderer.removeClass(this.el, 'display-grid')
+      this.showGrid.set(false)
     }
     this.setGridDimensions()
     this.gridColumns.length = Gridster.getNewArrayLength(
@@ -1048,7 +980,7 @@ export class Gridster {
       this.curRowHeight,
       $options.maxRows,
     )
-    this.invalidate()
+    this.invalidate('layout')
   }
 
   /** items moved off the place they asked for when added, checked again once the update that added them is done */
@@ -1617,33 +1549,20 @@ export class Gridster {
   }
 
   isInEmptyCellHover(node: Node | null): boolean {
-    return !!node && this.emptyCellHoverEl().nativeElement.contains(node)
+    return !!node && this.hover.contains(node)
   }
 
   /** shows the free cells under the mouse, or hides them, see GridsterEmptyCell.refreshHover() */
   emptyCellHoverStyle(item: GridsterItemConfig | null): void {
-    const el = this.emptyCellHoverEl().nativeElement
-    if (item) {
-      this.renderer.setStyle(el, 'display', 'block')
-      this.gridRenderer.updateItem(el, item, this.renderer)
-    } else {
-      this.renderer.setStyle(el, 'display', '')
-    }
+    this.hoverStyle.set(item ? getPreviewStyle(this, item) : null)
   }
 
   previewStyle(drag = false): void {
-    const preview = this.gridsterPreview()
-
-    if (this.insertLine) {
-      preview.previewStyle(this.insertLine, this.insertLine.column ? 'column' : 'row')
-    } else if (this.movingItem) {
-      if (this.compact && drag) {
-        this.compact.checkCompactItem(this.movingItem)
-      }
-      preview.previewStyle(this.movingItem)
-    } else {
-      preview.previewStyle(null)
-    }
+    const item = this.insertLine ?? this.movingItem
+    if (!item) return this.preview.set(null)
+    if (!this.insertLine && drag) this.compact?.checkCompactItem(item)
+    const line = this.insertLine ? (this.insertLine.column ? 'column' : 'row') : null
+    this.preview.set({ line: !!line, style: getPreviewStyle(this, item, line) })
   }
 
   // ------ End of functions for swapWhileDragging option

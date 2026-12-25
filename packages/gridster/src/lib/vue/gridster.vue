@@ -18,18 +18,26 @@ import {
   onBeforeUnmount,
   onBeforeUpdate,
   onMounted,
+  patchProp,
   onUnmounted,
   onUpdated,
   shallowRef,
+  triggerRef,
   useTemplateRef,
   watch,
 } from 'vue'
 import { Gridster } from '../core/gridster'
+import {
+  createScopedListener,
+  bindGridMeasurements,
+  gridPadding,
+  gridClasses,
+} from './render-state'
 import { bindOptions } from './bind-options'
 import { provideHost } from './context'
 import GridsterItem from './gridster-item.vue'
 import GridsterLines from './gridster-lines.vue'
-import GuestPreview from './guest-preview.vue'
+import { getPreviewStyle } from '../core/gridster-preview'
 import { useGridsterEventEmitters } from './use-gridster-events'
 
 const props = defineProps<{
@@ -78,10 +86,25 @@ const slots = defineSlots<{
 }>()
 const root = useTemplateRef<HTMLElement>('root')
 const hover = useTemplateRef<HTMLElement>('hover')
-const preview = useTemplateRef<HTMLElement>('preview')
+
+const listen = createScopedListener()
 const context = provideHost()
 const { items: gridItems, engine, events, grid, options: gridOptions } = context
+const preview = useTemplateRef<HTMLElement>('preview')
+const padding = computed(() => gridPadding(engine.value))
+// Moving one tile must not invalidate the scoped slots of every other tile.
 const revision = shallowRef(0)
+const readRevision = () => revision.value
+let mobile = false
+function invalidate(scope?: 'layout') {
+  revision.value++
+  const instance = engine.value
+  if (!instance) return
+  if (scope !== 'layout' || mobile !== instance.mobile || instance.guestPlaces().length) {
+    mobile = instance.mobile
+    triggerRef(engine)
+  }
+}
 const config = grid.optionsStrict
 const bound = computed(() =>
   bindOptions(context, !!props.items || !!slots.item, (selected) =>
@@ -172,12 +195,28 @@ onBeforeUpdate(() => {
 onUpdated(context.flushPatch)
 
 onMounted(() => {
-  const instance = new Gridster(
-    root.value!,
-    hover.value!,
-    preview.value!,
-    () => bound.value,
-    () => revision.value++,
+  const instance = new Gridster(root.value!, hover.value!, () => bound.value, invalidate, listen)
+  bindGridMeasurements(instance)
+  // Hit testing and drop callbacks can observe these layers before Vue's next tick.
+  const hint = preview.value!
+  const cell = hover.value!
+  watch(instance.hoverStyle, (style, previous) => patchProp(cell, 'style', previous, style), {
+    flush: 'sync',
+  })
+  watch(
+    instance.preview,
+    (frame, previous) => {
+      if (!!frame?.line !== !!previous?.line) {
+        patchProp(
+          hint,
+          'class',
+          null,
+          frame?.line ? 'gridster-preview gridster-preview-line' : 'gridster-preview',
+        )
+      }
+      patchProp(hint, 'style', previous?.style, frame?.style)
+    },
+    { flush: 'sync' },
   )
   engine.value = instance
   instance.onInteractionEnd = (kind, itemComponent, event) => {
@@ -218,8 +257,8 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="root" class="gridster">
-    <GridsterLines :engine="engine" :revision="revision" />
+  <div ref="root" class="gridster" :class="gridClasses(engine)" :style="padding">
+    <GridsterLines :engine="engine" :revision="readRevision" />
     <template v-if="slots.item">
       <GridsterItem v-for="(item, index) in gridItems" :key="keyOf(item, index)" :item="item">
         <template #default="state">
@@ -229,7 +268,14 @@ defineExpose({
     </template>
     <slot :grid="grid" :items="gridItems" />
     <div ref="preview" class="gridster-preview" />
-    <GuestPreview v-for="(place, i) in engine?.guestPlaces()" :key="i" :place="place" />
+    <template v-if="engine">
+      <div
+        v-for="(place, i) in engine.guestPlaces()"
+        :key="i"
+        class="gridster-preview gridster-preview-group"
+        :style="getPreviewStyle(engine, place)"
+      />
+    </template>
     <div ref="hover" class="gridster-empty-cell-hover">
       <slot name="hover" />
     </div>

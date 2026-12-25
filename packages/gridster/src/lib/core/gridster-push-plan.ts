@@ -5,48 +5,6 @@ import { Gridster } from './gridster'
 import { planPush } from './gridster-push-layout'
 
 /**
- * What the grid asks of a push, as a drag, a resize or a call of the api goes on: the new one, GridsterPushPlan, and
- * the one before it, GridsterPush
- */
-export interface GridsterPusher {
-  readonly fromNorth: string
-  readonly fromSouth: string
-  readonly fromEast: string
-  readonly fromWest: string
-  /** the items that move with the moved one, see GridsterItemConfig.group: they keep the places the drag gives them */
-  companions: Set<GridsterItem>
-  /** pushes also in a grid without pushItems: a call of the api asks for it */
-  forced: boolean
-  /** the app does not hear of each step, see itemPushCallback */
-  silent: boolean
-  /**
-   * Moves the items out of the way of the moved item where it is now.
-   * `direction` where the item comes from, as fromNorth for a move down
-   * `previous` where the moved item was: an item it lands on can take those cells when it has no other room
-   * `insert` the item is inserted, see Draggable.insertLine: what it lands on moves down or right only
-   * @returns whether the items made room
-   */
-  pushItems: (
-    direction: string,
-    disable?: boolean,
-    previous?: { x: number; y: number },
-    insert?: 'south' | 'east' | null,
-  ) => boolean
-  /** the moved item has the place it keeps for this step: the items go back where they can */
-  checkPushBack: () => void
-  /** where the items are now, for restore() */
-  snapshot: () => object
-  /** nothing: the new push leaves nothing half done between two of its calls; see GridsterPush */
-  restoreTempItems: () => void
-  restore: (state: object) => void
-  /** all back to their own places */
-  restoreItems: () => void
-  /** the places they have now are saved */
-  setPushedItems: () => void
-  destroy: () => void
-}
-
-/**
  * An item pushes an item that can be dragged, or that says it can be pushed: an item that cannot be dragged stays in
  * place, unless pushEnabled says otherwise. A grid that turns dragging off still pushes on resize (#507). One that is
  * not rendered yet can only be pushed by the api, which saves its place.
@@ -116,7 +74,7 @@ function overlap(a: Omit<PushRect, 'layer'>, b: Omit<PushRect, 'layer'>): boolea
  * started, see planPush(), and the items that are somewhere else are moved there. A place that something else gives
  * an item in the meantime, as a swap or a resize of a pushed item, is its new start.
  */
-export class GridsterPushPlan implements GridsterPusher {
+export class GridsterPushPlan {
   readonly fromSouth = 'fromSouth'
   readonly fromNorth = 'fromNorth'
   readonly fromEast = 'fromEast'
@@ -205,11 +163,7 @@ export class GridsterPushPlan implements GridsterPusher {
     }
   }
 
-  restoreTempItems(): void {
-    // each push is worked out whole, or not at all
-  }
-
-  snapshot(): object {
+  snapshot(): State {
     // the moved item and the ones that go with it have their places from the drag
     const items = [...this.gridster.grid, ...this.gridster.arriving].filter(
       (item) => item !== this.gridsterItem && !this.companions.has(item),
@@ -224,11 +178,10 @@ export class GridsterPushPlan implements GridsterPusher {
       moved: new Set(this.moved),
       last: this.last,
       planned: this.planned,
-    } satisfies State
+    }
   }
 
-  restore(state: object): void {
-    const saved = state as State
+  restore(saved: State): void {
     const items = new Set([...this.gridster.grid, ...this.gridster.arriving])
     for (const [item, place] of saved.places) {
       const $item = item.$item()

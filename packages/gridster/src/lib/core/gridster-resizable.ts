@@ -3,11 +3,9 @@ import type { GridsterItem } from './gridster-item'
 
 import type { GridsterItemConfig, ResizableHandles } from './gridster-item-config'
 import type { KeyboardInteraction } from './gridster-keyboard'
-import type { GridsterPush } from './gridster-push'
-import type { GridsterPushResize } from './gridster-push-resize'
 import type { GridsterResizeEventType } from './gridster-resize-event-type'
 import { DirTypes } from './gridster-config'
-import { createPush, createPushResize } from './gridster-pushing'
+import { GridsterPushPlan } from './gridster-push-plan'
 import { GridsterResizeNeighbours } from './gridster-resize-neighbours'
 import { cancelScroll, pushedPointer, scroll, updateScrollPush } from './gridster-scroll'
 import { GridsterUtils } from './gridster-utils'
@@ -65,8 +63,7 @@ export class GridsterResizable implements KeyboardInteraction {
   touchend: () => void
   touchcancel: () => void
   nativeDrag: () => void
-  push: GridsterPush
-  pushResize: GridsterPushResize
+  private push: GridsterPushPlan
   minHeight: number
   minWidth: number
   offsetTop: number
@@ -106,15 +103,13 @@ export class GridsterResizable implements KeyboardInteraction {
     this.cancelDelay = null
     const resizing = typeof this.mouseup === 'function' || this.keyboard
     // also after the end, while the stop callback has not decided: nothing would keep or undo the resize
-    if ((resizing || this.push || this.pushResize) && this.gridster) {
+    if ((resizing || this.push) && this.gridster) {
       this.endGroup(false)
       this.neighbours?.end(false)
       this.neighbours = null
       this.push?.restoreItems()
-      this.pushResize?.restoreItems()
       this.push?.destroy()
-      this.pushResize?.destroy()
-      this.push = this.pushResize = null!
+      this.push = null!
     }
     // not after the end: the drag the grid is in by then is another one, as of an item of another grid over it
     if (resizing && this.gridster) {
@@ -139,19 +134,19 @@ export class GridsterResizable implements KeyboardInteraction {
     e.stopPropagation()
     e.preventDefault()
 
-    this.mousemove = this.gridsterItem.renderer.listen('document', 'mousemove', this.dragMove)
+    this.mousemove = this.gridsterItem.listen('document', 'mousemove', this.dragMove)
     this.scrollListener = GridsterUtils.listenToScroll(this.gridster.el, this.onScroll)
     // not passive: the move cancels the scroll the touch would start
-    this.touchmove = this.gridster.renderer.listen(this.gridster.el, 'touchmove', this.dragMove, {
+    this.touchmove = this.gridster.listen(this.gridster.el, 'touchmove', this.dragMove, {
       passive: false,
     })
-    this.mouseup = this.gridsterItem.renderer.listen('document', 'mouseup', this.dragStop)
-    this.mouseleave = this.gridsterItem.renderer.listen('document', 'mouseleave', this.dragStop)
-    this.cancelOnBlur = this.gridsterItem.renderer.listen('window', 'blur', this.dragStop)
-    this.touchend = this.gridsterItem.renderer.listen('document', 'touchend', this.dragStop)
-    this.touchcancel = this.gridsterItem.renderer.listen('document', 'touchcancel', this.dragStop)
+    this.mouseup = this.gridsterItem.listen('document', 'mouseup', this.dragStop)
+    this.mouseleave = this.gridsterItem.listen('document', 'mouseleave', this.dragStop)
+    this.cancelOnBlur = this.gridsterItem.listen('window', 'blur', this.dragStop)
+    this.touchend = this.gridsterItem.listen('document', 'touchend', this.dragStop)
+    this.touchcancel = this.gridsterItem.listen('document', 'touchcancel', this.dragStop)
     // the browser would start dragging selected text or an image and stop sending mouse events
-    this.nativeDrag = this.gridsterItem.renderer.listen('document', 'dragstart', (event: Event) =>
+    this.nativeDrag = this.gridsterItem.listen('document', 'dragstart', (event: Event) =>
       event.preventDefault(),
     )
 
@@ -177,7 +172,6 @@ export class GridsterResizable implements KeyboardInteraction {
   /** the start of a resize, with the pointer or the keyboard */
   private startResizing(): void {
     const $options = this.gridster.$options()
-    this.gridsterItem.renderer.addClass(this.gridsterItem.el, 'gridster-item-resizing')
     this.gridsterItem.isResizing.set(true)
     this.left = this.gridsterItem.left
     this.top = this.gridsterItem.top
@@ -201,8 +195,7 @@ export class GridsterResizable implements KeyboardInteraction {
       ) - this.margin
     this.gridster.movingItem = this.gridsterItem.$item()
     this.gridster.previewStyle()
-    this.push = createPush(this.gridsterItem, false, 'resize')
-    this.pushResize = createPushResize(this.gridsterItem)
+    this.push = new GridsterPushPlan(this.gridsterItem, false, 'resize')
     this.startGroup()
     this.neighbours = new GridsterResizeNeighbours(this.gridsterItem, this.gridster)
     this.neighbours.begin()
@@ -281,7 +274,7 @@ export class GridsterResizable implements KeyboardInteraction {
   }
 
   dragMove = (e: MouseEvent): void => {
-    if (!this.gridster || !this.gridster.dragInProgress || !this.push || !this.pushResize) {
+    if (!this.gridster || !this.gridster.dragInProgress || !this.push) {
       return
     }
 
@@ -320,7 +313,7 @@ export class GridsterResizable implements KeyboardInteraction {
   }
 
   dragStop = (e: MouseEvent): void => {
-    if (!this.gridster || !this.gridsterItem || !this.push || !this.pushResize) {
+    if (!this.gridster || !this.gridsterItem || !this.push) {
       return
     }
 
@@ -351,7 +344,6 @@ export class GridsterResizable implements KeyboardInteraction {
       if (!this.gridsterItem) {
         return
       }
-      this.gridsterItem.renderer.removeClass(this.gridsterItem.el, 'gridster-item-resizing')
       this.gridsterItem.isResizing.set(false)
       if (this.gridster) {
         this.gridster.movingItem = null
@@ -407,14 +399,12 @@ export class GridsterResizable implements KeyboardInteraction {
   keyboardStart(e: KeyboardEvent): void {
     this.callStart(e)
     this.keyboard = true
-    const { el, renderer } = this.gridsterItem
+    const { el, listen } = this.gridsterItem
     // tabbing away or leaving the window ends the resize, as releasing the pointer does; an item taken out of
     // the page loses focus too: its resize is undone then, see destroy()
     this.keyboardListeners = [
-      renderer.listen(el, 'focusout', (event: FocusEvent) =>
-        this.keyboardStop(event, el.isConnected),
-      ),
-      renderer.listen('window', 'blur', (event: FocusEvent) => this.keyboardStop(event, true)),
+      listen(el, 'focusout', (event: FocusEvent) => this.keyboardStop(event, el.isConnected)),
+      listen('window', 'blur', (event: FocusEvent) => this.keyboardStop(event, true)),
     ]
     this.startResizing()
     this.gridsterItem.keyboard.announce('resizeStart')
@@ -426,7 +416,7 @@ export class GridsterResizable implements KeyboardInteraction {
    * along an axis it scrolls, else the item stays in the grid as it is.
    */
   keyboardStep(x: number, y: number): void {
-    if (!this.push || !this.pushResize) {
+    if (!this.push) {
       return
     }
     const $options = this.gridster.$options()
@@ -492,7 +482,7 @@ export class GridsterResizable implements KeyboardInteraction {
       this.width = this.gridster.positionXToPixels(cols) - this.margin
       this.height = this.gridster.positionYToPixels(height) - this.margin
       // the size keeps the ratio already: its pixels would not give it back
-      this.check(y ? this.pushResize.fromNorth : this.pushResize.fromWest, false)
+      this.check(y ? this.push.fromNorth : this.push.fromWest, false)
       this.resizeEventScrollType = { west: false, east: false, north: false, south: false }
     }
     // the size the item has now: the step may not have been possible, or the aspect ratio changed it
@@ -591,8 +581,7 @@ export class GridsterResizable implements KeyboardInteraction {
 
   cancelResize = (): void => {
     const push = this.push
-    const pushResize = this.pushResize
-    if (!push && !pushResize) {
+    if (!push) {
       return
     }
 
@@ -606,23 +595,15 @@ export class GridsterResizable implements KeyboardInteraction {
     this.endGroup(false)
     this.neighbours?.end(false)
     this.neighbours = null
-    if (push) {
-      push.restoreItems()
-      push.destroy()
-      this.push = null!
-    }
-    if (pushResize) {
-      pushResize.restoreItems()
-      pushResize.destroy()
-      this.pushResize = null!
-    }
+    push.restoreItems()
+    push.destroy()
+    this.push = null!
     this.directionFunction = null
   }
 
   makeResize = (): void => {
     const push = this.push
-    const pushResize = this.pushResize
-    if (!push && !pushResize) {
+    if (!push) {
       return
     }
 
@@ -631,21 +612,14 @@ export class GridsterResizable implements KeyboardInteraction {
     this.endGroup(true)
     this.neighbours?.end(true)
     this.neighbours = null
-    if (push) {
-      push.setPushedItems()
-      push.destroy()
-      this.push = null!
-    }
-    if (pushResize) {
-      pushResize.setPushedItems()
-      pushResize.destroy()
-      this.pushResize = null!
-    }
+    push.setPushedItems()
+    push.destroy()
+    this.push = null!
     this.directionFunction = null
   }
 
   private check = (direction: string, enforceRatio = true): boolean => {
-    if (!this.push || !this.pushResize) {
+    if (!this.push) {
       return false
     }
 
@@ -660,13 +634,11 @@ export class GridsterResizable implements KeyboardInteraction {
         this.resizeTowards(blocked, direction)
       }
       // what the size that was asked for pushed goes back, with the items that went along, see pushLine
-      this.pushResize.checkPushBack()
       this.push.checkPushBack()
       this.neighbours?.follow()
       return false
     }
     this.gridster.previewStyle()
-    this.pushResize.checkPushBack()
     this.push.checkPushBack()
     // last: the item has its place, and what it pushed is where it stays
     this.neighbours?.follow()
@@ -677,7 +649,6 @@ export class GridsterResizable implements KeyboardInteraction {
   private fits(direction: string): boolean {
     // the cells the items beside it took from it are its own again, see resizeNeighbours
     this.neighbours?.release()
-    this.pushResize.pushItems(direction)
     this.push.pushItems(direction, this.gridster.$options().disablePushOnResize)
     return !this.gridster.checkCollision(this.gridsterItem.$item(), true) && this.resizeGroup()
   }
@@ -817,7 +788,6 @@ export class GridsterResizable implements KeyboardInteraction {
       if (!this.fits(direction)) {
         break
       }
-      this.pushResize.checkPushBack()
       this.push.checkPushBack()
       reached.x = $item.x
       reached.y = $item.y
@@ -866,7 +836,7 @@ export class GridsterResizable implements KeyboardInteraction {
       this.makeItemBackup()
       $item.rows += $item.y - newPosition
       $item.y = newPosition
-      if (!this.check(this.pushResize.fromSouth)) {
+      if (!this.check(this.push.fromSouth)) {
         return
       }
     }
@@ -901,7 +871,7 @@ export class GridsterResizable implements KeyboardInteraction {
       this.makeItemBackup()
       $item.cols += $item.x - newPosition
       $item.x = newPosition
-      if (!this.check(this.pushResize.fromEast)) {
+      if (!this.check(this.push.fromEast)) {
         return
       }
     }
@@ -956,7 +926,7 @@ export class GridsterResizable implements KeyboardInteraction {
     if ($item.y + $item.rows !== newPosition) {
       this.makeItemBackup()
       $item.rows = newPosition - $item.y
-      if (!this.check(this.pushResize.fromNorth)) {
+      if (!this.check(this.push.fromNorth)) {
         return
       }
     }
@@ -996,7 +966,7 @@ export class GridsterResizable implements KeyboardInteraction {
     if ($item.x + $item.cols !== newPosition) {
       this.makeItemBackup()
       $item.cols = newPosition - $item.x
-      if (!this.check(this.pushResize.fromWest)) {
+      if (!this.check(this.push.fromWest)) {
         return
       }
     }
@@ -1013,7 +983,7 @@ export class GridsterResizable implements KeyboardInteraction {
       $item.y = newNorth
       $item.cols += $item.x - newWest
       $item.x = newWest
-      if (!this.check(this.pushResize.fromSouth)) {
+      if (!this.check(this.push.fromSouth)) {
         return
       }
     }
@@ -1032,7 +1002,7 @@ export class GridsterResizable implements KeyboardInteraction {
       $item.rows += $item.y - newNorth
       $item.y = newNorth
       $item.cols = newEast - $item.x
-      if (!this.check(this.pushResize.fromSouth)) {
+      if (!this.check(this.push.fromSouth)) {
         return
       }
     }
@@ -1050,7 +1020,7 @@ export class GridsterResizable implements KeyboardInteraction {
       $item.rows = newSouth - $item.y
       $item.cols += $item.x - newWest
       $item.x = newWest
-      if (!this.check(this.pushResize.fromNorth)) {
+      if (!this.check(this.push.fromNorth)) {
         return
       }
     }
@@ -1067,7 +1037,7 @@ export class GridsterResizable implements KeyboardInteraction {
       this.makeItemBackup()
       $item.rows = newSouth - $item.y
       $item.cols = newEast - $item.x
-      if (!this.check(this.pushResize.fromNorth)) {
+      if (!this.check(this.push.fromNorth)) {
         return
       }
     }
@@ -1118,7 +1088,7 @@ export class GridsterResizable implements KeyboardInteraction {
     this.resizeEnabled.set(enabled)
     if (enabled && !this.handleTouchStart) {
       // not passive: a resize without delayStart starts on the touch and cancels the scroll it would start
-      this.handleTouchStart = this.gridsterItem.renderer.listen(
+      this.handleTouchStart = this.gridsterItem.listen(
         this.gridsterItem.el,
         'touchstart',
         this.onHandleTouchStart,
@@ -1162,18 +1132,14 @@ export class GridsterResizable implements KeyboardInteraction {
       this.dragStart(e as MouseEvent)
     }, this.gridster.$options().resizable.delayStart)
 
-    const cancelMouse = this.gridsterItem.renderer.listen('document', 'mouseup', cancelDrag)
-    const cancelMouseLeave = this.gridsterItem.renderer.listen('document', 'mouseleave', cancelDrag)
-    const cancelOnBlur = this.gridsterItem.renderer.listen('window', 'blur', cancelDrag)
-    const cancelTouchMove = this.gridsterItem.renderer.listen('document', 'touchmove', cancelMove, {
+    const cancelMouse = this.gridsterItem.listen('document', 'mouseup', cancelDrag)
+    const cancelMouseLeave = this.gridsterItem.listen('document', 'mouseleave', cancelDrag)
+    const cancelOnBlur = this.gridsterItem.listen('window', 'blur', cancelDrag)
+    const cancelTouchMove = this.gridsterItem.listen('document', 'touchmove', cancelMove, {
       passive: true,
     })
-    const cancelTouchEnd = this.gridsterItem.renderer.listen('document', 'touchend', cancelDrag)
-    const cancelTouchCancel = this.gridsterItem.renderer.listen(
-      'document',
-      'touchcancel',
-      cancelDrag,
-    )
+    const cancelTouchEnd = this.gridsterItem.listen('document', 'touchend', cancelDrag)
+    const cancelTouchCancel = this.gridsterItem.listen('document', 'touchcancel', cancelDrag)
 
     function cancelMove(eventMove: MouseEvent): void {
       GridsterUtils.checkTouchEvent(eventMove)
@@ -1200,29 +1166,19 @@ export class GridsterResizable implements KeyboardInteraction {
   }
 
   setItemTop(top: number): void {
-    this.gridster.gridRenderer.setCellPosition(
-      this.gridsterItem.renderer,
-      this.gridsterItem.el,
-      this.left,
-      top,
-    )
+    this.gridsterItem.moveTo(this.left, top)
   }
 
   setItemLeft(left: number): void {
-    this.gridster.gridRenderer.setCellPosition(
-      this.gridsterItem.renderer,
-      this.gridsterItem.el,
-      left,
-      this.top,
-    )
+    this.gridsterItem.moveTo(left, this.top)
   }
 
   setItemHeight(height: number): void {
-    this.gridsterItem.renderer.setStyle(this.gridsterItem.el, 'height', `${height}px`)
+    this.gridsterItem.motion.update((current) => ({ ...current, height }))
   }
 
   setItemWidth(width: number): void {
-    this.gridsterItem.renderer.setStyle(this.gridsterItem.el, 'width', `${width}px`)
+    this.gridsterItem.motion.update((current) => ({ ...current, width }))
   }
 
   /**
