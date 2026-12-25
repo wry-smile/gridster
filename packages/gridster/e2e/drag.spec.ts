@@ -14,26 +14,15 @@ interface ItemSnapshot {
 }
 
 async function getGridster(page: import('playwright/test').Page): Promise<GridsterSnapshot | null> {
-  return await page.evaluate(() => {
-    const item = document.querySelector('.gridster-item')
-    const v = item && (item as unknown as { __vueParentComponent?: { provides?: Record<symbol, unknown> } }).__vueParentComponent
-    if (!v?.provides) {
-      return null
-    }
-    for (const s of Object.getOwnPropertySymbols(v.provides)) {
-      if (String(s).includes('GridsterStore')) {
-        const g = v.provides[s] as { dragInProgress: boolean, mobile: boolean } | undefined
-        if (!g) {
-          return null
-        }
-        return { dragInProgress: g.dragInProgress, mobile: g.mobile }
-      }
-    }
-    return null
-  })
+  return page.evaluate(() => (window as unknown as { readGrid: () => GridsterSnapshot }).readGrid())
 }
 
-async function dragItem(page: import('playwright/test').Page, selector: string, deltaX: number, deltaY: number) {
+async function dragItem(
+  page: import('playwright/test').Page,
+  selector: string,
+  deltaX: number,
+  deltaY: number,
+) {
   const item = page.locator(selector)
   const box = await item.boundingBox()
   if (!box) {
@@ -47,7 +36,12 @@ async function dragItem(page: import('playwright/test').Page, selector: string, 
   await page.mouse.move(startX + deltaX, startY + deltaY, { steps: 12 })
 }
 
-async function resizeItem(page: import('playwright/test').Page, selector: string, deltaX: number, deltaY: number) {
+async function resizeItem(
+  page: import('playwright/test').Page,
+  selector: string,
+  deltaX: number,
+  deltaY: number,
+) {
   const item = page.locator(selector)
   const box = await item.boundingBox()
   if (!box) {
@@ -86,7 +80,9 @@ function expectLtrColumns(columns: string[]) {
 }
 
 async function getItems(page: import('playwright/test').Page): Promise<ItemSnapshot[]> {
-  return JSON.parse(await page.locator('.e2e-stage').getAttribute('data-items') ?? '[]') as ItemSnapshot[]
+  return JSON.parse(
+    (await page.locator('.e2e-stage').getAttribute('data-items')) ?? '[]',
+  ) as ItemSnapshot[]
 }
 
 test('real mouse drag flips dragInProgress and moves the item', async ({ page }) => {
@@ -97,7 +93,7 @@ test('real mouse drag flips dragInProgress and moves the item', async ({ page })
   const before = await getGridster(page)
   expect(before).toEqual({ dragInProgress: false, mobile: false })
   const itemsBefore = await getItems(page)
-  const firstBefore = itemsBefore.find(item => item.id === 1)
+  const firstBefore = itemsBefore.find((item) => item.id === 1)
   expect(firstBefore).toMatchObject({ x: 0, y: 0 })
 
   const item = page.locator('[data-item-id="1"]')
@@ -118,9 +114,12 @@ test('real mouse drag flips dragInProgress and moves the item', async ({ page })
   const after = await getGridster(page)
   expect(after).toEqual({ dragInProgress: false, mobile: false })
   const itemsAfter = await getItems(page)
-  const firstAfter = itemsAfter.find(item => item.id === 1)
+  const firstAfter = itemsAfter.find((item) => item.id === 1)
   expect(firstAfter).toBeTruthy()
-  expect(Math.abs((firstAfter?.x ?? 0) - (firstBefore?.x ?? 0)) + Math.abs((firstAfter?.y ?? 0) - (firstBefore?.y ?? 0))).toBeGreaterThan(0)
+  expect(
+    Math.abs((firstAfter?.x ?? 0) - (firstBefore?.x ?? 0)) +
+      Math.abs((firstAfter?.y ?? 0) - (firstBefore?.y ?? 0)),
+  ).toBeGreaterThan(0)
 
   const end = await item.boundingBox()
   if (!end) {
@@ -136,7 +135,9 @@ test('mobile initializes from the first layout pass on a narrow viewport', async
   await page.waitForTimeout(300)
 
   await expect(page.locator('.gridster')).toHaveClass(/mobile/)
-  const firstItemPosition = await page.locator('[data-item-id="1"]').evaluate(el => getComputedStyle(el).position)
+  const firstItemPosition = await page
+    .locator('[data-item-id="1"]')
+    .evaluate((el) => getComputedStyle(el).position)
   expect(firstItemPosition).toBe('relative')
 
   const gridster = await getGridster(page)
@@ -149,16 +150,19 @@ test('real mouse resize writes item size changes back to external items', async 
   await page.waitForTimeout(300)
 
   const beforeItems = await getItems(page)
-  const firstBefore = beforeItems.find(item => item.id === 1)
+  const firstBefore = beforeItems.find((item) => item.id === 1)
   expect(firstBefore).toMatchObject({ cols: 1, rows: 1 })
 
   await resizeItem(page, '[data-item-id="1"]', 170, 120)
   await page.waitForTimeout(400)
 
   const afterItems = await getItems(page)
-  const firstAfter = afterItems.find(item => item.id === 1)
+  const firstAfter = afterItems.find((item) => item.id === 1)
   expect(firstAfter).toBeTruthy()
-  expect(Math.abs((firstAfter?.cols ?? 0) - (firstBefore?.cols ?? 0)) + Math.abs((firstAfter?.rows ?? 0) - (firstBefore?.rows ?? 0))).toBeGreaterThan(0)
+  expect(
+    Math.abs((firstAfter?.cols ?? 0) - (firstBefore?.cols ?? 0)) +
+      Math.abs((firstAfter?.rows ?? 0) - (firstBefore?.rows ?? 0)),
+  ).toBeGreaterThan(0)
 })
 
 test('RTL to LTR keeps grid lines positive during the first real drag', async ({ page }) => {
@@ -170,12 +174,16 @@ test('RTL to LTR keeps grid lines positive during the first real drag', async ({
   await page.waitForTimeout(300)
 
   await expect(page.locator('.gridster')).toHaveClass(/display-grid/)
-  const beforeColumns = await page.locator('.gridster-column').evaluateAll(columns => columns.slice(0, 4).map(el => (el as HTMLElement).style.transform))
+  const beforeColumns = await page
+    .locator('.gridster-column')
+    .evaluateAll((columns) => columns.slice(0, 4).map((el) => (el as HTMLElement).style.transform))
   expectLtrColumns(beforeColumns)
 
   await dragItem(page, '[data-item-id="1"]', 180, 120)
 
-  const midColumns = await page.locator('.gridster-column').evaluateAll(columns => columns.slice(0, 4).map(el => (el as HTMLElement).style.transform))
+  const midColumns = await page
+    .locator('.gridster-column')
+    .evaluateAll((columns) => columns.slice(0, 4).map((el) => (el as HTMLElement).style.transform))
   expect(midColumns).toEqual(beforeColumns)
 
   const gridster = await getGridster(page)
@@ -198,14 +206,14 @@ test('outer margins stay balanced after dragging to grow columns', async ({ page
   expect(beforePadding).toEqual({ left: '10px', right: '10px' })
 
   const itemsBefore = await getItems(page)
-  expect(itemsBefore.find(item => item.id === 1)?.x).toBe(3)
+  expect(itemsBefore.find((item) => item.id === 1)?.x).toBe(3)
 
   await dragItem(page, '[data-item-id="1"]', 260, 0)
   await page.mouse.up()
   await page.waitForTimeout(400)
 
   const itemsAfter = await getItems(page)
-  const firstAfter = itemsAfter.find(item => item.id === 1)
+  const firstAfter = itemsAfter.find((item) => item.id === 1)
   expect(firstAfter?.x).toBeGreaterThan(3)
 
   const after = await page.locator('.gridster').evaluate((el) => {
@@ -213,11 +221,15 @@ test('outer margins stay balanced after dragging to grow columns', async ({ page
     const gridRect = el.getBoundingClientRect()
     const firstItem = el.querySelector<HTMLElement>('.gridster-item')
     const firstColumn = el.querySelector<HTMLElement>('.gridster-column')
-    const rightMost = Array.from(el.querySelectorAll<HTMLElement>('.gridster-item')).reduce<HTMLElement | null>((current, item) => {
+    const rightMost = Array.from(
+      el.querySelectorAll<HTMLElement>('.gridster-item'),
+    ).reduce<HTMLElement | null>((current, item) => {
       if (!current) {
         return item
       }
-      return item.getBoundingClientRect().right > current.getBoundingClientRect().right ? item : current
+      return item.getBoundingClientRect().right > current.getBoundingClientRect().right
+        ? item
+        : current
     }, null)
     const rightMostStyle = rightMost ? getComputedStyle(rightMost) : null
     return {
@@ -227,7 +239,9 @@ test('outer margins stay balanced after dragging to grow columns', async ({ page
       rightMostMarginRight: rightMostStyle?.marginRight,
       leftEdge: gridRect.left,
       firstItemLeft: firstItem ? firstItem.getBoundingClientRect().left - gridRect.left : null,
-      firstColumnLeft: firstColumn ? firstColumn.getBoundingClientRect().left - gridRect.left : null,
+      firstColumnLeft: firstColumn
+        ? firstColumn.getBoundingClientRect().left - gridRect.left
+        : null,
       firstItemRight: rightMost?.getBoundingClientRect().right,
       rightEdge: gridRect.right,
     }
@@ -236,13 +250,16 @@ test('outer margins stay balanced after dragging to grow columns', async ({ page
   expect(after.scrollLeft).toBe(0)
   expect(after.paddingLeft).toBe('10px')
   expect(after.paddingRight).toBe('10px')
-  expect(after.rightMostMarginRight).toBe('10px')
+  // The grid owns the outer margin. A per-item margin would add it twice.
+  expect(after.rightMostMarginRight).toBe('0px')
   expect(after.firstItemLeft ?? 0).toBeGreaterThanOrEqual(9)
   expect(after.firstColumnLeft ?? 0).toBeGreaterThanOrEqual(9)
   expect(after.firstItemRight ?? 0).toBeLessThanOrEqual((after.rightEdge ?? 0) - 9)
 })
 
-test('public API actions sync controlled items and object options in the browser', async ({ page }) => {
+test('public API actions sync controlled items and object options in the browser', async ({
+  page,
+}) => {
   await page.goto('/?scenario=public-api')
   await page.locator('[data-item-id="1"]').waitFor({ state: 'visible' })
   await page.waitForTimeout(300)
@@ -263,8 +280,9 @@ test('public API actions sync controlled items and object options in the browser
   await page.getByTestId('api-grow').dispatchEvent('click')
   await page.waitForTimeout(300)
   const grownItems = await getItems(page)
-  expect(grownItems.find(item => item.id === 1)).toMatchObject({ cols: 2, rows: 2 })
-  expect(grownItems.find(item => item.id === 2)?.x).toBeGreaterThanOrEqual(2)
+  expect(grownItems.find((item) => item.id === 1)).toMatchObject({ cols: 2, rows: 2 })
+  // Angular directionOf pushes down when the bottom edge grows too.
+  expect(grownItems.find((item) => item.id === 2)).toMatchObject({ x: 1, y: 2 })
 
   await page.getByTestId('api-hide-grid').dispatchEvent('click')
   await page.waitForTimeout(100)
@@ -273,8 +291,6 @@ test('public API actions sync controlled items and object options in the browser
 
   await page.getByTestId('api-remove').dispatchEvent('click')
   await page.waitForTimeout(200)
-  expect(await getItems(page)).toEqual([
-    expect.objectContaining({ id: 1 }),
-  ])
+  expect(await getItems(page)).toEqual([expect.objectContaining({ id: 1 })])
   await expect(page.locator('[data-item-id="2"]')).toHaveCount(0)
 })

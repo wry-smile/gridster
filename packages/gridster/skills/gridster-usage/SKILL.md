@@ -21,45 +21,23 @@ RTL, or mobile behavior.
 
 ## Preferred Component Shape
 
-Prefer API-owned items. Render from `gridster.items` and mutate the collection
-only through the public API:
+For a dashboard backed by a Vue ref, use `v-model:items` and the scoped
+`#item` slot. Use `v-model:selected` for an array of selected item objects.
 
 ```vue
-<script setup lang="ts">
-const gridster = useGridster(options)
-const items = gridster.items
-
-gridster.setItems(initialItems)
-</script>
-
-<template>
-  <Gridster>
-    <GridsterItem
-      v-for="item in items"
-      :key="item.id"
-      :item="item"
-    >
-      <Widget :item="item" />
-    </GridsterItem>
-  </Gridster>
-</template>
-```
-
-`v-model:items` is supported only as an external controlled-model integration.
-Do not present it as the primary style. Use it when another store must own the
-array:
-
-```vue
-<Gridster v-model:items="externalDashboard">
-  <GridsterItem
-    v-for="item in gridster.items"
-    :key="item.id"
-    :item="item"
-  >
-    <Widget :item="item" />
-  </GridsterItem>
+<Gridster v-model:items="items" :options="options">
+  <template #item="{ item, moving, selected }">
+    <Widget :item="item" :moving="moving" :selected="selected" />
+  </template>
 </Gridster>
 ```
+
+To set attributes on the card root, render `GridsterItem` in the default slot
+and omit `#item`. Provide reactive options through props or `useGridster`.
+After mount, use `gridster.api.canPlace`, `gridster.api.addItem` and
+`gridster.api.updateItem` for placement results, including pushed items and
+failure reasons. The default push implementation follows the reference.
+Enable `newPush` to use the push planner.
 
 Use stable item keys such as `id`. Avoid using only array indexes for dashboards
 that add, remove, sort, or replace items.
@@ -84,7 +62,7 @@ that add, remove, sort, or replace items.
 
 ## Items Model
 
-The recommended application-dashboard mode is store-owned items:
+When the composable owns the collection, use its collection methods.
 
 - Initialize or replace with `gridster.setItems(items)`.
 - Render from `const items = gridster.items`.

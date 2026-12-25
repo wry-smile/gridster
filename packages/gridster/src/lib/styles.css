@@ -7,7 +7,8 @@
   --gridster-item-transition-timing-function: ease;
   --gridster-item-active-transition-duration: 0s;
   --gridster-item-active-shadow:
-    0 0 5px 5px rgba(0, 0, 0, 0.2), 0 6px 10px 0 rgba(0, 0, 0, 0.14), 0 1px 18px 0 rgba(0, 0, 0, 0.12);
+    0 0 5px 5px rgba(0, 0, 0, 0.2), 0 6px 10px 0 rgba(0, 0, 0, 0.14),
+    0 1px 18px 0 rgba(0, 0, 0, 0.12);
   --gridster-grid-line-transition-duration: 0.3s;
   --gridster-grid-line-transition-timing-function: ease;
   --gridster-preview-background: rgba(0, 0, 0, 0.15);
@@ -42,6 +43,15 @@
   overflow: auto;
 }
 
+/* a grid that fits scrolls where its cells have their smallest size: minColWidth, minRowHeight */
+.gridster.gridster-scroll-x {
+  overflow-x: auto;
+}
+
+.gridster.gridster-scroll-y {
+  overflow-y: auto;
+}
+
 .gridster.mobile {
   overflow-x: hidden;
   overflow-y: auto;
@@ -49,6 +59,17 @@
 
 .gridster.mobile .gridster-item {
   position: relative;
+}
+
+/* keepOrderInMobile: the items are stacked by their order style, row by row as in the grid */
+.gridster.mobile.keep-order {
+  display: flex;
+  flex-direction: column;
+}
+
+.gridster.mobile.keep-order .gridster-item {
+  /* keep their height: flex items would shrink to fit the grid's height */
+  flex: 0 0 auto;
 }
 
 .gridster.gridSize {
@@ -61,6 +82,13 @@
   width: 100%;
 }
 
+.gridster .gridster-spacer {
+  position: absolute;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .gridster .gridster-column,
 .gridster .gridster-row {
   position: absolute;
@@ -68,7 +96,6 @@
   transition: transform var(--gridster-grid-line-transition-duration)
     var(--gridster-grid-line-transition-timing-function);
   box-sizing: border-box;
-  pointer-events: none;
 }
 
 .gridster.display-grid .gridster-column,
@@ -86,15 +113,52 @@
   border-bottom: var(--gridster-grid-line-width) solid var(--gridster-grid-line-color);
 }
 
+.gridster .gridster-announcer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gridster .gridster-empty-cell-hover {
+  position: absolute;
+  display: none;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.06);
+  pointer-events: none;
+}
+
+.gridster .gridster-empty-cell-hover > * {
+  pointer-events: auto;
+}
+
 .gridster-item {
   box-sizing: border-box;
   z-index: 1;
   position: absolute;
   overflow: hidden;
-  transition: var(--gridster-item-transition-duration) var(--gridster-item-transition-timing-function);
+  transition: var(--gridster-item-transition-duration)
+    var(--gridster-item-transition-timing-function);
   display: none;
   background: var(--gridster-item-background);
   user-select: text;
+}
+
+.gridster-item.gridster-item-selected {
+  /* an outline takes no room from the content, and shows above it */
+  outline: 2px solid #1a73e8;
+  outline-offset: -2px;
+}
+
+/* the focus still shows on a selected item */
+.gridster-item.gridster-item-selected:focus-visible {
+  outline-width: 4px;
+  outline-offset: -4px;
 }
 
 .gridster-item.gridster-item-moving {
@@ -184,8 +248,20 @@
   border-color: transparent transparent var(--gridster-resize-handle-color);
 }
 
+/* dragged out of its grid, see draggable.dragOut: above the grid it is over */
+.gridster-item.gridster-item-outside {
+  z-index: 1000 !important;
+}
+
 .gridster-preview {
   position: absolute;
   display: none;
   background: var(--gridster-preview-background);
+}
+
+.gridster-preview.gridster-preview-line {
+  background: #1a73e8;
+  border-radius: 2px;
+  z-index: 3;
+  pointer-events: none;
 }

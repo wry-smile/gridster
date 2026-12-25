@@ -1,5 +1,11 @@
 import { expect, test } from 'playwright/test'
-import { checkboxByLabel, expectHealthyGrid, fillNumberByLabel, gotoRoute, selectByLabel } from './helpers'
+import {
+  checkboxByLabel,
+  expectHealthyGrid,
+  fillNumberByLabel,
+  gotoRoute,
+  selectByLabel,
+} from './helpers'
 
 test('API search filters entries and empty state', async ({ page }) => {
   await gotoRoute(page, '/api')
@@ -75,11 +81,22 @@ test('Grid Sizes inputs change grid line counts', async ({ page }) => {
   await expect(page.locator('.gridster-row')).toHaveCount(6)
 })
 
-test('Grid Types select maps each type to root class', async ({ page }) => {
+test('Grid Types select maps each sizing mode to its scroll axis', async ({ page }) => {
   await gotoRoute(page, '/grid-types')
-  for (const type of ['scrollVertical', 'scrollHorizontal', 'fixed', 'verticalFixed', 'horizontalFixed', 'fit']) {
+  for (const type of [
+    'scrollVertical',
+    'scrollHorizontal',
+    'fixed',
+    'verticalFixed',
+    'horizontalFixed',
+    'fit',
+  ]) {
     await selectByLabel(page, 'gridType', type)
-    await expect(page.locator('.gridster')).toHaveClass(new RegExp(type))
+    const classes: Record<string, string> = {
+      verticalFixed: 'scrollVertical',
+      horizontalFixed: 'scrollHorizontal',
+    }
+    await expect(page.locator('.gridster')).toHaveClass(new RegExp(classes[type] ?? type))
   }
 })
 

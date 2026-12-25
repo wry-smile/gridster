@@ -1,60 +1,84 @@
 import { expect, test } from 'playwright/test'
-import { checkboxByLabel, dragLocator, fillNumberByLabel, gotoRoute, gridCellPoint, selectByLabel } from './helpers'
+import {
+  checkboxByLabel,
+  dragLocator,
+  fillNumberByLabel,
+  gotoRoute,
+  gridCellPoint,
+  selectByLabel,
+} from './helpers'
 
 async function gridItems(page: import('playwright/test').Page) {
-  return page.locator('.gridster-item').first().evaluate((el) => {
-    let instance = (el as any).__vueParentComponent
-    let gridster: any
-    while (instance && !gridster) {
-      gridster = instance.exposed?.$gridster ?? instance.exposed?.api
-      const provides = instance.provides
-      const symbol = provides
-        ? Reflect.ownKeys(provides).find(key => typeof key === 'symbol' && ['GridsterStore', 'Gridster'].includes(key.description ?? ''))
-        : undefined
-      gridster = gridster ?? (symbol ? provides[symbol] : undefined)
-      instance = instance.parent
-    }
-    if (!gridster) {
-      throw new Error('gridster store was not found')
-    }
-    const itemComponents = typeof gridster.getItemComponents === 'function'
-      ? gridster.getItemComponents()
-      : gridster.runtime?.grid ?? gridster.grid
-    return itemComponents.map((item: any) => ({
-      id: item.item().id,
-      x: item.item().x,
-      y: item.item().y,
-      cols: item.item().cols,
-      rows: item.item().rows,
-      layerIndex: item.item().layerIndex,
-      $x: item.$item().x,
-      $y: item.$item().y,
-      $cols: item.$item().cols,
-      $rows: item.$item().rows,
-      $layerIndex: item.$item().layerIndex,
-    }))
-  })
+  return page
+    .locator('.gridster-item')
+    .first()
+    .evaluate((el) => {
+      let instance = (el as any).__vueParentComponent
+      let gridster: any
+      while (instance && !gridster) {
+        gridster = instance.exposed?.$gridster ?? instance.exposed?.api
+        const provides = instance.provides
+        const symbol = provides
+          ? Reflect.ownKeys(provides).find(
+              (key) =>
+                typeof key === 'symbol' &&
+                ['GridsterStore', 'Gridster'].includes(key.description ?? ''),
+            )
+          : undefined
+        gridster = gridster ?? (symbol ? provides[symbol] : undefined)
+        instance = instance.parent
+      }
+      if (!gridster) {
+        throw new Error('gridster store was not found')
+      }
+      const itemComponents =
+        typeof gridster.getItemComponents === 'function'
+          ? gridster.getItemComponents()
+          : (gridster.runtime?.grid ?? gridster.grid)
+      return itemComponents.map((item: any) => ({
+        id: item.item().id,
+        x: item.item().x,
+        y: item.item().y,
+        cols: item.item().cols,
+        rows: item.item().rows,
+        layerIndex: item.item().layerIndex,
+        $x: item.$item().x,
+        $y: item.$item().y,
+        $cols: item.$item().cols,
+        $rows: item.$item().rows,
+        $layerIndex: item.$item().layerIndex,
+      }))
+    })
 }
 
-async function dispatchHtml5Drop(page: import('playwright/test').Page, point: { x: number, y: number }) {
+async function dispatchHtml5Drop(
+  page: import('playwright/test').Page,
+  point: { x: number; y: number },
+) {
   await page.locator('.gridster').evaluate((grid, dropPoint) => {
     const dataTransfer = new DataTransfer()
     dataTransfer.setData('text/plain', 'external item')
-    grid.dispatchEvent(new DragEvent('dragover', {
-      clientX: dropPoint.x,
-      clientY: dropPoint.y,
-      bubbles: true,
-      cancelable: true,
-      dataTransfer,
-    }))
-    grid.dispatchEvent(new DragEvent('drop', {
-      clientX: dropPoint.x,
-      clientY: dropPoint.y,
-      bubbles: true,
-      cancelable: true,
-      dataTransfer,
-    }))
-    document.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer }))
+    grid.dispatchEvent(
+      new DragEvent('dragover', {
+        clientX: dropPoint.x,
+        clientY: dropPoint.y,
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      }),
+    )
+    grid.dispatchEvent(
+      new DragEvent('drop', {
+        clientX: dropPoint.x,
+        clientY: dropPoint.y,
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      }),
+    )
+    document.dispatchEvent(
+      new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer }),
+    )
   }, point)
 }
 
@@ -71,7 +95,9 @@ test('Compact page compactGrid packs sparse items into row-major cells', async (
   expect(items.every((item: any) => item.x >= 0 && item.y >= 0)).toBe(true)
 })
 
-test('Push page disabled push directions prevent eastward chain push during real drag', async ({ page }) => {
+test('Push page disabled push directions prevent eastward chain push during real drag', async ({
+  page,
+}) => {
   await gotoRoute(page, '/push')
   await (await checkboxByLabel(page, 'Push East')).uncheck()
   await (await checkboxByLabel(page, 'Push South')).uncheck()
@@ -91,39 +117,60 @@ test('Push page disabled push directions prevent eastward chain push during real
 test('Swap page swapWhileDragging moves the overlapped item before mouseup', async ({ page }) => {
   await gotoRoute(page, '/swap')
   await (await checkboxByLabel(page, 'Swap While Dragging')).check()
-  const optionEnabled = await page.locator('.gridster-item').first().evaluate((el) => {
-    let instance = (el as any).__vueParentComponent
-    let gridster: any
-    while (instance && !gridster) {
-      gridster = instance.exposed?.$gridster ?? instance.exposed?.api
-      const provides = instance.provides
-      const symbol = provides
-        ? Reflect.ownKeys(provides).find(key => typeof key === 'symbol' && ['GridsterStore', 'Gridster'].includes(key.description ?? ''))
-        : undefined
-      gridster = gridster ?? (symbol ? provides[symbol] : undefined)
-      instance = instance.parent
-    }
-    return (gridster?.$options?.() ?? gridster?.config?.$options?.() ?? gridster?.getOptionsStrict?.())?.swapWhileDragging
-  })
+  const optionEnabled = await page
+    .locator('.gridster-item')
+    .first()
+    .evaluate((el) => {
+      let instance = (el as any).__vueParentComponent
+      let gridster: any
+      while (instance && !gridster) {
+        gridster = instance.exposed?.$gridster ?? instance.exposed?.api
+        const provides = instance.provides
+        const symbol = provides
+          ? Reflect.ownKeys(provides).find(
+              (key) =>
+                typeof key === 'symbol' &&
+                ['GridsterStore', 'Gridster'].includes(key.description ?? ''),
+            )
+          : undefined
+        gridster = gridster ?? (symbol ? provides[symbol] : undefined)
+        instance = instance.parent
+      }
+      return (
+        gridster?.$options?.() ??
+        gridster?.config?.$options?.() ??
+        gridster?.getOptionsStrict?.()
+      )?.swapWhileDragging
+    })
   expect(optionEnabled).toBe(true)
 
-  const first = page.locator('.gridster-item').nth(0)
-  const before = await first.boundingBox()
-  if (!before) {
-    throw new Error('swap source did not render')
-  }
-  await dragLocator(page, first, 420, 0)
-  await page.mouse.up()
-  await page.waitForTimeout(250)
+  // Use equal-sized items so the swap is valid at the destination.
+  const first = page.locator('.gridster-item').nth(5)
+  const second = page.locator('.gridster-item').nth(9)
+  const [source, target] = await Promise.all([first.boundingBox(), second.boundingBox()])
+  if (!source || !target) throw new Error('swap items did not render')
 
-  const after = await first.boundingBox()
-  if (!after) {
-    throw new Error('swap source vanished')
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(source.x + source.width / 2 + 5, source.y + source.height / 2)
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+  try {
+    await expect
+      .poll(async () =>
+        (await gridItems(page)).filter((item: { id: number }) => [6, 10].includes(item.id)),
+      )
+      .toMatchObject([
+        { id: 6, x: 4, y: 3 },
+        { id: 10, x: 1, y: 2 },
+      ])
+  } finally {
+    await page.mouse.up()
   }
-  expect(Math.abs(after.x - before.x)).toBeGreaterThan(4)
 })
 
-test('Empty Cell page rejects then accepts external drops over occupied cells', async ({ page }) => {
+test('Empty Cell page rejects then accepts external drops over occupied cells', async ({
+  page,
+}) => {
   await gotoRoute(page, '/empty-cell')
   await (await checkboxByLabel(page, 'click')).uncheck()
   await (await checkboxByLabel(page, 'context menu')).uncheck()
@@ -165,7 +212,9 @@ test('Empty Cell page clamps real drag-created areas with max cols and rows', as
   expect(added.at(-1)).toMatchObject({ x: 5, y: 0, cols: 2, rows: 2 })
 })
 
-test('Multi Layer page allows same-position different-layer overlap during real drag', async ({ page }) => {
+test('Multi Layer page allows same-position different-layer overlap during real drag', async ({
+  page,
+}) => {
   await gotoRoute(page, '/multi-layer')
   const before = await gridItems(page)
   const target = before.find((item: any) => item.id === 2)
@@ -178,12 +227,18 @@ test('Multi Layer page allows same-position different-layer overlap during real 
 
   await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
   await page.mouse.down()
-  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 14 })
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 14,
+  })
   await page.mouse.up()
   await page.waitForTimeout(300)
 
   const after = await gridItems(page)
-  expect(after.find((item: any) => item.id === 1)).toMatchObject({ x: target.x, y: target.y, layerIndex: 1 })
+  expect(after.find((item: any) => item.id === 1)).toMatchObject({
+    x: target.x,
+    y: target.y,
+    layerIndex: 1,
+  })
   expect(after.find((item: any) => item.id === 2)).toMatchObject(target)
 })
 
@@ -202,7 +257,9 @@ test('Multi Layer page blocks same-position drag after disabling multi-layer', a
 
   await page.mouse.move(sourceBox.x + sourceBox.width / 2, sourceBox.y + sourceBox.height / 2)
   await page.mouse.down()
-  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 14 })
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, {
+    steps: 14,
+  })
   await page.mouse.up()
   await page.waitForTimeout(300)
 
@@ -212,14 +269,17 @@ test('Multi Layer page blocks same-position drag after disabling multi-layer', a
 
 test('Multi Layer page front/back actions clamp layer index and z-index', async ({ page }) => {
   await gotoRoute(page, '/multi-layer')
-  const first = page.getByText('Layer 1 (red bg)').locator('xpath=ancestor::*[contains(@class, "gridster-item")][1]')
+  const first = page
+    .getByText('Layer 1 (red bg)')
+    .locator('xpath=ancestor::*[contains(@class, "gridster-item")][1]')
   await page.getByTestId('bring-item-1-front').dispatchEvent('mousedown')
   await page.getByTestId('bring-item-1-front').dispatchEvent('mousedown')
   await page.getByTestId('bring-item-1-front').dispatchEvent('mousedown')
   await page.waitForTimeout(150)
   let items = await gridItems(page)
   expect(items.find((item: any) => item.id === 1)).toMatchObject({ layerIndex: 3, $layerIndex: 3 })
-  await expect(first).toHaveCSS('z-index', '5')
+  // Each layer reserves a second z-index for its moving item.
+  await expect(first).toHaveCSS('z-index', String(2 + 3 * 2))
 
   await page.getByTestId('send-item-1-back').dispatchEvent('mousedown')
   await page.getByTestId('send-item-1-back').dispatchEvent('mousedown')

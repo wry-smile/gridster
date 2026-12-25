@@ -3,55 +3,64 @@ import { expect, test } from 'playwright/test'
 import { checkboxByLabel, dragLocator, gotoRoute } from './helpers'
 
 async function gridItems(page: Page) {
-  return page.locator('.gridster-item').first().evaluate((el) => {
-    let instance = (el as any).__vueParentComponent
-    let gridster: any
-    while (instance && !gridster) {
-      gridster = instance.exposed?.$gridster ?? instance.exposed?.api
-      const provides = instance.provides
-      const symbol = provides
-        ? Reflect.ownKeys(provides).find(key => typeof key === 'symbol' && ['GridsterStore', 'Gridster'].includes(key.description ?? ''))
-        : undefined
-      gridster = gridster ?? (symbol ? provides[symbol] : undefined)
-      instance = instance.parent
-    }
-    if (!gridster) {
-      throw new Error('gridster store was not found')
-    }
-    const itemComponents = typeof gridster.getItemComponents === 'function'
-      ? gridster.getItemComponents()
-      : gridster.runtime?.grid ?? gridster.grid
-    return itemComponents.map((item: any) => {
-      const rect = item.el.getBoundingClientRect()
-      return {
-        id: item.item().id,
-        x: item.item().x,
-        y: item.item().y,
-        cols: item.item().cols,
-        rows: item.item().rows,
-        $x: item.$item().x,
-        $y: item.$item().y,
-        notPlaced: item.notPlaced,
-        display: getComputedStyle(item.el).display,
-        width: Math.round(rect.width),
-        height: Math.round(rect.height),
+  return page
+    .locator('.gridster-item')
+    .first()
+    .evaluate((el) => {
+      let instance = (el as any).__vueParentComponent
+      let gridster: any
+      while (instance && !gridster) {
+        gridster = instance.exposed?.$gridster ?? instance.exposed?.api
+        const provides = instance.provides
+        const symbol = provides
+          ? Reflect.ownKeys(provides).find(
+              (key) =>
+                typeof key === 'symbol' &&
+                ['GridsterStore', 'Gridster'].includes(key.description ?? ''),
+            )
+          : undefined
+        gridster = gridster ?? (symbol ? provides[symbol] : undefined)
+        instance = instance.parent
       }
+      if (!gridster) {
+        throw new Error('gridster store was not found')
+      }
+      const itemComponents =
+        typeof gridster.getItemComponents === 'function'
+          ? gridster.getItemComponents()
+          : (gridster.runtime?.grid ?? gridster.grid)
+      return itemComponents.map((item: any) => {
+        const rect = item.el.getBoundingClientRect()
+        return {
+          id: item.item().id,
+          x: item.item().x,
+          y: item.item().y,
+          cols: item.item().cols,
+          rows: item.item().rows,
+          $x: item.$item().x,
+          $y: item.$item().y,
+          notPlaced: item.notPlaced,
+          display: getComputedStyle(item.el).display,
+          width: Math.round(rect.width),
+          height: Math.round(rect.height),
+        }
+      })
     })
-  })
 }
 
 async function waitForMobile(page: Page, mobile: boolean) {
   const grid = page.locator('.gridster')
   if (mobile) {
     await expect(grid).toHaveClass(/mobile/)
-  }
-  else {
+  } else {
     await expect(grid).not.toHaveClass(/mobile/)
   }
   await page.waitForTimeout(250)
 }
 
-test('Drag page dropOverItems callback fires only when enabled during real drag', async ({ page }) => {
+test('Drag page dropOverItems callback fires only when enabled during real drag', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
   await (await checkboxByLabel(page, 'Push Items')).uncheck()
 
@@ -78,12 +87,19 @@ test('Drag page dropOverItems callback fires only when enabled during real drag'
     throw new Error('enabled dropOverItems source or target did not render')
   }
 
-  await dragLocator(page, enabledSource, enabledTargetBox.x - enabledSourceBox.x, enabledTargetBox.y - enabledSourceBox.y)
+  await dragLocator(
+    page,
+    enabledSource,
+    enabledTargetBox.x - enabledSourceBox.x,
+    enabledTargetBox.y - enabledSourceBox.y,
+  )
   await page.mouse.up()
   await expect(page.getByText(/overlap: \d+ -> \d+/)).toBeVisible()
 })
 
-test('API page exercises resize and position facade methods from a Vue component ref', async ({ page }) => {
+test('API page exercises resize and position facade methods from a Vue component ref', async ({
+  page,
+}) => {
   await gotoRoute(page, '/api')
 
   await page.getByRole('button', { name: 'Run position API' }).click()
@@ -94,13 +110,24 @@ test('API page exercises resize and position facade methods from a Vue component
   await expect(page.locator('.gridster-column')).toHaveCount(6)
 })
 
-test('Gridster reacts to external item mutation, dashboard replacement and conflict insertion', async ({ page }) => {
+test('Gridster reacts to external item mutation, dashboard replacement and conflict insertion', async ({
+  page,
+}) => {
   await gotoRoute(page, '/gridster')
 
   await page.getByRole('button', { name: 'Move first', exact: true }).click()
   let items = await gridItems(page)
-  expect(items.find((item: any) => item.id === 1)).toMatchObject({ x: 3, y: 2, cols: 2, rows: 1, $x: 3, $y: 2 })
-  await expect(page.getByText(/hook:onItemChange: #1|change: #1 \(3,2\)|external-move: #1/)).toBeVisible()
+  expect(items.find((item: any) => item.id === 1)).toMatchObject({
+    x: 3,
+    y: 2,
+    cols: 2,
+    rows: 1,
+    $x: 3,
+    $y: 2,
+  })
+  await expect(
+    page.getByText(/hook:onItemChange: #1|change: #1 \(3,2\)|external-move: #1/),
+  ).toBeVisible()
 
   await page.getByRole('button', { name: 'Replace dashboard' }).click()
   await expect(page.locator('.gridster-item')).toHaveCount(2)
@@ -112,7 +139,10 @@ test('Gridster reacts to external item mutation, dashboard replacement and confl
   await page.getByRole('button', { name: 'Reset' }).click()
   await page.getByRole('button', { name: 'Insert conflict' }).click()
   items = await gridItems(page)
-  expect(items.find((item: any) => item.id === 201)).toMatchObject({ notPlaced: true, display: 'none' })
+  expect(items.find((item: any) => item.id === 201)).toMatchObject({
+    notPlaced: true,
+    display: 'none',
+  })
 })
 
 test('Gridster can remove an item while a drag gesture is active', async ({ page }) => {
@@ -133,7 +163,9 @@ test('Gridster can remove an item while a drag gesture is active', async ({ page
   expect(items.some((item: any) => item.id === 1)).toBe(false)
 })
 
-test('Home useBodyForBreakpoint switches mobile mode from body width instead of viewport width', async ({ page }) => {
+test('Home useBodyForBreakpoint switches mobile mode from body width instead of viewport width', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 760 })
   await gotoRoute(page, '/')
   await waitForMobile(page, false)

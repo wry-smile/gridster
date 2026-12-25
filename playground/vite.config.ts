@@ -9,11 +9,15 @@ export default defineConfig({
     alias: [
       {
         find: '@wry-smile/gridster/styles.css',
-        replacement: fileURLToPath(new URL('../packages/gridster/src/lib/styles.css', import.meta.url)),
+        replacement: fileURLToPath(
+          new URL('../packages/gridster/src/lib/styles.css', import.meta.url),
+        ),
       },
       {
         find: '@wry-smile/gridster',
-        replacement: fileURLToPath(new URL('../packages/gridster/src/lib/index.ts', import.meta.url)),
+        replacement: fileURLToPath(
+          new URL('../packages/gridster/src/lib/index.ts', import.meta.url),
+        ),
       },
       {
         find: '@',

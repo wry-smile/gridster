@@ -7,7 +7,12 @@ test.use({
   viewport: { width: 1280, height: 800 },
 })
 
-async function touchDrag(page: Page, from: { x: number, y: number }, to: { x: number, y: number }, steps = 12) {
+async function touchDrag(
+  page: Page,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  steps = 12,
+) {
   const client = await page.context().newCDPSession(page)
   await client.send('Input.dispatchTouchEvent', {
     type: 'touchStart',
@@ -18,10 +23,12 @@ async function touchDrag(page: Page, from: { x: number, y: number }, to: { x: nu
     const progress = step / steps
     await client.send('Input.dispatchTouchEvent', {
       type: 'touchMove',
-      touchPoints: [{
-        x: from.x + (to.x - from.x) * progress,
-        y: from.y + (to.y - from.y) * progress,
-      }],
+      touchPoints: [
+        {
+          x: from.x + (to.x - from.x) * progress,
+          y: from.y + (to.y - from.y) * progress,
+        },
+      ],
     })
   }
 

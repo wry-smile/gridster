@@ -6,14 +6,15 @@ async function waitForMobileState(page: Page, mobile: boolean) {
   const grid = page.locator('.gridster')
   if (mobile) {
     await expect(grid).toHaveClass(/mobile/)
-  }
-  else {
+  } else {
     await expect(grid).not.toHaveClass(/mobile/)
   }
   await page.waitForTimeout(400)
 }
 
-test('Home mobile mode stacks items and disables drag until the viewport returns to desktop', async ({ page }) => {
+test('Home mobile mode stacks items and disables drag until the viewport returns to desktop', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await gotoRoute(page, '/')
   await waitForMobileState(page, true)
@@ -28,9 +29,11 @@ test('Home mobile mode stacks items and disables drag until the viewport returns
   }
 
   await expect(item).toHaveCSS('position', 'relative')
-  const positions = await page.locator('.gridster-item').evaluateAll(items =>
-    items.slice(0, 4).map(item => Math.round(item.getBoundingClientRect().top)),
-  )
+  const positions = await page
+    .locator('.gridster-item')
+    .evaluateAll((items) =>
+      items.slice(0, 4).map((item) => Math.round(item.getBoundingClientRect().top)),
+    )
   expect(positions[1]).toBeGreaterThan(positions[0])
   expect(positions[2]).toBeGreaterThan(positions[1])
 
@@ -59,10 +62,14 @@ test('Home mobile mode stacks items and disables drag until the viewport returns
   if (!desktopAfter) {
     throw new Error('desktop home item vanished')
   }
-  expect(Math.abs(desktopAfter.x - desktopBefore.x) + Math.abs(desktopAfter.y - desktopBefore.y)).toBeGreaterThan(5)
+  expect(
+    Math.abs(desktopAfter.x - desktopBefore.x) + Math.abs(desktopAfter.y - desktopBefore.y),
+  ).toBeGreaterThan(5)
 })
 
-test('Resize handles are removed in mobile mode and restored after desktop resize', async ({ page }) => {
+test('Resize handles are removed in mobile mode and restored after desktop resize', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await gotoRoute(page, '/resize')
   await waitForMobileState(page, true)
@@ -83,7 +90,9 @@ test('Resize handles are removed in mobile mode and restored after desktop resiz
 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 + 160, handle.y + handle.height / 2, { steps: 10 })
+  await page.mouse.move(handle.x + handle.width / 2 + 160, handle.y + handle.height / 2, {
+    steps: 10,
+  })
   await page.mouse.up()
   await page.waitForTimeout(250)
 

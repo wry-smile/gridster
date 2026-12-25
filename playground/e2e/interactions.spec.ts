@@ -1,5 +1,13 @@
 import { expect, test } from 'playwright/test'
-import { checkboxByLabel, dragLocator, expectHealthyGrid, firstItemBox, gotoRoute, gridCellPoint, parseTranslateX } from './helpers'
+import {
+  checkboxByLabel,
+  dragLocator,
+  expectHealthyGrid,
+  firstItemBox,
+  gotoRoute,
+  gridCellPoint,
+  parseTranslateX,
+} from './helpers'
 
 test('Gridster add/reset and empty-cell click update counters', async ({ page }) => {
   await gotoRoute(page, '/gridster')
@@ -40,14 +48,18 @@ test('Drag page fires start and stop callbacks with real mouse events', async ({
 
 test('Dynamic Widgets switches widget sets and preserves per-kind items', async ({ page }) => {
   await gotoRoute(page, '/dynamic-widgets')
-  await expect(page.locator('.gridster-item').filter({ hasText: 'Widget A — solid red' })).toBeVisible()
+  await expect(
+    page.locator('.gridster-item').filter({ hasText: 'Widget A — solid red' }),
+  ).toBeVisible()
   await expect(page.locator('.gridster-item')).toHaveCount(1)
 
   await page.getByRole('button', { name: 'Add widget' }).click()
   await expect(page.locator('.gridster-item')).toHaveCount(2)
 
   await page.getByRole('button', { name: 'Widget B — solid blue' }).click()
-  await expect(page.locator('.gridster-item').filter({ hasText: 'Widget B — solid blue' })).toBeVisible()
+  await expect(
+    page.locator('.gridster-item').filter({ hasText: 'Widget B — solid blue' }),
+  ).toBeVisible()
   await expect(page.locator('.gridster-item')).toHaveCount(1)
 
   await page.getByRole('button', { name: 'Widget A — solid red' }).click()
@@ -163,16 +175,16 @@ test('Items page locked item does not move on drag', async ({ page }) => {
 test('Multi Layer front/back buttons update z-index ordering', async ({ page }) => {
   await gotoRoute(page, '/multi-layer')
   const first = page.locator('.gridster-item').first()
-  const before = await first.evaluate(el => Number(getComputedStyle(el).zIndex))
+  const before = await first.evaluate((el) => Number(getComputedStyle(el).zIndex))
 
   await page.getByRole('button', { name: /Front/ }).first().dispatchEvent('mousedown')
   await page.waitForTimeout(150)
-  const afterFront = await first.evaluate(el => Number(getComputedStyle(el).zIndex))
+  const afterFront = await first.evaluate((el) => Number(getComputedStyle(el).zIndex))
   expect(afterFront).toBeGreaterThanOrEqual(before)
 
   await page.getByRole('button', { name: /Back/ }).first().dispatchEvent('mousedown')
   await page.waitForTimeout(150)
-  const afterBack = await first.evaluate(el => Number(getComputedStyle(el).zIndex))
+  const afterBack = await first.evaluate((el) => Number(getComputedStyle(el).zIndex))
   expect(afterBack).toBeLessThanOrEqual(afterFront)
 })
 
@@ -188,7 +200,9 @@ test('Misc page keeps fixed mobile height and logs validation rejects', async ({
   expect(first.height).toBeGreaterThan(100)
 })
 
-test('RTL page toggles direction and keeps LTR grid lines positive during first drag', async ({ page }) => {
+test('RTL page toggles direction and keeps LTR grid lines positive during first drag', async ({
+  page,
+}) => {
   await gotoRoute(page, '/rtl')
   await expect(page.locator('.gridster')).toHaveClass(/display-grid/)
 
@@ -196,9 +210,9 @@ test('RTL page toggles direction and keeps LTR grid lines positive during first 
   await page.waitForTimeout(250)
   expect(await page.evaluate(() => document.body.getAttribute('dir'))).toBeNull()
 
-  const beforeColumns = await page.locator('.gridster-column').evaluateAll(columns =>
-    columns.slice(0, 4).map(el => (el as HTMLElement).style.transform),
-  )
+  const beforeColumns = await page
+    .locator('.gridster-column')
+    .evaluateAll((columns) => columns.slice(0, 4).map((el) => (el as HTMLElement).style.transform))
   const positions = beforeColumns.map(parseTranslateX)
   expect(positions[0]).toBe(0)
   expect(positions[1]).toBeGreaterThan(0)
@@ -207,9 +221,9 @@ test('RTL page toggles direction and keeps LTR grid lines positive during first 
   const { item } = await firstItemBox(page)
   await dragLocator(page, item, 180, 100)
 
-  const midColumns = await page.locator('.gridster-column').evaluateAll(columns =>
-    columns.slice(0, 4).map(el => (el as HTMLElement).style.transform),
-  )
+  const midColumns = await page
+    .locator('.gridster-column')
+    .evaluateAll((columns) => columns.slice(0, 4).map((el) => (el as HTMLElement).style.transform))
   expect(midColumns).toEqual(beforeColumns)
   await page.mouse.up()
 })

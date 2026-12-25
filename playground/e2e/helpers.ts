@@ -3,7 +3,7 @@ import { expect } from 'playwright/test'
 
 export interface GridMetrics {
   gridClass: string
-  gridRect: { x: number, y: number, width: number, height: number, right: number, bottom: number }
+  gridRect: { x: number; y: number; width: number; height: number; right: number; bottom: number }
   itemCount: number
   zeroSizedItems: number
   offX: number
@@ -71,9 +71,9 @@ export async function getGridMetrics(page: Page): Promise<GridMetrics | null> {
       gridClass: grid.className,
       gridRect,
       itemCount: items.length,
-      zeroSizedItems: items.filter(i => !i.hasSize).length,
-      offX: items.filter(i => !i.insideX).length,
-      offY: items.filter(i => !i.insideY).length,
+      zeroSizedItems: items.filter((i) => !i.hasSize).length,
+      offX: items.filter((i) => !i.insideX).length,
+      offY: items.filter((i) => !i.insideY).length,
     }
   })
 }
@@ -93,11 +93,17 @@ function exactText(text: string) {
 }
 
 function labeledControl(page: Page, label: string, selector: string): Locator {
-  return page.locator('label').filter({ has: page.locator('span').filter({ hasText: exactText(label) }) }).locator(selector)
+  return page
+    .locator('label')
+    .filter({ has: page.locator('span').filter({ hasText: exactText(label) }) })
+    .locator(selector)
 }
 
 function checkboxControl(page: Page, label: string): Locator {
-  return page.locator('label').filter({ hasText: exactText(label) }).locator('input[type="checkbox"]')
+  return page
+    .locator('label')
+    .filter({ hasText: exactText(label) })
+    .locator('input[type="checkbox"]')
 }
 
 export async function selectByLabel(page: Page, label: string, value: string) {
@@ -150,7 +156,7 @@ export function parseTranslateX(value: string): number {
   return Number(match[1])
 }
 
-export async function findEmptyGridPoint(page: Page): Promise<{ x: number, y: number }> {
+export async function findEmptyGridPoint(page: Page): Promise<{ x: number; y: number }> {
   return await page.evaluate(() => {
     const grid = document.querySelector('.gridster')
     if (!grid) {
@@ -158,9 +164,11 @@ export async function findEmptyGridPoint(page: Page): Promise<{ x: number, y: nu
     }
 
     const gridRect = grid.getBoundingClientRect()
-    const itemRects = [...grid.querySelectorAll('.gridster-item')].map(item => item.getBoundingClientRect())
+    const itemRects = [...grid.querySelectorAll('.gridster-item')].map((item) =>
+      item.getBoundingClientRect(),
+    )
     const isEmpty = (x: number, y: number) =>
-      itemRects.every(rect => x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
+      itemRects.every((rect) => x < rect.left || x > rect.right || y < rect.top || y > rect.bottom)
 
     for (let row = 1; row <= 8; row++) {
       for (let col = 1; col <= 8; col++) {
@@ -176,51 +184,73 @@ export async function findEmptyGridPoint(page: Page): Promise<{ x: number, y: nu
   })
 }
 
-export async function gridCellPoint(page: Page, x: number, y: number): Promise<{ x: number, y: number }> {
-  return await page.evaluate(({ cellX, cellY }) => {
-    const grid = document.querySelector('.gridster')
-    if (!grid) {
-      throw new Error('grid did not render')
-    }
-    const rect = grid.getBoundingClientRect()
-    const item = grid.querySelector('.gridster-item') as (HTMLElement & {
-      __vueParentComponent?: {
-        provides?: Record<PropertyKey, any>
+export async function gridCellPoint(
+  page: Page,
+  x: number,
+  y: number,
+): Promise<{ x: number; y: number }> {
+  return await page.evaluate(
+    ({ cellX, cellY }) => {
+      const grid = document.querySelector('.gridster')
+      if (!grid) {
+        throw new Error('grid did not render')
       }
-    }) | null
-    const provides = item?.__vueParentComponent?.provides
-    const gridsterSymbol = provides
-      ? Reflect.ownKeys(provides).find(key => typeof key === 'symbol' && ['GridsterStore', 'Gridster'].includes(key.description ?? ''))
-      : undefined
-    const gridster = gridsterSymbol ? provides?.[gridsterSymbol] : undefined
-    const gridRenderer = gridster?.gridRenderer ?? gridster?.modules?.gridRenderer
-    if (gridster && gridRenderer && Number.isFinite(Number(gridster.curColWidth)) && Number.isFinite(Number(gridster.curRowHeight))) {
-      const options = gridster.$options?.() ?? gridster.config?.$options?.() ?? gridster.getOptionsStrict?.() ?? {}
-      const margin = Number(options.margin) || 0
-      const leftMargin = gridRenderer.getLeftMargin()
-      const topMargin = gridRenderer.getTopMargin()
-      const colWidth = Number(gridster.curColWidth)
-      const rowHeight = Number(gridster.curRowHeight)
-      return {
-        x: rect.left + leftMargin + cellX * colWidth + Math.max(1, (colWidth - margin) / 2),
-        y: rect.top + topMargin + cellY * rowHeight + Math.max(1, (rowHeight - margin) / 2),
+      const rect = grid.getBoundingClientRect()
+      const item = grid.querySelector('.gridster-item') as
+        | (HTMLElement & {
+            __vueParentComponent?: {
+              provides?: Record<PropertyKey, any>
+            }
+          })
+        | null
+      const provides = item?.__vueParentComponent?.provides
+      const gridsterSymbol = provides
+        ? Reflect.ownKeys(provides).find(
+            (key) =>
+              typeof key === 'symbol' &&
+              ['GridsterStore', 'Gridster'].includes(key.description ?? ''),
+          )
+        : undefined
+      const gridster = gridsterSymbol ? provides?.[gridsterSymbol] : undefined
+      const gridRenderer = gridster?.gridRenderer ?? gridster?.modules?.gridRenderer
+      if (
+        gridster &&
+        gridRenderer &&
+        Number.isFinite(Number(gridster.curColWidth)) &&
+        Number.isFinite(Number(gridster.curRowHeight))
+      ) {
+        const options =
+          gridster.$options?.() ??
+          gridster.config?.$options?.() ??
+          gridster.getOptionsStrict?.() ??
+          {}
+        const margin = Number(options.margin) || 0
+        const leftMargin = gridRenderer.getLeftMargin()
+        const topMargin = gridRenderer.getTopMargin()
+        const colWidth = Number(gridster.curColWidth)
+        const rowHeight = Number(gridster.curRowHeight)
+        return {
+          x: rect.left + leftMargin + cellX * colWidth + Math.max(1, (colWidth - margin) / 2),
+          y: rect.top + topMargin + cellY * rowHeight + Math.max(1, (rowHeight - margin) / 2),
+        }
       }
-    }
 
-    const styles = getComputedStyle(grid)
-    const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0
-    const paddingTop = Number.parseFloat(styles.paddingTop) || 0
-    const firstColumn = grid.querySelector('.gridster-column') as HTMLElement | null
-    const firstRow = grid.querySelector('.gridster-row') as HTMLElement | null
-    const columnWidth = firstColumn
-      ? firstColumn.getBoundingClientRect().width + 10
-      : (rect.width - paddingLeft * 2) / 6
-    const rowHeight = firstRow
-      ? firstRow.getBoundingClientRect().height + 10
-      : (rect.height - paddingTop * 2) / 4
-    return {
-      x: rect.left + paddingLeft + cellX * columnWidth + columnWidth / 2,
-      y: rect.top + paddingTop + cellY * rowHeight + rowHeight / 2,
-    }
-  }, { cellX: x, cellY: y })
+      const styles = getComputedStyle(grid)
+      const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0
+      const paddingTop = Number.parseFloat(styles.paddingTop) || 0
+      const firstColumn = grid.querySelector('.gridster-column') as HTMLElement | null
+      const firstRow = grid.querySelector('.gridster-row') as HTMLElement | null
+      const columnWidth = firstColumn
+        ? firstColumn.getBoundingClientRect().width + 10
+        : (rect.width - paddingLeft * 2) / 6
+      const rowHeight = firstRow
+        ? firstRow.getBoundingClientRect().height + 10
+        : (rect.height - paddingTop * 2) / 4
+      return {
+        x: rect.left + paddingLeft + cellX * columnWidth + columnWidth / 2,
+        y: rect.top + paddingTop + cellY * rowHeight + rowHeight / 2,
+      }
+    },
+    { cellX: x, cellY: y },
+  )
 }

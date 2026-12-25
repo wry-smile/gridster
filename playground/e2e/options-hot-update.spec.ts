@@ -1,7 +1,9 @@
 import { expect, test } from 'playwright/test'
 import { checkboxByLabel, dragLocator, gotoRoute, selectByLabel } from './helpers'
 
-test('Drag Items option disables and re-enables real dragging without remounting the page', async ({ page }) => {
+test('Drag Items option disables and re-enables real dragging without remounting the page', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
   const item = page.locator('.gridster-item').filter({ has: page.getByLabel('drag handle') })
   const handle = item.getByLabel('drag handle')
@@ -18,7 +20,9 @@ test('Drag Items option disables and re-enables real dragging without remounting
   if (!disabledAfter) {
     throw new Error('disabled drag item vanished')
   }
-  expect(Math.abs(disabledAfter.x - disabledBefore.x) + Math.abs(disabledAfter.y - disabledBefore.y)).toBeLessThan(3)
+  expect(
+    Math.abs(disabledAfter.x - disabledBefore.x) + Math.abs(disabledAfter.y - disabledBefore.y),
+  ).toBeLessThan(3)
 
   await (await checkboxByLabel(page, 'Drag Items')).check()
   const enabledBefore = await item.boundingBox()
@@ -32,7 +36,9 @@ test('Drag Items option disables and re-enables real dragging without remounting
   if (!enabledAfter) {
     throw new Error('enabled drag item vanished')
   }
-  expect(Math.abs(enabledAfter.x - enabledBefore.x) + Math.abs(enabledAfter.y - enabledBefore.y)).toBeGreaterThan(5)
+  expect(
+    Math.abs(enabledAfter.x - enabledBefore.x) + Math.abs(enabledAfter.y - enabledBefore.y),
+  ).toBeGreaterThan(5)
 })
 
 test('Resize Items option removes handlers and restores real resize behavior', async ({ page }) => {
@@ -53,7 +59,9 @@ test('Resize Items option removes handlers and restores real resize behavior', a
 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 + 160, handle.y + handle.height / 2, { steps: 10 })
+  await page.mouse.move(handle.x + handle.width / 2 + 160, handle.y + handle.height / 2, {
+    steps: 10,
+  })
   await page.mouse.up()
   await page.waitForTimeout(250)
 

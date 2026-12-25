@@ -9,8 +9,7 @@ test.describe('playground routes', () => {
 
       if (route.grid) {
         await expectHealthyGrid(page)
-      }
-      else {
+      } else {
         expect(await getGridMetrics(page)).toBeNull()
       }
     })
@@ -21,7 +20,10 @@ test.describe('playground routes', () => {
     await gotoRoute(page, '/')
 
     await expect(page.locator('.gridster')).toHaveClass(/mobile/)
-    const firstPosition = await page.locator('.gridster-item').first().evaluate(el => getComputedStyle(el).position)
+    const firstPosition = await page
+      .locator('.gridster-item')
+      .first()
+      .evaluate((el) => getComputedStyle(el).position)
     expect(firstPosition).toBe('relative')
 
     const metrics = await getGridMetrics(page)
