@@ -33,7 +33,7 @@ export default defineConfig({
       entry: fileURLToPath(new URL('./src/lib/index.ts', import.meta.url)),
       name: 'Gridster',
       formats: ['es', 'cjs', 'iife', 'umd'],
-      fileName: (format) => `gridster.${format}.js`,
+      fileName: (format) => (format === 'cjs' ? 'gridster.cjs' : `gridster.${format}.js`),
     },
     rollupOptions: {
       external: ['vue'],

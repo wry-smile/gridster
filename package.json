@@ -1,7 +1,7 @@
 {
   "name": "@wry-smile/gridster-monorepo",
   "version": "0.0.1",
-  "private": "true",
+  "private": true,
   "description": "",
   "keywords": [],
   "license": "MIT",
@@ -15,13 +15,17 @@
     "lint:fix": "oxlint --fix",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
-    "check": "pnpm fmt:check && pnpm lint"
+    "check": "pnpm fmt:check && pnpm lint",
+    "release": "bumpp packages/gridster/package.json --pr",
+    "pack:check": "pnpm --dir packages/gridster pack --pack-destination ../../artifacts && node scripts/check-package.mjs"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "@wry-smile/gridster": "workspace:*",
+    "bumpp": "^12.3.0",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "vue": "catalog:"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

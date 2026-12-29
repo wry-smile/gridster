@@ -1,23 +1,34 @@
 {
   "name": "@wry-smile/gridster",
   "version": "0.0.0",
-  "private": true,
+  "description": "Draggable and resizable dashboard grids for Vue 3",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wry-smile/gridster.git",
+    "directory": "packages/gridster"
+  },
   "files": [
     "dist",
-    "skills"
+    "skills",
+    "LICENSE.angular-gridster2",
+    "README.zh-CN.md"
   ],
   "type": "module",
-  "main": "dist/gridster.cjs.js",
+  "main": "dist/gridster.cjs",
   "module": "dist/gridster.es.js",
   "types": "dist/gridster.d.ts",
   "exports": {
     ".": {
       "types": "./dist/gridster.d.ts",
       "import": "./dist/gridster.es.js",
-      "require": "./dist/gridster.cjs.js"
+      "require": "./dist/gridster.cjs"
     },
     "./styles.css": "./dist/gridster.css",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "vite build",
