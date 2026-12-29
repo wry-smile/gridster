@@ -1,0 +1,73 @@
+name: Publish
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+permissions: {}
+concurrency:
+  group: publish-gridster
+  cancel-in-progress: false
+jobs:
+  release:
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'release/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - id: version
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          version=$(node -p "require('./packages/gridster/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$BRANCH" = "release/v$version"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup
+      - run: pnpm check && pnpm --dir packages/gridster typecheck && pnpm --dir packages/gridster test
+      - run: pnpm build && pnpm pack:check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gridster-package
+          path: artifacts/*.tgz
+          if-no-files-found: error
+          overwrite: true
+      - name: Create the tag and GitHub Release at the merged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)" = "$sha"
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" artifacts/*.tgz --target "$sha" --title "$TAG" --generate-notes
+          else
+            gh release upload "$TAG" artifacts/*.tgz --clobber
+          fi
+  npm:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: gridster-package
+      - run: npm publish ./*.tgz --access public --provenance --ignore-scripts

@@ -1,0 +1,37 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm check
+      - run: pnpm --dir packages/gridster typecheck
+      - run: pnpm --dir packages/gridster test
+      - run: pnpm build
+      - run: pnpm pack:check
+      - run: pnpm --dir playground build
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm --dir packages/gridster exec playwright install --with-deps chromium
+      - run: pnpm --dir packages/gridster test:e2e
+      - run: pnpm --dir playground test:e2e

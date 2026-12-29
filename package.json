@@ -1,25 +1,31 @@
 {
   "name": "@wry-smile/gridster-monorepo",
-  "type": "module",
   "version": "0.0.1",
-  "private": "true",
+  "private": true,
   "description": "",
-  "author": "",
-  "license": "MIT",
   "keywords": [],
+  "license": "MIT",
+  "author": "",
+  "type": "module",
   "main": "index.js",
   "scripts": {
     "build": "pnpm -F @wry-smile/gridster build",
     "playground": "pnpm -F @wry-smile/playground dev",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "check": "pnpm fmt:check && pnpm lint",
+    "release": "bumpp packages/gridster/package.json --pr",
+    "pack:check": "pnpm --dir packages/gridster pack --pack-destination ../../artifacts && node scripts/check-package.mjs"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "catalog:",
     "@types/node": "catalog:",
     "@wry-smile/gridster": "workspace:*",
-    "eslint": "catalog:",
-    "eslint-plugin-format": "catalog:",
+    "bumpp": "^12.3.0",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "vue": "catalog:"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }

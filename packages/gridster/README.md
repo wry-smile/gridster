@@ -18,72 +18,60 @@ Import the stylesheet once in your app entry, layout, or dashboard view:
 import '@wry-smile/gridster/styles.css'
 ```
 
-## Basic Usage
+## Reactive layout
 
 ```vue
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
+import { Gridster, useGridster } from '@wry-smile/gridster'
+import { reactive, ref } from 'vue'
 import '@wry-smile/gridster/styles.css'
 
-interface DashboardItem extends GridsterItemConfig {
-  id: string
-  title: string
-}
-
-const options: GridsterConfig = {
-  gridType: GridType.Fit,
-  displayGrid: DisplayGrid.Always,
-  minCols: 6,
-  minRows: 4,
-  pushItems: true,
-  draggable: {
-    enabled: true,
-    ignoreContentClass: 'gridster-item-content',
-  },
-  resizable: {
-    enabled: true,
-  },
-}
-
-const gridster = useGridster(options)
-const items = gridster.items
-
-gridster.setItems([
-  { id: 'a', title: 'Sales', x: 0, y: 0, cols: 2, rows: 1 },
-  { id: 'b', title: 'Traffic', x: 2, y: 0, cols: 2, rows: 2 },
+const items = ref<GridsterItemConfig[]>([
+  { id: 'visits', title: 'Visits', x: 0, y: 0, cols: 2, rows: 1 },
+  { id: 'orders', title: 'Orders', x: 2, y: 0, cols: 1, rows: 1 },
 ])
+const selected = ref<GridsterItemConfig[]>([])
+const options = reactive<GridsterConfig>({
+  minCols: 4,
+  minRows: 3,
+  pushItems: true,
+  draggable: { enabled: true, keyboard: true },
+  resizable: { enabled: true, keyboard: true },
+  selectable: { enabled: true, multiple: true },
+})
+const grid = useGridster(options)
 
-function addWidget() {
-  gridster.addItem({
-    id: crypto.randomUUID(),
-    title: 'New widget',
-    x: -1,
-    y: -1,
-    cols: 1,
-    rows: 1,
-  })
+function grow() {
+  const item = items.value[0]
+  const result = grid.api?.updateItem(item, { cols: item.cols + 1 })
+  if (result && !result.ok) console.info(result.reason)
 }
 </script>
 
 <template>
-  <button type="button" @click="addWidget">
-    Add widget
-  </button>
-
-  <Gridster>
-    <GridsterItem
-      v-for="item in items"
-      :key="item.id"
-      :item="item"
-    >
-      <article class="gridster-item-content">
-        {{ item.title }}
-      </article>
-    </GridsterItem>
+  <button @click="grow">Grow Visits</button>
+  <Gridster v-model:items="items" v-model:selected="selected" style="height: 480px">
+    <template #item="{ item, moving, selected: active }">
+      <strong :class="{ moving, active }">{{ item.title }}</strong>
+    </template>
   </Gridster>
 </template>
 ```
+
+The `#item` slot renders a card per item. Keys default to `id`, then the index.
+Pass `item-key="uuid"` or a key function when using another identifier.
+The slot also exposes `index`, `grid`, `resizing`, `bringToFront` and `sendToBack`.
+Use `#hover` for empty-cell hover content. For direct control of card attributes,
+render `GridsterItem` in the default slot and omit `#item`.
+
+Use writable objects for `v-model:items`. The engine updates geometry in place
+and the component emits a new array. The selection holds references to these objects.
+After mount, preview with `grid.api.canPlace(item, change)` and commit with
+`grid.api.updateItem(item, change)` or `grid.api.addItem(item)`. Results include
+`ok`, `place`, `moved` and `reason`. Placement returns `busy` during initialization.
+The upstream push planner is always active. Remove `newPush` from existing options. For sibling grids,
+use each component ref's `.grid` and `.api`.
 
 ## Usage Model
 
@@ -93,8 +81,7 @@ item into that store and owns the item-level drag, resize, and style bindings.
 can be called in the dashboard view or inside child widgets rendered within a
 `GridsterItem`.
 
-Prefer an API-owned item collection. The component renders from
-`gridster.items`, and all collection changes go through the public API:
+You can also own the list in the composable and render the cards manually.
 
 ```vue
 <script setup lang="ts">
@@ -106,11 +93,7 @@ gridster.setItems(initialItems)
 
 <template>
   <Gridster>
-    <GridsterItem
-      v-for="item in items"
-      :key="item.id"
-      :item="item"
-    >
+    <GridsterItem v-for="item in items" :key="item.id" :item="item">
       <Widget :item="item" />
     </GridsterItem>
   </Gridster>
@@ -135,7 +118,7 @@ const gridster = useGridster()
 const item = useGridsterItem()
 
 function grow() {
-  item.update(current => ({
+  item.update((current) => ({
     ...current,
     cols: current.cols + 1,
     rows: current.rows + 1,
@@ -159,36 +142,11 @@ function addSibling() {
 </script>
 
 <template>
-  <button type="button" @click.stop="grow">
-    Grow
-  </button>
-  <button type="button" @click.stop="remove">
-    Remove
-  </button>
-  <button type="button" @click.stop="addSibling">
-    Add sibling
-  </button>
+  <button type="button" @click.stop="grow">Grow</button>
+  <button type="button" @click.stop="remove">Remove</button>
+  <button type="button" @click.stop="addSibling">Add sibling</button>
 </template>
 ```
-
-`v-model:items` is still supported for external controlled models, but it is not
-the primary style for this package. Use it when another store must own the array
-and Gridster should only emit collection updates to that store:
-
-```vue
-<Gridster v-model:items="externalDashboard">
-  <GridsterItem
-    v-for="item in gridster.items"
-    :key="item.id"
-    :item="item"
-  >
-    <Widget :item="item" />
-  </GridsterItem>
-</Gridster>
-```
-
-Use stable keys such as `id`; avoid using array index as the only identity for
-dashboards that add, remove, or reorder items.
 
 ## Items
 
@@ -210,7 +168,7 @@ the grid.
 
 ## API-Owned Items
 
-The recommended mode is to let the Gridster store own the collection:
+When the composable owns the collection, use its methods to update items.
 
 ```ts
 const gridster = useGridster(options)
@@ -218,8 +176,8 @@ const items = gridster.items
 
 gridster.setItems(initialItems)
 gridster.addItem({ id: 'new', x: -1, y: -1, cols: 1, rows: 1 })
-gridster.updateItem(item => item.id === 'new', { cols: 2 })
-gridster.removeItem(item => item.id === 'new')
+gridster.updateItem((item) => item.id === 'new', { cols: 2 })
+gridster.removeItem((item) => item.id === 'new')
 ```
 
 `items` is a readonly reactive ref for rendering. Mutate the collection through
@@ -246,7 +204,7 @@ gridster.updateOptions({
   pushItems: true,
 })
 
-gridster.setOptions(current => ({
+gridster.setOptions((current) => ({
   ...current,
   minCols: 8,
 }))
@@ -258,9 +216,7 @@ For UI derived from current options, read the reactive public ref:
 const dragEnabled = computed(() => gridster.options.value.draggable?.enabled ?? false)
 ```
 
-Prefer `setOptions` or `updateOptions` for runtime changes. Mutating an old
-plain options object directly is easy to miss because the grid normalizes and
-stores its own reactive copy.
+Use reactive objects, refs, computed refs or getters for live options. Use `updateOptions` for plain objects.
 
 ## Styling
 
@@ -314,7 +270,7 @@ stop()
 ```
 
 Available hooks are `onInit`, `onDestroy`, `onGridSizeChanged`, `onItemInit`,
-`onItemChange`, `onItemResize`, `onItemRemoved`, `onDragStart`, `onDragStop`,
+`onItemChange`, `onItemPush`, `onItemResize`, `onItemRemoved`, `onDragStart`, `onDragStop`,
 `onResizeStart`, `onResizeStop`, `onDropOverItems`, `onEmptyCellClick`, and
 `onEmptyCellDrop`.
 

@@ -18,72 +18,58 @@ pnpm add @wry-smile/gridster
 import '@wry-smile/gridster/styles.css'
 ```
 
-## 基础使用
+## 用 Vue 管理布局
 
 ```vue
 <script setup lang="ts">
 import type { GridsterConfig, GridsterItemConfig } from '@wry-smile/gridster'
-import { DisplayGrid, Gridster, GridsterItem, GridType, useGridster } from '@wry-smile/gridster'
+import { Gridster, useGridster } from '@wry-smile/gridster'
+import { reactive, ref } from 'vue'
 import '@wry-smile/gridster/styles.css'
 
-interface DashboardItem extends GridsterItemConfig {
-  id: string
-  title: string
-}
-
-const options: GridsterConfig = {
-  gridType: GridType.Fit,
-  displayGrid: DisplayGrid.Always,
-  minCols: 6,
-  minRows: 4,
-  pushItems: true,
-  draggable: {
-    enabled: true,
-    ignoreContentClass: 'gridster-item-content',
-  },
-  resizable: {
-    enabled: true,
-  },
-}
-
-const gridster = useGridster(options)
-const items = gridster.items
-
-gridster.setItems([
-  { id: 'a', title: '销售', x: 0, y: 0, cols: 2, rows: 1 },
-  { id: 'b', title: '流量', x: 2, y: 0, cols: 2, rows: 2 },
+const items = ref<GridsterItemConfig[]>([
+  { id: 'visits', title: 'Visits', x: 0, y: 0, cols: 2, rows: 1 },
+  { id: 'orders', title: 'Orders', x: 2, y: 0, cols: 1, rows: 1 },
 ])
+const selected = ref<GridsterItemConfig[]>([])
+const options = reactive<GridsterConfig>({
+  minCols: 4,
+  minRows: 3,
+  pushItems: true,
+  draggable: { enabled: true, keyboard: true },
+  resizable: { enabled: true, keyboard: true },
+  selectable: { enabled: true, multiple: true },
+})
+const grid = useGridster(options)
 
-function addWidget() {
-  gridster.addItem({
-    id: crypto.randomUUID(),
-    title: '新组件',
-    x: -1,
-    y: -1,
-    cols: 1,
-    rows: 1,
-  })
+function grow() {
+  const item = items.value[0]
+  const result = grid.api?.updateItem(item, { cols: item.cols + 1 })
+  if (result && !result.ok) console.info(result.reason)
 }
 </script>
 
 <template>
-  <button type="button" @click="addWidget">
-    新增组件
-  </button>
-
-  <Gridster>
-    <GridsterItem
-      v-for="item in items"
-      :key="item.id"
-      :item="item"
-    >
-      <article class="gridster-item-content">
-        {{ item.title }}
-      </article>
-    </GridsterItem>
+  <button @click="grow">Grow Visits</button>
+  <Gridster v-model:items="items" v-model:selected="selected" style="height: 480px">
+    <template #item="{ item, moving, selected: active }">
+      <strong :class="{ moving, active }">{{ item.title }}</strong>
+    </template>
   </Gridster>
 </template>
 ```
+
+`#item` 自动创建卡片，默认按 `id` 跟踪，缺少时按下标跟踪。可以传入
+`item-key="uuid"` 或返回稳定键的函数。插槽还提供 `index`、`grid`、`resizing`、
+`bringToFront` 和 `sendToBack`。用 `#hover` 自定义空白单元格悬停内容。
+需要直接控制卡片属性时，使用默认插槽手动渲染 `GridsterItem`，避免重复渲染同一份列表。
+
+`v-model:items` 需要可写的卡片对象。布局提交时核心就地更新坐标和尺寸，组件发出新数组。
+`selected` 保存同一批对象的引用。挂载后使用 `grid.api.canPlace(item, change)` 试放，
+`grid.api.updateItem(item, change)` 或 `grid.api.addItem(item)` 提交。
+返回值包含 `ok`、`place`、`moved` 和 `reason`。初始化回调期间放置会返回 `busy`。
+所有网格统一使用上游推挤规划器。迁移时请删除 `newPush` 配置。原先使用旧算法的布局在快速拖动或碰撞时可能得到不同的落点。
+同一父组件下的多个网格可通过各自的组件 ref 访问 `.grid` 和 `.api`。
 
 ## 使用模型
 
@@ -92,8 +78,7 @@ function addWidget() {
 最近的 Gridster public API，因此既可以在仪表盘页面调用，也可以在
 `GridsterItem` 内部渲染的子组件中调用。
 
-推荐采用 API 持有 items 的方式：组件从 `gridster.items` 渲染，集合变更统一
-通过 public API 完成：
+也可以在组合式 API 中持有列表，手动渲染卡片。
 
 ```vue
 <script setup lang="ts">
@@ -105,11 +90,7 @@ gridster.setItems(initialItems)
 
 <template>
   <Gridster>
-    <GridsterItem
-      v-for="item in items"
-      :key="item.id"
-      :item="item"
-    >
+    <GridsterItem v-for="item in items" :key="item.id" :item="item">
       <Widget :item="item" />
     </GridsterItem>
   </Gridster>
@@ -132,7 +113,7 @@ const gridster = useGridster()
 const item = useGridsterItem()
 
 function grow() {
-  item.update(current => ({
+  item.update((current) => ({
     ...current,
     cols: current.cols + 1,
     rows: current.rows + 1,
@@ -156,35 +137,11 @@ function addSibling() {
 </script>
 
 <template>
-  <button type="button" @click.stop="grow">
-    放大
-  </button>
-  <button type="button" @click.stop="remove">
-    删除
-  </button>
-  <button type="button" @click.stop="addSibling">
-    新增同级
-  </button>
+  <button type="button" @click.stop="grow">放大</button>
+  <button type="button" @click.stop="remove">删除</button>
+  <button type="button" @click.stop="addSibling">新增同级</button>
 </template>
 ```
-
-`v-model:items` 仍然支持，但它更适合外部 store 必须持有数组的受控场景。此时
-Gridster 只负责把集合变更 emit 给外部：
-
-```vue
-<Gridster v-model:items="externalDashboard">
-  <GridsterItem
-    v-for="item in gridster.items"
-    :key="item.id"
-    :item="item"
-  >
-    <Widget :item="item" />
-  </GridsterItem>
-</Gridster>
-```
-
-请使用稳定的 key，例如 `id`。对于会新增、删除、排序的仪表盘，不建议只使用
-数组下标作为身份标识。
 
 ## Item 数据
 
@@ -205,7 +162,7 @@ Gridster 只负责把集合变更 emit 给外部：
 
 ## API 持有 Items
 
-推荐让 Gridster store 持有 items 集合：
+通过组合式 API 持有集合时，可以这样操作。
 
 ```ts
 const gridster = useGridster(options)
@@ -213,8 +170,8 @@ const items = gridster.items
 
 gridster.setItems(initialItems)
 gridster.addItem({ id: 'new', x: -1, y: -1, cols: 1, rows: 1 })
-gridster.updateItem(item => item.id === 'new', { cols: 2 })
-gridster.removeItem(item => item.id === 'new')
+gridster.updateItem((item) => item.id === 'new', { cols: 2 })
+gridster.removeItem((item) => item.id === 'new')
 ```
 
 `items` 是只读响应式 ref，用来渲染列表。不要直接 `items.value.push(...)`，
@@ -241,7 +198,7 @@ gridster.updateOptions({
   pushItems: true,
 })
 
-gridster.setOptions(current => ({
+gridster.setOptions((current) => ({
   ...current,
   minCols: 8,
 }))
@@ -253,8 +210,7 @@ gridster.setOptions(current => ({
 const dragEnabled = computed(() => gridster.options.value.draggable?.enabled ?? false)
 ```
 
-运行时更新配置时，优先使用 `setOptions` 或 `updateOptions`。不要依赖直接修改
-旧的普通 options 对象，因为 Gridster 会将配置标准化并保存为自己的响应式副本。
+配置支持 `reactive`、`ref`、`computed` 和 getter。普通对象的变化可通过 `updateOptions` 提交。
 
 ## 样式定制
 
@@ -308,7 +264,7 @@ stop()
 ```
 
 当前可用 hook 包括 `onInit`、`onDestroy`、`onGridSizeChanged`、`onItemInit`、
-`onItemChange`、`onItemResize`、`onItemRemoved`、`onDragStart`、`onDragStop`、
+`onItemChange`、`onItemPush`、`onItemResize`、`onItemRemoved`、`onDragStart`、`onDragStop`、
 `onResizeStart`、`onResizeStop`、`onDropOverItems`、`onEmptyCellClick` 和
 `onEmptyCellDrop`。
 

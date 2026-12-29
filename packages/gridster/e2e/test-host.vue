@@ -7,6 +7,16 @@ interface ItemExtras extends GridsterItemConfig {
   id: number
 }
 
+const gridRef = ref<InstanceType<typeof Gridster>>()
+onMounted(() => {
+  Object.assign(window, {
+    readGrid: () => {
+      const grid = gridRef.value?.$gridster
+      return grid && { dragInProgress: grid.dragInProgress, mobile: grid.mobile }
+    },
+  })
+})
+
 const scenario = ref(new URLSearchParams(window.location.search).get('scenario') ?? 'drag')
 const dirType = ref<DirTypes>(DirTypes.RTL)
 
@@ -33,9 +43,7 @@ const marginGrowItems = ref<ItemExtras[]>([
   { id: 2, cols: 1, rows: 1, x: 0, y: 0 },
 ])
 
-const publicApiItems = ref<ItemExtras[]>([
-  { id: 1, cols: 1, rows: 1, x: 0, y: 0 },
-])
+const publicApiItems = ref<ItemExtras[]>([{ id: 1, cols: 1, rows: 1, x: 0, y: 0 }])
 
 const publicApiOptions: GridsterConfig = {
   gridType: GridType.Fit,
@@ -59,7 +67,7 @@ const PublicApiControls = defineComponent({
     }
 
     function growPublicApiItem() {
-      const item = publicApi.getItem(currentItem => currentItem.id === 1)
+      const item = publicApi.getItem((currentItem) => currentItem.id === 1)
       if (!item) {
         return
       }
@@ -67,30 +75,48 @@ const PublicApiControls = defineComponent({
     }
 
     function removePublicApiItem() {
-      publicApi.removeItem(currentItem => currentItem.id === 2)
+      publicApi.removeItem((currentItem) => currentItem.id === 2)
     }
 
     function hidePublicApiGrid() {
       publicApi.updateOptions({ displayGrid: DisplayGrid.None })
     }
 
-    return () => h('div', [
-      h('button', { 'type': 'button', 'data-testid': 'api-add', 'onClick': addPublicApiItem }, 'Add'),
-      h('button', { 'type': 'button', 'data-testid': 'api-grow', 'onClick': growPublicApiItem }, 'Grow'),
-      h('button', { 'type': 'button', 'data-testid': 'api-remove', 'onClick': removePublicApiItem }, 'Remove'),
-      h('button', { 'type': 'button', 'data-testid': 'api-hide-grid', 'onClick': hidePublicApiGrid }, 'Hide grid'),
-    ])
+    return () =>
+      h('div', [
+        h('button', { type: 'button', 'data-testid': 'api-add', onClick: addPublicApiItem }, 'Add'),
+        h(
+          'button',
+          { type: 'button', 'data-testid': 'api-grow', onClick: growPublicApiItem },
+          'Grow',
+        ),
+        h(
+          'button',
+          { type: 'button', 'data-testid': 'api-remove', onClick: removePublicApiItem },
+          'Remove',
+        ),
+        h(
+          'button',
+          { type: 'button', 'data-testid': 'api-hide-grid', onClick: hidePublicApiGrid },
+          'Hide grid',
+        ),
+      ])
   },
 })
 
 const currentItems = computed<ItemExtras[]>({
   get: () => {
     switch (scenario.value) {
-      case 'rtl-ltr': return rtlItems.value
-      case 'mobile': return mobileItems.value
-      case 'margin-grow': return marginGrowItems.value
-      case 'public-api': return publicApiItems.value
-      default: return dragItems.value
+      case 'rtl-ltr':
+        return rtlItems.value
+      case 'mobile':
+        return mobileItems.value
+      case 'margin-grow':
+        return marginGrowItems.value
+      case 'public-api':
+        return publicApiItems.value
+      default:
+        return dragItems.value
     }
   },
   set: (items) => {
@@ -202,7 +228,7 @@ function setDirection(next: DirTypes) {
 
 function updateCurrentItem(id: number, item: GridsterItemConfig) {
   const list = currentItems.value
-  const index = list.findIndex(currentItem => currentItem.id === id)
+  const index = list.findIndex((currentItem) => currentItem.id === id)
   if (index === -1) {
     return
   }
@@ -215,8 +241,7 @@ function updateCurrentItem(id: number, item: GridsterItemConfig) {
 function syncBodyDirection() {
   if (scenario.value === 'rtl-ltr' && dirType.value === DirTypes.RTL) {
     document.body.setAttribute('dir', 'rtl')
-  }
-  else {
+  } else {
     document.body.removeAttribute('dir')
   }
 }
@@ -238,13 +263,9 @@ defineExpose({
 
 <template>
   <div class="e2e-stage" :data-scenario="scenario" :data-items="currentItemsJson">
-    <button type="button" data-testid="set-ltr" @click="setDirection(DirTypes.LTR)">
-      LTR
-    </button>
-    <button type="button" data-testid="set-rtl" @click="setDirection(DirTypes.RTL)">
-      RTL
-    </button>
-    <Gridster v-model:items="currentItems" :options="currentOptions">
+    <button type="button" data-testid="set-ltr" @click="setDirection(DirTypes.LTR)">LTR</button>
+    <button type="button" data-testid="set-rtl" @click="setDirection(DirTypes.RTL)">RTL</button>
+    <Gridster ref="gridRef" v-model:items="currentItems" :options="currentOptions">
       <PublicApiControls v-if="scenario === 'public-api'" />
       <GridsterItem
         v-for="(item, index) in currentItems"
@@ -253,9 +274,7 @@ defineExpose({
         :data-item-id="item.id"
         @update:item="updateCurrentItem(item.id, $event)"
       >
-        <div class="e2e-item-label">
-          #{{ item.id }}
-        </div>
+        <div class="e2e-item-label">#{{ item.id }}</div>
       </GridsterItem>
     </Gridster>
   </div>

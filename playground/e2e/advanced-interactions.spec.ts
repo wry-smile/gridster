@@ -1,15 +1,29 @@
 import { expect, test } from 'playwright/test'
-import { checkboxByLabel, dragLocator, fillNumberByLabel, gotoRoute, gridCellPoint, selectByLabel } from './helpers'
+import {
+  checkboxByLabel,
+  dragLocator,
+  fillNumberByLabel,
+  gotoRoute,
+  gridCellPoint,
+  selectByLabel,
+} from './helpers'
 
 async function textInputByLabel(page: Parameters<typeof gotoRoute>[0], label: string) {
-  const input = page.locator('label').filter({ hasText: new RegExp(`^\\s*${label}\\s*$`, 'i') }).locator('input[type="text"]')
+  const input = page
+    .locator('label')
+    .filter({ hasText: new RegExp(`^\\s*${label}\\s*$`, 'i') })
+    .locator('input[type="text"]')
   await expect(input).toHaveCount(1)
   return input
 }
 
-test('Drag page only starts from the configured handle and ignores content areas', async ({ page }) => {
+test('Drag page only starts from the configured handle and ignores content areas', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
-  const contentItem = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') })
+  const contentItem = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
   const content = contentItem.locator('.gridster-item-content')
   const handle = contentItem.getByLabel('drag handle')
 
@@ -35,7 +49,9 @@ test('Drag page only starts from the configured handle and ignores content areas
 
 test('Drag page honors delayStart before starting a real drag', async ({ page }) => {
   await gotoRoute(page, '/drag')
-  const item = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') })
+  const item = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
   const handle = item.getByLabel('drag handle')
   const box = await handle.boundingBox()
   if (!box) {
@@ -75,20 +91,24 @@ test('Empty Cell page supports drag-created areas and HTML5 drop callbacks', asy
   const drop = await gridCellPoint(page, 4, 1)
   await page.locator('.gridster').evaluate((grid, point) => {
     const dataTransfer = new DataTransfer()
-    grid.dispatchEvent(new DragEvent('dragover', {
-      clientX: point.x,
-      clientY: point.y,
-      bubbles: true,
-      cancelable: true,
-      dataTransfer,
-    }))
-    grid.dispatchEvent(new DragEvent('drop', {
-      clientX: point.x,
-      clientY: point.y,
-      bubbles: true,
-      cancelable: true,
-      dataTransfer,
-    }))
+    grid.dispatchEvent(
+      new DragEvent('dragover', {
+        clientX: point.x,
+        clientY: point.y,
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      }),
+    )
+    grid.dispatchEvent(
+      new DragEvent('drop', {
+        clientX: point.x,
+        clientY: point.y,
+        bubbles: true,
+        cancelable: true,
+        dataTransfer,
+      }),
+    )
   }, drop)
   await expect(page.getByText(/drop \(/)).toBeVisible()
 })
@@ -125,11 +145,9 @@ test('Resize page changes size from east, south and southeast handles', async ({
     }
     if (handle === 'se') {
       expect(after.width + after.height).toBeGreaterThan(before.width + before.height)
-    }
-    else if (dx > 0) {
+    } else if (dx > 0) {
       expect(after.width).toBeGreaterThan(before.width)
-    }
-    else if (dy > 0) {
+    } else if (dy > 0) {
       expect(after.height).toBeGreaterThan(before.height)
     }
   }
@@ -151,25 +169,32 @@ test('Grid Types page applies scroll overflow modes dynamically', async ({ page 
   await expect(page.locator('.gridster')).toHaveCSS('overflow-y', 'auto')
 })
 
-test('Drag page auto-scrolls vertically near the lower edge and respects disableScrollVertical', async ({ page }) => {
+test('Drag page auto-scrolls vertically near the lower edge and respects disableScrollVertical', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
   await selectByLabel(page, 'Grid Type', 'scrollVertical')
   const grid = page.locator('.gridster')
   await expect(grid).toHaveCSS('overflow-y', 'auto')
 
-  const handle = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') }).getByLabel('drag handle')
+  const handle = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
+    .getByLabel('drag handle')
   const handleBox = await handle.boundingBox()
   const gridBox = await grid.boundingBox()
   if (!handleBox || !gridBox) {
     throw new Error('drag handle or grid did not render')
   }
 
-  await grid.evaluate(el => (el.scrollTop = 0))
+  await grid.evaluate((el) => (el.scrollTop = 0))
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handleBox.x + handleBox.width / 2, gridBox.y + gridBox.height - 4, { steps: 16 })
+  await page.mouse.move(handleBox.x + handleBox.width / 2, gridBox.y + gridBox.height - 4, {
+    steps: 16,
+  })
   await page.waitForTimeout(220)
-  const enabledScrollTop = await grid.evaluate(el => el.scrollTop)
+  const enabledScrollTop = await grid.evaluate((el) => el.scrollTop)
   await page.mouse.up()
 
   expect(enabledScrollTop).toBeGreaterThan(0)
@@ -178,43 +203,60 @@ test('Drag page auto-scrolls vertically near the lower edge and respects disable
   await selectByLabel(page, 'Grid Type', 'scrollVertical')
   await (await checkboxByLabel(page, 'Disable Vertical Scroll')).check()
   const disabledGrid = page.locator('.gridster')
-  const disabledHandle = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') }).getByLabel('drag handle')
+  const disabledHandle = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
+    .getByLabel('drag handle')
   const disabledHandleBox = await disabledHandle.boundingBox()
   const disabledGridBox = await disabledGrid.boundingBox()
   if (!disabledHandleBox || !disabledGridBox) {
     throw new Error('disabled drag handle or grid did not render')
   }
 
-  await disabledGrid.evaluate(el => (el.scrollTop = 0))
-  await page.mouse.move(disabledHandleBox.x + disabledHandleBox.width / 2, disabledHandleBox.y + disabledHandleBox.height / 2)
+  await disabledGrid.evaluate((el) => (el.scrollTop = 0))
+  await page.mouse.move(
+    disabledHandleBox.x + disabledHandleBox.width / 2,
+    disabledHandleBox.y + disabledHandleBox.height / 2,
+  )
   await page.mouse.down()
-  await page.mouse.move(disabledHandleBox.x + disabledHandleBox.width / 2, disabledGridBox.y + disabledGridBox.height - 4, { steps: 16 })
+  await page.mouse.move(
+    disabledHandleBox.x + disabledHandleBox.width / 2,
+    disabledGridBox.y + disabledGridBox.height - 4,
+    { steps: 16 },
+  )
   await page.waitForTimeout(220)
-  const disabledScrollTop = await disabledGrid.evaluate(el => el.scrollTop)
+  const disabledScrollTop = await disabledGrid.evaluate((el) => el.scrollTop)
   await page.mouse.up()
 
   expect(disabledScrollTop).toBe(0)
 })
 
-test('Drag page auto-scrolls horizontally near the right edge and respects disableScrollHorizontal', async ({ page }) => {
+test('Drag page auto-scrolls horizontally near the right edge and respects disableScrollHorizontal', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
   await selectByLabel(page, 'Grid Type', 'scrollHorizontal')
   const grid = page.locator('.gridster')
   await expect(grid).toHaveCSS('overflow-x', 'auto')
 
-  const handle = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') }).getByLabel('drag handle')
+  const handle = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
+    .getByLabel('drag handle')
   const handleBox = await handle.boundingBox()
   const gridBox = await grid.boundingBox()
   if (!handleBox || !gridBox) {
     throw new Error('drag handle or grid did not render')
   }
 
-  await grid.evaluate(el => (el.scrollLeft = 0))
+  await grid.evaluate((el) => (el.scrollLeft = 0))
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2)
   await page.mouse.down()
-  await page.mouse.move(gridBox.x + gridBox.width - 4, handleBox.y + handleBox.height / 2, { steps: 16 })
+  await page.mouse.move(gridBox.x + gridBox.width - 4, handleBox.y + handleBox.height / 2, {
+    steps: 16,
+  })
   await page.waitForTimeout(220)
-  const enabledScrollLeft = await grid.evaluate(el => el.scrollLeft)
+  const enabledScrollLeft = await grid.evaluate((el) => el.scrollLeft)
   await page.mouse.up()
 
   expect(enabledScrollLeft).toBeGreaterThan(0)
@@ -223,19 +265,29 @@ test('Drag page auto-scrolls horizontally near the right edge and respects disab
   await selectByLabel(page, 'Grid Type', 'scrollHorizontal')
   await (await checkboxByLabel(page, 'Disable Horizontal Scroll')).check()
   const disabledGrid = page.locator('.gridster')
-  const disabledHandle = page.locator('.gridster-item').filter({ has: page.getByText('Some content that you can click') }).getByLabel('drag handle')
+  const disabledHandle = page
+    .locator('.gridster-item')
+    .filter({ has: page.getByText('Some content that you can click') })
+    .getByLabel('drag handle')
   const disabledHandleBox = await disabledHandle.boundingBox()
   const disabledGridBox = await disabledGrid.boundingBox()
   if (!disabledHandleBox || !disabledGridBox) {
     throw new Error('disabled drag handle or grid did not render')
   }
 
-  await disabledGrid.evaluate(el => (el.scrollLeft = 0))
-  await page.mouse.move(disabledHandleBox.x + disabledHandleBox.width / 2, disabledHandleBox.y + disabledHandleBox.height / 2)
+  await disabledGrid.evaluate((el) => (el.scrollLeft = 0))
+  await page.mouse.move(
+    disabledHandleBox.x + disabledHandleBox.width / 2,
+    disabledHandleBox.y + disabledHandleBox.height / 2,
+  )
   await page.mouse.down()
-  await page.mouse.move(disabledGridBox.x + disabledGridBox.width - 4, disabledHandleBox.y + disabledHandleBox.height / 2, { steps: 16 })
+  await page.mouse.move(
+    disabledGridBox.x + disabledGridBox.width - 4,
+    disabledHandleBox.y + disabledHandleBox.height / 2,
+    { steps: 16 },
+  )
   await page.waitForTimeout(220)
-  const disabledScrollLeft = await disabledGrid.evaluate(el => el.scrollLeft)
+  const disabledScrollLeft = await disabledGrid.evaluate((el) => el.scrollLeft)
   await page.mouse.up()
 
   expect(disabledScrollLeft).toBe(0)
@@ -273,8 +325,7 @@ test('RTL page applies horizontal resize direction mapping', async ({ page }) =>
     }
     if (assert === 'grows') {
       expect(after.width).toBeGreaterThan(before.width)
-    }
-    else {
+    } else {
       expect(after.width).toBeLessThan(before.width)
     }
   }
@@ -284,20 +335,31 @@ test('Push page nested push direction toggles reach the Gridster options', async
   await gotoRoute(page, '/push')
   await (await checkboxByLabel(page, 'Push East')).uncheck()
 
-  const pushEast = await page.locator('.gridster-item').first().evaluate((el) => {
-    let instance = (el as any).__vueParentComponent
-    let gridster: any
-    while (instance && !gridster) {
-      gridster = instance.exposed?.$gridster ?? instance.exposed?.api
-      const provides = instance.provides
-      const symbol = provides
-        ? Reflect.ownKeys(provides).find(key => typeof key === 'symbol' && ['GridsterStore', 'Gridster'].includes(key.description ?? ''))
-        : undefined
-      gridster = gridster ?? (symbol ? provides[symbol] : undefined)
-      instance = instance.parent
-    }
-    return (gridster?.$options?.() ?? gridster?.config?.$options?.() ?? gridster?.getOptionsStrict?.())?.pushDirections.east
-  })
+  const pushEast = await page
+    .locator('.gridster-item')
+    .first()
+    .evaluate((el) => {
+      let instance = (el as any).__vueParentComponent
+      let gridster: any
+      while (instance && !gridster) {
+        gridster = instance.exposed?.$gridster ?? instance.exposed?.api
+        const provides = instance.provides
+        const symbol = provides
+          ? Reflect.ownKeys(provides).find(
+              (key) =>
+                typeof key === 'symbol' &&
+                ['GridsterStore', 'Gridster'].includes(key.description ?? ''),
+            )
+          : undefined
+        gridster = gridster ?? (symbol ? provides[symbol] : undefined)
+        instance = instance.parent
+      }
+      return (
+        gridster?.$options?.() ??
+        gridster?.config?.$options?.() ??
+        gridster?.getOptionsStrict?.()
+      )?.pushDirections.east
+    })
 
   expect(pushEast).toBe(false)
 })

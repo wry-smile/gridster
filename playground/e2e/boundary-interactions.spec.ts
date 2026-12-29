@@ -25,7 +25,9 @@ test('Drag page boundary control keeps dragged item inside the grid', async ({ p
   expect(after.y).toBeGreaterThanOrEqual(gridBox.y - 2)
 })
 
-test('Drag page boundary control clamps resize at the right and bottom grid edges', async ({ page }) => {
+test('Drag page boundary control clamps resize at the right and bottom grid edges', async ({
+  page,
+}) => {
   await gotoRoute(page, '/drag')
   await (await checkboxByLabel(page, 'Enable Boundary Control')).check()
 
@@ -40,7 +42,9 @@ test('Drag page boundary control clamps resize at the right and bottom grid edge
 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 + 700, handle.y + handle.height / 2 + 700, { steps: 16 })
+  await page.mouse.move(handle.x + handle.width / 2 + 700, handle.y + handle.height / 2 + 700, {
+    steps: 16,
+  })
   await page.mouse.up()
   await page.waitForTimeout(300)
 
@@ -63,7 +67,9 @@ test('Items page maxItemCols and maxItemRows constrain real resize', async ({ pa
 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
   await page.mouse.down()
-  await page.mouse.move(handle.x + handle.width / 2 + 260, handle.y + handle.height / 2 + 220, { steps: 12 })
+  await page.mouse.move(handle.x + handle.width / 2 + 260, handle.y + handle.height / 2 + 220, {
+    steps: 12,
+  })
   await page.mouse.up()
   await page.waitForTimeout(300)
 

@@ -1,8 +1,8 @@
 {
   "name": "@wry-smile/playground",
-  "type": "module",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
